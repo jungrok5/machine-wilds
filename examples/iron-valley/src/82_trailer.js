@@ -194,11 +194,11 @@
         // WU-a: ahead of it and a little to its left, low, looking back up at it running at us, the giant over it to the head; the camera
         // backs off at 0.8 of its speed.  (Nearer than 20 m the walker and Ridge's head do not both fit: the head stands 26 m higher.)
         if (st.o === undefined) { if (!st.c0) { st.c0 = at(20, -6, 1.8); st.q0 = [P.x, P.z]; } const e = [st.c0[0] + 0.8 * (P.x - st.q0[0]), 0, st.c0[2] + 0.8 * (P.z - st.q0[1])]; e[1] = Math.max(st.c0[1], floor(e[0], e[2], P.y + 3) + 0.9); const d = Math.hypot(P.x - e[0], P.z - e[2]);
-          return [e, [P.x, e[1] + d * Math.tan(0.19), P.z], 46]; }
+          return [e, [P.x, e[1] + d * Math.tan(0.1), P.z], 30]; }      /* (the walker large in the lower third, the giant's legs behind it: its head does not fit with it) */
         // WU-b (cut on the frame the wings open): fixed on the road 30 m ahead and off its right, craning 3 → 18 m as it comes on and
         // climbs over, Ridge full-figure behind it down the road, the low sun behind them both rimming the vanes
-        const u = ease((s - st.o) / 4.5), f = [Math.sin(st.yaw), -Math.cos(st.yaw)], r = [Math.cos(st.yaw), Math.sin(st.yaw)], p0 = st.p0, c = [p0[0] + f[0] * 30 + r[0] * 6, 0, p0[2] + f[1] * 30 + r[1] * 6]; c[1] = floor(c[0], c[2], p0[1] + 3) + 3 + 15 * u;
-        return [c, look([P.x, P.y + 1.3, P.z], [hd[0], hd[1] - 8, hd[2]], 0.12 * (1 - u)), 32]; } };
+        const u = ease((s - st.o) / 4.5), f = [Math.sin(st.yaw), -Math.cos(st.yaw)], r = [Math.cos(st.yaw), Math.sin(st.yaw)], p0 = st.p0, c = [p0[0] + f[0] * 30 + r[0] * 6, 0, p0[2] + f[1] * 30 + r[1] * 6]; c[1] = floor(c[0], c[2], p0[1] + 3) + 3 + 19 * u;
+        return [c, [P.x, P.y + 1.3, P.z], 32]; } };
     // gliding toward the relic far off on the rim, the light low and behind it, banking one way and the other — in profile, the
     // camera on a spring, the horizon level so the bank is in the body
     shots.WG = { dur: 5, tod: 18.55, weather: 'clear', T0: 190, get start() { const q = pose(relic, 195), b = [q.p[0] + 30, q.p[2] + 150]; return [b[0], b[1], (Math.atan2(q.p[0] - b[0], -(q.p[2] - b[1])) * 180) / Math.PI]; },      /* (south of it, flying north: the sun in the west-north-west is beyond the walker from a camera on its right) */
@@ -213,9 +213,9 @@
         if (!P.flying) { if (st.down === undefined) st.down = s; return; } approach(K, st, d, 0.11); },
       cam(s) { const st = this.st, d = deckAt(226 + s); if (!st.air) this.act(0, {}, st);
         // first: behind it and a little under it, Ridge coming on head-on beyond it; once it is in close, a camera on the relic itself,
-        // at deck level at the bow looking aft: it comes in over the lens, flares and sets down ten metres off
+        // high off its port side (the deck is too cluttered for a lens at its level): it crosses in, flares and sets down on the walkway
         const dist = Math.hypot(d[0] - P.x, d[2] - P.z); if (dist < 25 || st.down !== undefined) st.near = true;
-        if (st.near) return [onBody([24, 1.6, -7.8]), look(d, [P.x, P.y + 1.0, P.z], 0.6), 50];
+        if (st.near) return [onBody([10, 8, -19]), look(d, [P.x, P.y + 1.0, P.z], 0.6), 46];
         const e = at(-6.5, -2.2, -0.6); return [e, look(d, [P.x, P.y + 0.9, P.z], 0.62), 56]; } };
     // ── the sky machine (src/28_sky.js, lib/64_cloud.js) ──
     const ship = U('Nimbus'), shipB = (t) => V.skyAt(t), onShip = (t, v) => M.apply(shipB(t), v), SD = V.skyDeck, deckC = (t) => onShip(t, [(SD.rect[0] + SD.rect[1]) / 2, SD.y, 0]);
