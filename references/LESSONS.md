@@ -179,6 +179,53 @@ was learned putting scans into it (scanned-realm), then the engine's own list (l
   and on a card at both ends. `title.repo` in the realm's film; the page shows it (a card before the first shot, a mark
   at the bottom right, the card again at the end) and `--join` draws the same on the MP4. `--mute` for a silent copy.
 
+- **The art director's pass (2026-11-28): rust read as camouflage.** → Two causes, both noise with no reason in it: the
+  `paintmetal` scan (`rusty_metal_02`) carries its own big rust blotches and tiles them across a 60 m machine, and the kit's
+  age patches (`weather()`) were thresholded from a low-frequency noise into rust, grime and moss. Neither knew where an edge,
+  a seam or a drip would be. → The kit's geometry writer now carries, per vertex, where it lies on its panel (`edges(k)`,
+  lib/30_geo: `(a, A, b, B)` in centimetres, b up the panel when it stands; boxes and polygons exactly, lofts by their ends,
+  open rims and squared corners, tubes and lathes by their ends, not their poles). The machine shader reads the distance to
+  the nearest edge and how far under the top edge it is: paint chips at edges and corners, rust lifts the paint beside them,
+  streaks run 0.5–2 m down from every seam, grime lies along a face's foot. New materials `works` (paint) and `oxide` (old
+  rust) carry no rust of their own (`wear` in their definition turns the shader on) and the age left in the vertex is even.
+  The old names keep their old look: the sky machine and the walker still use them. *Rules:* a weathering pattern must have
+  a cause you can point at (an edge, a seam, gravity, where water stands); a scan with baked damage is never a livery's base;
+  8 bytes a vertex is the price, and a cap only gets a centre vertex when it is big enough to have a middle (≥ 15 cm) — the
+  first try put one in every rivet and added 12 k triangles to the plover, which is another agent's.
+- **Sky blue on a yellow leg was a mirror, not a paint.** → The "blue stickers" on Ridge's legs were the casing style's
+  inspection hatch in the `joint` role: forged steel, metal 1, roughness 0.4, floating 0.6 m in front of the casing (its
+  place was worked out for the shell style's bulge) — a flat mirror of the sky. The round "blue" hip caps were the same
+  steel. → A casing leg has its own fittings: an access hatch let into the plate (`k.inset`: a dark groove, the cover flush
+  in the casing's paint, hinges, a latch, a stencilled warning), louvres in the back, chevrons on the band under each
+  joint, and joint housings in painted `works`. *Rule:* a metal surface that faces the sky shows the sky — paint what is
+  painted; and a fitting placed by another style's numbers must be checked from a metre away on the close sheet.
+- **A colossus has ~120 k triangles near and they go fast.** → The first pass of hatches, chevrons, cleats, bellows and
+  rivets down every casing corner took Ridge from 108 k to 144 k near and 32 k to 46 k middle. `scripts/tris.mjs` builds
+  every kind's three levels in Node in seconds: run it after adding fittings, before any render. Rivets are 20 triangles
+  each — the first thing to drop; hinges, latches, cleats and armour plates are near-build only.
+- **Far hills tiled in a grid of dark blotches.** → The engine's noise texture repeats every 1/f metres: at the far
+  canopy's 0.031 that is a 32 m grid, and on a hillside a kilometre away 32 m is a few pixels — a regular pattern of dark
+  dots. → Every far lookup is read twice, the second copy turned (a rotation matrix) and at a scale that does not divide the
+  first, re-stretched for contrast; stands of dark conifer and lighter broadleaf come from a third, slower field; scree runs
+  on steep far slopes. That was not all of it: the same frame after the fix still showed the grid. The rest was the land
+  itself — the country beyond the walk was one band of noise (hills all ~220 m across), its biome chose forest or rock by
+  slope, read once per far vertex (8 and 64 m apart), so every hill was a dark wooded back and a pale steep face, all the
+  same size, in rows. → The far hills are domain-warped and given a second, slower octave (only beyond 300 m: the gym's
+  numbers did not move), the slope limit wanders with a noise, a far vertex's biome is the mean of four reads round it,
+  and the shader roughens the edge between wood and rock. *Rules:* any `texture(uNoise, xz * f)` that can be seen from far
+  away needs a second, rotated octave; a pattern that survives a fix to the texture is in the geometry — look at a
+  crop at 3× before changing the shader again.
+- **A far wood was a carpet of white specks against a low sun.** → The billboards were given full albedo, a gloss of 0.5
+  and translucency 0.6: each card caught the sun as a speck. → Far cards −30 % albedo, roughness 0.8–0.9, translucency 0.3;
+  near leaves no glossier than 0.62 and 70 % of their translucency. The lime of the stock birch was a quarter too saturated
+  and a quarter too bright for this valley (overridden in the realm, not the stock).
+- **The rim way was a raw heightfield.** → The way's pressing (cut and fill, a skirt, a dirt print 5 m across for every one
+  of Ridge's footfalls) painted the whole corridor and its banks bare `mud_forest`. Ridge passes a place once a lap. →
+  After the press, the realm paints the corridor back: litter everywhere, grass where it is level, ferns on the banks and
+  thickest in the hollows at their foot, the prints left at a third; and strews stones, boulders, logs and branches (not
+  solid). *Rule:* what a machine's way does to the ground depends on how often it passes — paint the cover back for a
+  giant that comes once in ten minutes.
+
 ## Scans in the engine (scanned-realm)
 ## Scans
 
