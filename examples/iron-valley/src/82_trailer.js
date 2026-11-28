@@ -201,7 +201,11 @@
     // something enormous; a bolt finds its rods, and again the shape
     shots.WS = { dur: 11, tod: 20.4, weather: 'rain', T0: 192, start: [156, 62, -110],      /* (the bog by the tarn, the ship some 350 m off to the west-south-west in its cloud) */
       act(s, K, st) { if (!st.on) { st.on = true; LR.cloud.strikes = [192 + 1.25, { t: 192 + 5.95, kind: 'rod', rod: 2 }, 192 + 9.4]; } },
-      cam(s) { const B = shipB(192 + s), e = [154 - s * 0.3, 0, 66 + s * 0.12]; e[1] = floor(e[0], e[2], 40) + 1.7; return [e, [B.p[0], B.p[1] - 14, B.p[2]], 48 - s * 0.6]; } };
+      // (side-on from the air across the valley: ~450 m off its flank on the valley's side, under 15° of elevation, a long lens drifting
+      // slowly along it — from below a hull never reads; from here a flash behind it cuts its whole outline out of the cloud)
+      cam(s) { const B = shipB(192 + s), sd = B.z[0] * -B.p[0] + B.z[2] * -B.p[2] > 0 ? 1 : -1, d = 450, drift = s * 3.2 - 18;
+        const e = [B.p[0] + B.z[0] * sd * d + B.x[0] * drift, 0, B.p[2] + B.z[2] * sd * d + B.x[2] * drift]; e[0] = LR.clamp(e[0], -295, 295); e[2] = LR.clamp(e[2], -295, 295);
+        e[1] = Math.max(floor(e[0], e[2], 40) + 60, B.p[1] - Math.tan((13 * Math.PI) / 180) * Math.hypot(e[0] - B.p[0], e[2] - B.p[2])); return [e, [B.p[0], B.p[1] - 6, B.p[2]], 28]; } };
     // up into its cloud on a clear evening: the hull coming out of the white as the walker beats toward it
     shots.WA = { dur: 10, tod: 19.35, weather: 'clear', T0: 520, get start() { const B = shipB(520), p = [B.p[0] - B.x[0] * 230 + B.z[0] * 40, B.p[2] - B.x[2] * 230 + B.z[2] * 40]; return [p[0], p[1], 0]; },
       act(s, K, st) { const d = deckC(520 + s); if (!st.air) { st.air = true; P.y = d[1] - 45; P.air = true; P.openWings({ speed: 12, lift: 0, keepView: true }); P.wings.tw = 9; P.energy = 1; } if (!P.flying) return; steer(d[0], d[2], 1.4); if (P.y < d[1] - 6) K.Space = true; },

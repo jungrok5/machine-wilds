@@ -796,3 +796,14 @@ bring (a 5K iMac, a 4K monitor at 2×), not only the CPU renderer's 1280.
   outline casts shafts through the lit cloud.
 - *Paint on pillowed cloth.* Once each envelope panel bulged 0.36 m, the hull number's 1 × 2-quad letters cut through the
   pillows and vanished in places. *Fix:* paint and patches subdivided to about half a metre.
+- *Rings in clear sky were a NaN.* `remap(base, 1 − scud × 0.55, 1, 0, 0.7)` divides by `scud × 0.55`; with no scud (clear
+  weather) it was 0 / 0, and the NaN came out as hollow loops and smoke rings wherever the march met it. *Fix:* only remap
+  when `scud > 0.001`. *Rule:* every `remap` whose low edge is a weather number is guarded, and a strange shape in the
+  cloud is first checked for NaN (paint `isnan(d)` red) before any noise is retuned.
+- *Eroding Worley cells leaves walls.* Wispy (non-inverted) erosion through the whole height ate the cell centres and left
+  their borders standing: honeycomb ribs, not billows. *Fix:* puffy (inverted Worley) erosion everywhere, wispy only in
+  the bottom 15 %, the curl there only (a third as strong), and the cut steepened after the erosion, not before, so the
+  bank is a solid with crisp rounded lobes. Judge from the floor at midday and from flight height.
+- *A storm from the side needs dark between strokes.* At night the hull's warm glow and its red beacons lit the cloud
+  round it like lamps, so the silhouette never went black between the flashes. *Fix:* glows a few hundredths, the
+  storm's march box no wider than 1.25 × its radii and its long steps capped at 25 m (fewer smeared blocks at 450 m).
