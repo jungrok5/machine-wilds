@@ -189,7 +189,7 @@
     // landing on a moving deck: glide down a path to it, bank toward it (not inside 4 m), flare 0.8 s out (never a beat in the flare)
     const approach = (K, st, d, slope = 0.11) => { const dist = Math.hypot(d[0] - P.x, d[2] - P.z), tt = dist / Math.max(3, P.fs), path = d[1] + 0.3 + Math.max(0, dist - 5) * slope;
       if (dist > 4) flyTo(d[0], d[2], 1.2); if (tt < 0.8 || st.flare) { st.flare = st.flare || P.fs; K.KeyS = true; return dist; } if (P.y < path - 0.4) K.Space = true; else if (P.y > path + 1.4) K.KeyW = true; return dist; };
-    shots.WU = { dur: 6.5, tod: 18.45, weather: 'clear', T0: 170, start: [34, -236.5, 90], aware: true,      /* (the rim road, the relic forty metres behind on it; it runs east, the low sun behind it) */
+    shots.WU = { dur: 6.5, tod: 18.45, weather: 'clear', T0: 170, start: [34, -236.5, 90], aware: true, dust: 0.35,      /* (the rim road, the relic forty metres behind on it; it runs east, the low sun behind it) */
       act(s, K, st) { if (s > 0.3 && s < 2.05) { K.KeyW = true; K.ShiftLeft = true; } if (s >= 2.05 && st.o === undefined) { st.o = s; st.p0 = [P.x, P.y, P.z]; st.yaw = P.yaw; P.openWings({ speed: 6, keepView: true }); } if (st.o !== undefined && s > st.o + 1.6) K.Space = true; },
       cam(s) { const st = this.st, hd = headOf(relic);
         // WU-a: ahead of it and to its left, at its own height, looking back at it running at us, the giant's legs behind it; the camera
