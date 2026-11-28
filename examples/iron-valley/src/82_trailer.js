@@ -213,9 +213,10 @@
         if (!P.flying) { if (st.down === undefined) st.down = s; return; } approach(K, st, d, 0.11); },
       cam(s) { const st = this.st, d = deckAt(226 + s); if (!st.air) this.act(0, {}, st);
         // first: behind it and a little under it, Ridge coming on head-on beyond it; once it is in close, a camera on the relic itself,
-        // fixed off its port side, beyond its legs, on a long lens (the deck is too cluttered for a lens on it): it crosses in, flares and sets down
+        // high over its port rail, three-quarter down (from the deck or from beside it the walkway is hidden by the relic's own works):
+        // it crosses in, flares and sets down
         const dist = Math.hypot(d[0] - P.x, d[2] - P.z); if (dist < 25 || st.down !== undefined) st.near = true;
-        if (st.near) return [onBody([12, 3.2, -36]), look([d[0], d[1] + 1, d[2]], [P.x, P.y + 1.0, P.z], 0.6), 30];
+        if (st.near) return [onBody([17, 11, -19]), look([d[0], d[1] + 1, d[2]], [P.x, P.y + 1.0, P.z], 0.5), 38];
         const e = at(-6.5, -2.2, -0.6); return [e, look(d, [P.x, P.y + 0.9, P.z], 0.62), 56]; } };
     // ── the sky machine (src/28_sky.js, lib/64_cloud.js) ──
     const ship = U('Nimbus'), shipB = (t) => V.skyAt(t), onShip = (t, v) => M.apply(shipB(t), v), SD = V.skyDeck, deckC = (t) => onShip(t, [(SD.rect[0] + SD.rect[1]) / 2, SD.y, 0]);
