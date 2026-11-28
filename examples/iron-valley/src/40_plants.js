@@ -33,8 +33,8 @@ V.plants = () => {
       const at = (A, x, z) => { const i = Math.round((x + half) / st), j = Math.round((z + half) / st); return i < 0 || j < 0 || i >= gn || j >= gn ? (A === D ? 1e9 : 0) : A[j * gn + i]; };
       const band = (x, z) => LR.sm(30, 10, at(D, x, z)),      /* (the corridor and its banks: the skirt of a cut runs 20 m and more past the way) */ foot = (x, z) => LR.sm(0.08, 0.5, at(C, x, z)), n1 = (x, z) => LR.fbm(x * 0.09 + 3, z * 0.09 + 7, 2), n2 = (x, z) => LR.fbm(x * 0.21 + 11, z * 0.21, 2);
       L.paint('dirt', (x, z) => { const w = band(x, z); return w > 0 ? 1 - 0.62 * w : undefined; }, 'mul');
-      L.paint('litter', (x, z) => { const w = band(x, z); return w > 0 ? w * (0.45 + 0.4 * n1(x, z) + 0.3 * foot(x, z)) : undefined; }, 'max');
-      L.paint('grass', (x, z) => { const w = band(x, z); return w > 0 ? w * LR.sm(0.32, 0.06, at(S, x, z)) * (0.3 + 0.6 * n2(x, z)) * (1 - 0.6 * foot(x, z)) : undefined; }, 'max');
+      L.paint('litter', (x, z) => { const w = band(x, z); return w > 0 ? w * (0.3 + 0.3 * n1(x, z) + 0.35 * foot(x, z)) : undefined; }, 'max');
+      L.paint('grass', (x, z) => { const w = band(x, z); return w > 0 ? w * LR.sm(0.5, 0.12, at(S, x, z)) * (0.5 + 0.5 * n2(x, z)) * (1 - 0.5 * foot(x, z)) : undefined; }, 'max');
       L.paint('fern', (x, z) => { const w = band(x, z); return w > 0 ? w * LR.sat(LR.sm(0.08, 0.3, at(S, x, z)) * 0.6 + foot(x, z) * 0.7) * LR.sm(0.3, 0.6, n1(x, z)) : undefined; }, 'max');
       L.paint('tall', (x, z) => { const w = band(x, z); return w > 0 ? w * (0.35 + 0.45 * n2(x, z)) : undefined; }, 'max');
       const rd = (x, z) => at(D, x, z), sets = (id, n) => Array.from({ length: n }, (_, k) => id + '#' + k), A = [-300, -300, 300, 300];      /* (strewn, not solid: nothing here stops a walker or a foot's numbers) */
