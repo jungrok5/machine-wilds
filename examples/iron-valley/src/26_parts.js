@@ -1,6 +1,16 @@
 // Machine Wilds · the machines' parts.  The legs are the kit's stock mechanisms (k.limbs); everything that makes a machine
 // this machine — hull, neck, head, load — is written here, each part in the frame of the one bone it rides.
 // A body, a head: x forward, y up, z right.  A neck link: X the pin, Y along it, Z its back.
+// The family's eye: one amber lamp in a dark barrel, a bezel ring with a ring of studs, a visor over its top — the same on every
+// machine of the old works, from the woodlouse's to the relic's.  o: the lamp's own (at, dir, lens, power, cone, range, proud, name)
+// and hood: false where the head already shades it.
+V.EYE = [1.0, 0.72, 0.36];
+V.eye = (k, bone, o) => { const r = o.lens, d = LR.mech.v.norm(o.dir);
+  k.bone(bone, () => k.along(o.at, d, (g) => { k.mat('dark'); g.tube([[0, -r * 0.9, 0], [0, 0, 0]], r * 1.1, { sides: k.n(16), caps: true });
+    k.mat('joint'); g.lathe(0, 0, [[r * 1.02, -r * 0.06], [r * 1.3, r * 0.02], [r * 1.34, r * 0.1], [r * 1.12, r * 0.16]], { sides: k.n(18) });
+    if (k.fine) { k.mat('steel'); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; g.tube([[Math.cos(a) * r * 1.22, r * 0.06, Math.sin(a) * r * 1.22], [Math.cos(a) * r * 1.22, r * 0.16, Math.sin(a) * r * 1.22]], r * 0.045, { sides: 5, caps: true }); } }
+    if (o.hood !== false && k.mid) { k.mat(k.pal.paint ? 'paint' : 'frame'); k.loft('y', [[-r * 0.25, r * 1.42, r * 1.42, 0, 0, 2.6], [r * 0.6, r * 1.36, r * 1.36, 0, 0, 2.6]], { sides: 12, from: -0.42 * Math.PI, to: 0.42 * Math.PI, caps: false }); } }, [0, 1, 0]));
+  k.lamp(bone, Object.assign({ proud: 0.03 }, o, { color: V.EYE })); };
 V.parts = {
   // Crane: a keel under a pale carapace, hip girders, a counterweight boom, a ladder neck and a head like a bird's — a
   // sensor block with one great lens and a long bill
@@ -41,6 +51,7 @@ V.parts = {
       if (k.mid) { k.mat('dark'); for (const [x, z, h] of [[-1.25, 0.22, 1.5], [-1.5, -0.1, 1.05]]) g.tube([[x, 1.27, z], [x - 0.08, 1.27 + h, z + 0.03]], [0.022, 0.007], { sides: 5 }); g.mat('ceramic', { tint: '#cfd0cb' }); g.blob(2.9, 1.1, 0.0, 0.2, { amp: 0, squash: [1, 0.6, 1], seg: k.n(10), rings: 5 }); }
       // the counterweight is slabs on four through bolts
       if (k.mid) { k.mat('dark'); for (const x of [-8.78, -8.5, -8.22]) g.box(x, 0.42, 0, 0.03, 0.73, 0.93, {}); for (const sy of [-1, 1]) for (const sz of [-1, 1]) k.pipe([[-9.12, 0.42 + sy * 0.24, sz * 0.3], [-7.9, 0.42 + sy * 0.24, sz * 0.3]], 0.035, { flange: false, sides: 6 }); }
+      for (const s of [-1, 1]) k.digits(V.hulls.crane, [-2.75, -0.28, s * 1.125], [0, 0, s], 0.4, { up: [0, 1, 0], role: 'shell' });      /* its number on the keel's flank */
       // a towing eye at the stem
       if (k.fine) { k.mat('steel'); const R = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI * 2; R.push([5.78 + Math.cos(a) * 0.13, -0.15 + Math.sin(a) * 0.13, 0]); } g.tube(R, 0.03, { sides: 5 }); }
     });
@@ -58,14 +69,13 @@ V.parts = {
       // the great lens in a hood under the brow, two small eyes beside it
       k.mat('joint'); g.push(new THREE.Matrix4().makeRotationZ(-Math.PI / 2 - 0.24)); g.lathe(0.36, 0, [[0.44, -1.52], [0.5, -1.2], [0.46, -0.9]], { sides: k.n(14) }); g.pop();
       // round the lens a ring of studs; pods, louvres and a hatch; cables back to the neck; the hinge of the bill
-      k.along([1.2, -0.355, 0], [0.97, -0.24, 0], () => { k.mat('steel'); k.bolts('y', [0, 0, 0], 0.475, 12, 0.024, { h: 0.05 }); });
       for (const s of [-1, 1]) { k.mat('dark'); g.tube([[0.25, -0.02, s * 0.6], [0.72, -0.04, s * 0.64]], 0.105, { sides: k.n(8), caps: true }); k.mat('joint'); g.tube([[0.72, -0.04, s * 0.64], [0.78, -0.04, s * 0.645]], 0.12, { sides: k.n(8), caps: true });
         k.grille([-0.32, 0.22, s * 0.585], [0, 0.15, s], 0.46, 0.2, { up: [0, 1, 0] }); k.hose([[-0.7, -0.12, s * 0.2], [-1.0, -0.36, s * 0.22], [-1.12, -0.72, s * 0.2]], 0.035); }
       k.hatch([0.36, 0.703, 0], [0, 1, 0], 0.5, 0.4, { up: [1, 0, 0], role: 'joint' });
       if (k.mid) { k.mat('dark'); g.box(-0.3, 0.83, 0, 0.5, 0.26, 0.03, { soft: 0.3 }); g.tube([[-0.5, 0.68, 0.3], [-0.62, 1.5, 0.32]], [0.016, 0.006], { sides: 4 }); k.mat('joint'); k.zcyl(-0.27, 0.27, 1.16, -0.06, 0.085, { sides: 8 }); }
     });
-    k.lamp('head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], color: [0.72, 0.9, 1.0], power: 90, cone: 8, range: 170, lens: 0.36, proud: 0.08 });
-    for (const s of [-1, 1]) k.lamp('head', { at: [0.95, 0.2, s * 0.5], dir: [0.8, 0, s * 0.6], color: [0.25, 0.85, 1.0], power: 0.8, range: 10, lens: 0.1, glow: 0.7 });
+    V.eye(k, 'head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], power: 90, cone: 8, range: 170, lens: 0.36, proud: 0.08, hood: false });
+    for (const s of [-1, 1]) k.lamp('head', { at: [0.95, 0.2, s * 0.5], dir: [0.8, 0, s * 0.6], color: V.EYE, power: 0.8, range: 10, lens: 0.1, glow: 0.7 });
     // what trails: two feelers under the bill, a whip mast on the tail with a light at its tip
     for (const e of k.S.extras) k.bone(e.name, (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, e.len * 0.5, 0], [0, e.len, 0]], e.name === 'mast' ? [0.07, 0.045, 0.02] : [0.045, 0.03, 0.012], { sides: k.n(6), caps: true }); });
     k.lamp('mast', { at: [0, 5.15, 0], dir: [0, 1, 0], color: [1, 0.18, 0.08], power: 0.7, range: 10, lens: 0.07, glow: 0.9 });
@@ -81,7 +91,7 @@ V.parts = {
       k.mat('joint'); for (const s of [-1, 1]) k.xcyl(0.02, 0.48, 0.22, s * 0.42, 0.16, { sides: 10 }); k.mat('steel'); g.tube([[0.25, 0.22, -0.5], [0.25, 0.22, 0.5]], 0.06, { sides: 6 });
       // an aerial, louvres either side, two nozzles at the stern, a hatch in the back
       if (k.mid) { k.mat('dark'); g.box(-0.3, 0.5, 0, 0.42, 0.2, 0.02, { soft: 0.3 }); for (const s of [-1, 1]) { k.grille([0.32, 0.0, s * 0.405], [0, -0.1, s], 0.4, 0.12, { up: [0, 1, 0] }); k.along([-1.52, -0.02, s * 0.1], [-1, 0, 0], (g2) => { k.mat('joint'); g2.lathe(0, 0, [[0.06, 0], [0.095, 0.16], [0.075, 0.24]], { sides: k.n(8) }); }); }
-        k.hatch([-0.7, 0.385, 0], [0, 1, 0], 0.36, 0.26, { up: [1, 0, 0], role: 'joint' }); k.rivets([-1.1, 0.3, 0.2], [1.0, 0.33, 0.24], 12, 0.012, [0, 0.8, 0.6]); k.rivets([-1.1, 0.3, -0.2], [1.0, 0.33, -0.24], 12, 0.012, [0, 0.8, -0.6]); }
+        k.hatch([-0.7, 0.385, 0], [0, 1, 0], 0.36, 0.26, { up: [1, 0, 0], role: 'joint' }); for (const s of [-1, 1]) k.digits(V.hulls.kite, [-0.95, 0.06, s * 0.26], [0, 0.25, s], 0.13, { up: [0, 1, 0], role: 'shell' }); k.rivets([-1.1, 0.3, 0.2], [1.0, 0.33, 0.24], 12, 0.012, [0, 0.8, 0.6]); k.rivets([-1.1, 0.3, -0.2], [1.0, 0.33, -0.24], 12, 0.012, [0, 0.8, -0.6]); }
       // feet it never uses, folded under
       if (k.mid) { k.mat('dark'); for (const s of [-1, 1]) { g.tube([[-0.2, -0.26, s * 0.2], [-0.7, -0.42, s * 0.24], [-1.0, -0.36, s * 0.24]], 0.04, { sides: 5 }); g.box(-1.08, -0.37, s * 0.24, 0.22, 0.05, 0.16, { soft: 0.3 }); } }
     });
@@ -93,15 +103,15 @@ V.parts = {
       k.bone(n2, (g) => { k.mat('dark'); g.tube([[0.14, 0, 0], [0.02, 2.2, 0]], [0.05, 0.022], { sides: k.n(7), caps: true });
         // five slats for primaries, fanned from the wrist, each its own blade
         const N = k.lod === 2 ? 3 : 5; for (let i = 0; i < N; i++) { const f = i / (N - 1), a = 0.1 + f * 1.15, len = 2.35 - f * 0.75, y0 = 0.1 + (1 - f) * 0.5, c = Math.cos(a), sn = Math.sin(a), ax = [-sn, c], px = [c, sn], w = 0.2;
-          const P = (al, ac) => [0.08 + ax[0] * al + px[0] * ac, y0 + ax[1] * al + px[1] * ac, up * (0.02 - 0.012 * i)]; if (i === 0) g.mat('ceramic', { tint: '#dcdedb' }); else g.mat(i % 2 ? 'rustplate' : 'paintmetal', { tint: i % 2 ? '#b3a797' : '#77847f' });      /* the leading blade is still pale; the rest are plate that has weathered */ g.poly([P(0, w), P(len * 0.85, w * 0.8), P(len, 0), P(len * 0.85, -w * 0.7), P(0, -w)], { hint: [0, 0, up], two: true }); } });
+          const P = (al, ac) => [0.08 + ax[0] * al + px[0] * ac, y0 + ax[1] * al + px[1] * ac, up * (0.02 - 0.012 * i)]; if (i === 0) k.mat('shell'); else k.mat(i % 2 ? 'rust' : 'frame');      /* the leading blade is still pale; the rest are plate that has weathered */ g.poly([P(0, w), P(len * 0.85, w * 0.8), P(len, 0), P(len * 0.85, -w * 0.7), P(0, -w)], { hint: [0, 0, up], two: true }); } });
     }
     k.bone('tail', (g) => { k.mat('joint'); g.tube([[0, 0, 0], [0, 0.3, 0]], 0.1, { sides: 8, caps: true }); const N = k.lod === 2 ? 3 : 5; for (let i = 0; i < N; i++) { const a = (i / (N - 1) - 0.5) * 1.0, c = Math.cos(a), sn = Math.sin(a), len = 1.5 - Math.abs(a) * 0.4;
-        g.mat(i % 2 ? 'rustplate' : 'paintmetal', { tint: i % 2 ? '#b3a797' : '#77847f' }); g.poly([[sn * 0.2 - c * 0.13, 0.2 * c + sn * 0.13 * 0 + 0.1, 0.01 * i], [sn * len - c * 0.16, c * len + 0.1, 0.01 * i], [sn * len + c * 0.16, c * len + 0.1, 0.01 * i], [sn * 0.2 + c * 0.13, 0.2 * c + 0.1, 0.01 * i]], { two: true }); } });
+        k.mat(i % 2 ? 'rust' : 'frame'); g.poly([[sn * 0.2 - c * 0.13, 0.2 * c + sn * 0.13 * 0 + 0.1, 0.01 * i], [sn * len - c * 0.16, c * len + 0.1, 0.01 * i], [sn * len + c * 0.16, c * len + 0.1, 0.01 * i], [sn * 0.2 + c * 0.13, 0.2 * c + 0.1, 0.01 * i]], { two: true }); } });
     k.bone('streamer', (g) => { k.mat('accent'); g.tube([[0, 0, 0], [0, 0.9, 0], [0, 1.8, 0]], [0.03, 0.02, 0.008], { sides: 5 }); });
     k.bone('neck_01', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.5, 0]], [0.14, 0.11], { sides: k.n(8), caps: true }); });
     k.bone('head', (g) => { k.mat('dark'); k.loft('x', [[-0.2, 0.14, 0.16, 0, 0, 3], [0.2, 0.2, 0.2, 0, 0, 3], [0.55, 0.13, 0.12, -0.03, 0, 3]], { sides: 10 }); k.mat('shell'); k.loft('x', [[-0.18, 0.17, 0.2, 0.03, 0, 3], [0.25, 0.23, 0.23, 0.04, 0, 3], [0.6, 0.1, 0.1, 0.02, 0, 3]], { sides: 10, from: -0.55 * Math.PI, to: 0.55 * Math.PI, caps: false });
       k.mat('dark'); g.tube([[0.52, -0.02, 0], [0.84, -0.06, 0], [0.92, -0.2, 0]], [0.06, 0.035, 0.008], { sides: 6 }); });
-    k.lamp('head', { name: 'eye', at: [0.3, -0.19, 0], dir: [0.62, -0.78, 0], color: [0.78, 0.92, 1.0], power: 30, cone: 7, range: 120, lens: 0.11, proud: 0.02 });
+    V.eye(k, 'head', { name: 'eye', at: [0.3, -0.19, 0], dir: [0.62, -0.78, 0], power: 30, cone: 7, range: 120, lens: 0.11, proud: 0.02, hood: false });
     k.lamp('wing_L2', { at: [0.04, 2.18, 0], dir: [0, 1, 0], color: [1, 0.08, 0.05], power: 0.9, range: 9, lens: 0.05, glow: 0.9 }); k.lamp('wing_R2', { at: [0.04, 2.18, 0], dir: [0, 1, 0], color: [0.1, 1, 0.3], power: 0.9, range: 9, lens: 0.05, glow: 0.9 });
   },
   // Plover: the walker's own machine.  A pod between two hips, a counterweight boom behind, a short neck and a head that is mostly
@@ -149,13 +159,13 @@ V.parts = {
       const dome = (x, z) => { const hx = x < 0 ? 5.9 : 5.7, e = Math.max(0.02, 1 - (x / hx) ** 2), bz = 4.8 * Math.sqrt(e), by = 2.9 * Math.sqrt(e), y = 0.1 + by * Math.pow(Math.max(0.001, 1 - Math.pow(Math.abs(z) / bz, 2.6)), 1 / 2.6), n = [x / (hx * hx) * 2.9, 1 / 2.9, (z / (4.8 * 4.8)) * 2.9 * 1.5]; return [[x, y, z], n]; };
       for (const [zr, xs, w, h] of [[0, [-3.8, -1.9, 0, 1.9, 3.7], 1.6, 2.0], [2.5, [-3.1, -1.1, 0.9, 2.9], 1.7, 1.6], [-2.5, [-3.1, -1.1, 0.9, 2.9], 1.7, 1.6]]) for (const x of xs) { const [c, n] = dome(x, zr); k.hatch([c[0], c[1] - 0.1, c[2]], n, w, h, { up: [1, 0, 0], role: zr === 0 ? 'shell' : 'rust', t: 0.24 }); }
       // moss, and what grows in it
-      g.mat('moss', { tint: '#5e6b4e', flags: LR.FLAG.SWAY, weight: 0.25 }); const rr = LR.rng('jara-moss'); for (let i = 0; i < (k.lod === 0 ? 16 : k.lod === 1 ? 9 : 4); i++) { const x = -4.6 + rr() * 9, z = (rr() - 0.5) * 6.4, c = dome(x, z)[0]; g.blob(c[0], c[1] + 0.02, c[2], 0.32 + rr() * 0.4, { squash: [1.7, 0.22 + rr() * 0.16, 1.5], seg: k.n(8), rings: 4, seed: i }); }
+      g.mat('moss', { tint: '#66744f', flags: LR.FLAG.SWAY, weight: 0.25 }); const rr = LR.rng('jara-moss'); for (let i = 0; i < (k.lod === 0 ? 16 : k.lod === 1 ? 9 : 4); i++) { const x = -4.6 + rr() * 9, z = (rr() - 0.5) * 6.4, c = dome(x, z)[0], r0 = 0.32 + rr() * 0.4, sq = 0.22 + rr() * 0.16; if (i % 2) continue; g.blob(c[0], c[1] + 0.01, c[2], r0, { squash: [1.7, sq * 0.45, 1.5], seg: k.n(8), rings: 4, seed: i }); }      /* (half as many, and lying flat: moss, not a camouflage of domes) */
       // the plant: mains under the rim with a line to every hip, tanks slung under the hull, louvres, two stacks through the shell, a ladder and a rail for whoever tended it
       for (const s of [-1, 1]) { k.pipe([[-4.4, -0.5, s * 3.0], [-1.5, -0.55, s * 3.7], [1.5, -0.55, s * 3.7], [4.2, -0.5, s * 2.9]], 0.11, { joints: [1, 2], role: 'rust' }); for (const x of [3.4, -3.4]) k.hose([[x * 0.9, -0.52, s * 3.25], [x, -0.9, s * 3.0], [x, -0.6, s * 2.75]], 0.07);
         k.tank([-2.6, -1.25, s * 1.6], [-0.2, -1.25, s * 1.6], 0.42, { role: 'rust', up: [0, -1, 0] }); k.grille([1.6, -0.45, s * 3.82], [0, 0, s], 1.8, 0.5, { up: [0, 1, 0] }); k.grille([-1.6, -0.45, s * 3.84], [0, 0, s], 1.4, 0.5, { up: [0, 1, 0] });
         k.rivets([-4.6, 0.02, s * 3.5], [4.4, 0.02, s * 3.4], 30, 0.035, [0, 0.4, s]); }
       k.stack([-3.9, 1.9, -1.2], [-4.2, 3.5, -1.3], 0.2); k.stack([-3.9, 1.9, 1.1], [-4.15, 3.1, 1.2], 0.16);
-      for (const s of [-1, 1]) k.digits('12', [-1.2, 0.42, s * 5.06], [0, 0.22, s], 0.62, { up: [0, 1, 0], role: 'shell' });      /* its number, pale on the rust rim */
+      for (const s of [-1, 1]) k.digits(V.hulls.jara, [-1.2, 0.42, s * 5.06], [0, 0.22, s], 0.62, { up: [0, 1, 0], role: 'casing' });      /* its number, cream on the rust rim */
       k.ladder([1.0, -1.1, -4.55], [1.0, 1.0, -4.3], 0.5, [0, 0.2, -1], { off: 0.2, role: 'frame' }); k.rail([[-1.6, 2.9, 0.9], [0, 3.0, 1.0], [1.6, 2.9, 0.9]], 0.9, [0, 1, 0], { role: 'frame' }); k.dish([2.6, 2.55, -1.6], [0.4, 1, -0.4], 0.5);
       k.jbox([5.35, -0.3, 1.0], [1, 0, 0], 0.8, 0.5, 0.2, { up: [0, 1, 0], glands: 3 });
     });
@@ -164,8 +174,8 @@ V.parts = {
     k.neckLinks({ width: 1.4, style: 'girder' });
     k.bone('head', (g) => { k.mat('frame'); k.loft('x', [[-0.6, 0.66, 0.8, 0, 0, 4], [0.6, 0.82, 0.98, 0, 0, 4], [1.9, 0.58, 0.76, -0.1, 0, 4], [2.45, 0.34, 0.52, -0.18, 0, 3]], { sides: 14 });
       k.mat('shell'); k.loft('x', [[-0.55, 0.74, 0.9, 0.08, 0, 3], [0.6, 0.92, 1.08, 0.1, 0, 3], [1.9, 0.63, 0.82, 0.03, 0, 3]], { sides: 14, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false }); k.mat('dark'); g.box(1.5, -0.55, 0, 1.5, 0.18, 1.15, { soft: 0.3 });
-      for (const s of [-1, 1]) { k.along([1.62, 0.06, s * 0.8], [1.0, -0.12, s * 0.86], (g2) => { k.mat('joint'); g2.lathe(0, 0, [[0.26, -0.06], [0.31, 0.05], [0.26, 0.13]], { sides: k.n(12) }); }); k.hose([[-0.6, -0.26, s * 0.4], [-1.1, -0.6, s * 0.44], [-1.2, -1.0, s * 0.4]], 0.06); } k.grille([0.5, 0.0, 1.0], [0, 0, 1], 0.9, 0.36, { up: [0, 1, 0] }); k.grille([0.5, 0.0, -1.0], [0, 0, -1], 0.9, 0.36, { up: [0, 1, 0] }); });
-    for (const s of [-1, 1]) k.lamp('head', { name: 'eye', at: [1.72, 0.05, s * 0.88], dir: [0.86, -0.28, s * 0.42], color: [1.0, 0.72, 0.3], power: 20, cone: 13, range: 80, lens: 0.24, proud: 0.03 });
+      for (const s of [-1, 1]) { k.hose([[-0.6, -0.26, s * 0.4], [-1.1, -0.6, s * 0.44], [-1.2, -1.0, s * 0.4]], 0.06); } k.grille([0.5, 0.0, 1.0], [0, 0, 1], 0.9, 0.36, { up: [0, 1, 0] }); k.grille([0.5, 0.0, -1.0], [0, 0, -1], 0.9, 0.36, { up: [0, 1, 0] }); });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.72, 0.05, s * 0.88], dir: [0.86, -0.28, s * 0.42], power: 20, cone: 13, range: 80, lens: 0.24, proud: 0.03 });
     k.bone('tail', (g) => { k.mat('frame'); g.tube([[0, 0, 0], [0, 1.1, 0], [0, 2.2, 0]], [0.36, 0.22, 0.07], { sides: k.n(8), caps: true }); if (k.mid) { k.mat('rust'); for (const y of [0.3, 0.9, 1.5]) g.box(0, y, 0.2, 0.5 - y * 0.2, 0.3, 0.1, { soft: 0.3 }); } });
   },
   // Crayfish: a shell of overlapping plates the red of old oxide from a spike of a snout to a jointed tail, eight girder legs under
@@ -187,8 +197,9 @@ V.parts = {
         k.tank([0.2, -1.0, s * 0.62], [2.4, -1.0, s * 0.62], 0.32, { role: 'rust', up: [0, -1, 0] }); k.grille([2.2, 0.0, s * 1.5], [0, -0.1, s], 1.2, 0.36, { up: [0, 1, 0] }); k.stack([-0.1, 1.2, s * 0.7], [-0.3, 2.1, s * 0.75], 0.13); }
       if (k.mid) { k.mat('dark'); for (const x of [0.6, 1.5, 2.4, 3.2]) g.tube([[x, 1.62 - Math.abs(x - 1.5) * 0.12, 0], [x - 0.25, 2.1 - Math.abs(x - 1.5) * 0.16, 0]], [0.1, 0.01], { sides: 5 }); }
       k.hatch([1.5, 1.46, 0.9], [0, 1, 0.35], 0.9, 0.7, { up: [1, 0, 0], role: 'rust', t: 0.08 });
+      for (const s of [-1, 1]) k.digits(V.hulls.gajae, [0.45, 0.02, s * 1.53], [0, -0.05, s], 0.38, { up: [0, 1, 0], role: 'casing' });      /* its number on the hull, between the hips */
     });
-    for (const [x, s] of [[2.6, -1], [2.6, 1], [0.2, -1], [0.2, 1], [-2.2, -1], [-2.2, 1]]) k.lamp('body', { at: [x, -0.05, s * (1.56 - Math.max(0, -x) * 0.12)], dir: [0, -0.4, s], color: [1, 0.16, 0.06], power: 1.6, range: 12, lens: 0.1, glow: 0.8 });
+    for (const [x, s] of [[2.6, -1], [2.6, 1], [0.2, -1], [0.2, 1], [-2.2, -1], [-2.2, 1]]) k.lamp('body', { at: [x, -0.05, s * (1.56 - Math.max(0, -x) * 0.12)], dir: [0, -0.4, s], color: [1, 0.55, 0.16], power: 1.6, range: 12, lens: 0.1, glow: 0.8 });
     // the tail: two more plates on their own hinges, and a fan of blades at the end
     k.bone('tail_1', (g) => { k.mat('joint'); k.xcyl(-0.7, 0.7, 0, 0, 0.26, { sides: 12 }); k.mat('shell'); k.loft('y', [[0.05, 0.62, 0.95, 0.12, 0, 2.6], [0.9, 0.6, 0.9, 0.12, 0, 2.6], [1.75, 0.5, 0.78, 0.1, 0, 2.6]], { sides: 16, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false }); k.mat('dark'); g.tube([[0, 0.1, -0.1], [0, 1.7, -0.1]], 0.3, { sides: k.n(8), caps: true }); });
     k.bone('tail_2', (g) => { k.mat('joint'); k.xcyl(-0.6, 0.6, 0, 0, 0.22, { sides: 12 }); k.mat('rust'); k.loft('y', [[0.05, 0.5, 0.78, 0.1, 0, 2.6], [1.0, 0.42, 0.66, 0.1, 0, 2.6]], { sides: 14, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false });
@@ -202,7 +213,7 @@ V.parts = {
     k.neckLinks({ width: 0.7, style: 'girder' });
     k.bone('head', (g) => { k.mat('dark'); k.loft('x', [[-0.3, 0.3, 0.5, 0, 0, 4], [0.5, 0.36, 0.56, 0, 0, 4], [1.2, 0.22, 0.36, -0.06, 0, 3]], { sides: 12 }); k.mat('shell'); k.loft('x', [[-0.25, 0.34, 0.56, 0.05, 0, 3], [0.5, 0.42, 0.62, 0.06, 0, 3], [1.15, 0.24, 0.4, 0.02, 0, 3]], { sides: 12, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false });
       for (const s of [-1, 1]) { k.mat('joint'); g.tube([[0.3, 0.3, s * 0.4], [0.5, 0.75, s * 0.62], [0.72, 0.95, s * 0.7]], [0.07, 0.06, 0.09], { sides: k.n(7), caps: true }); } });
-    for (const s of [-1, 1]) { k.lamp('head', { name: 'eye', at: [0.8, 0.96, s * 0.7], dir: [0.9, -0.3, s * 0.2], color: [1.0, 0.2, 0.08], power: 26, cone: 12, range: 90, lens: 0.11, proud: 0.03 }); k.lamp('head', { at: [1.22, -0.02, s * 0.2], dir: [1, -0.1, s * 0.2], color: [1, 0.3, 0.1], power: 1.2, range: 8, lens: 0.06, glow: 0.8 }); }
+    for (const s of [-1, 1]) { V.eye(k, 'head', { name: 'eye', at: [0.8, 0.96, s * 0.7], dir: [0.9, -0.3, s * 0.2], power: 26, cone: 12, range: 90, lens: 0.11, proud: 0.03 }); k.lamp('head', { at: [1.22, -0.02, s * 0.2], dir: [1, -0.1, s * 0.2], color: V.EYE, power: 1.2, range: 8, lens: 0.06, glow: 0.8 }); }
   },
   // Woodlouse: seven arches of plate from a closed nose to a closed tail, rust with two pale ones that were replaced, over a hull no bigger than a bath; six quick legs;
   // two feelers and two small lamps
@@ -214,11 +225,12 @@ V.parts = {
         if (k.fine) for (const s of [-1, 1]) k.rivets([x + 0.12, 0.04 + hh * 0.5, s * ww * 0.86], [x + 0.12, 0.04 + hh * 0.98, s * ww * 0.3], 4, 0.012, [0.2, 0.6, s * 0.7]); }
       k.mat('rust'); k.loft('x', [[1.34, 0.42, 0.76, 0.04, 0, 2.6], [1.54, 0.3, 0.56, 0.03, 0, 2.6], [1.64, 0.03, 0.05, 0.0, 0, 2.6]], { sides: 14, from: -0.56 * Math.PI, to: 0.56 * Math.PI, caps: false }); k.mat('rust'); k.loft('x', [[-1.8, 0.03, 0.05, 0.0, 0, 2.6], [-1.7, 0.27, 0.5, 0.03, 0, 2.6], [-1.5, 0.39, 0.72, 0.04, 0, 2.6]], { sides: 14, from: -0.56 * Math.PI, to: 0.56 * Math.PI, caps: false });
       k.mat('dark'); k.loft('x', [[-1.45, 0.3, 0.5, 0.06, 0, 3], [-0.5, 0.46, 0.66, 0.08, 0, 3], [0.5, 0.46, 0.66, 0.08, 0, 3], [1.3, 0.3, 0.5, 0.06, 0, 3]], { sides: 12, from: -0.5 * Math.PI, to: 0.5 * Math.PI });
+      for (const s of [-1, 1]) k.digits(V.hulls.gong, [0.0, -0.06, s * 0.505], [0, 0, s], 0.12, { up: [0, 1, 0], role: 'shell' });      /* its number on the hull's flank, under the plates */
       if (k.mid) { for (const s of [-1, 1]) for (const x of [0.85, 0, -0.85]) k.hose([[x * 0.8, -0.14, s * 0.2], [x, -0.2, s * 0.36], [x, -0.1, s * 0.42]], 0.016); k.mat('dark'); for (const s of [-1, 1]) g.tube([[-1.3, 0.02, s * 0.14], [-1.62, 0.1, s * 0.2]], [0.04, 0.012], { sides: 5 }); }
     });
     k.neckLinks({ width: 0.24, style: 'girder' });
     k.bone('head', (g) => { k.mat('shell'); k.loft('x', [[-0.12, 0.3, 0.52, 0.02, 0, 2.6], [0.14, 0.24, 0.42, 0.01, 0, 2.6], [0.4, 0.1, 0.2, -0.03, 0, 2.6]], { sides: 12, from: -0.56 * Math.PI, to: 0.56 * Math.PI, caps: false }); k.mat('dark'); k.loft('x', [[-0.1, 0.14, 0.3, -0.04, 0, 4], [0.36, 0.09, 0.2, -0.05, 0, 3]], { sides: 10 }); });
-    for (const s of [-1, 1]) k.lamp('head', { name: 'eye', at: [0.34, -0.03, s * 0.13], dir: [0.9, -0.3, s * 0.25], color: [1.0, 0.75, 0.35], power: 3.5, cone: 20, range: 16, lens: 0.035, proud: 0.01 });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [0.34, -0.03, s * 0.13], dir: [0.9, -0.3, s * 0.25], power: 3.5, cone: 20, range: 16, lens: 0.035, proud: 0.01, hood: false });
     k.lamp('body', { at: [-1.36, 0.0, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.2, range: 3, lens: 0.03, glow: 0.7 });
     for (const n of ['feeler_L', 'feeler_R']) k.bone(n, (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.4, 0], [0, 0.8, 0]], [0.014, 0.009, 0.003], { sides: k.n(5), caps: true }); });
   },
@@ -232,11 +244,11 @@ V.parts = {
       // the load frame: four posts, rails, cross braces
       k.mat('rust'); for (const x of [-3.7, 2.6]) for (const s of [-1, 1]) g.box(x, 2.9, s * 1.42, 0.2, 4.6, 0.2, { soft: 0.2 }); for (const s of [-1, 1]) { g.beam([-3.7, 5.15, s * 1.42], [2.6, 5.15, s * 1.42], 0.16, 0.2); g.beam([-3.7, 0.8, s * 1.42], [2.6, 5.1, s * 1.42], 0.1, 0.1); } for (const x of [-3.7, 2.6]) g.beam([x, 5.15, -1.42], [x, 5.15, 1.42], 0.16, 0.2);
       // what it carries: a container lashed down, a tank, a crate stack on top — all long out of use
-      g.mat('corrugated', { tint: '#7f9aa6' }); g.box(-0.5, 2.0, 0, 6.0, 2.6, 2.44, { soft: 0.04, grain: 'y' }); k.mat('rust'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(-0.5 + sx * 2.95, 2.0, sz * 1.17, 0.16, 2.66, 0.16);
+      g.mat('corrugated', { tint: '#9a9484' }); g.box(-0.5, 2.0, 0, 6.0, 2.6, 2.44, { soft: 0.04, grain: 'y' }); for (const s of [-1, 1]) k.digits(V.hulls.porter, [-0.5, 2.25, s * 1.235], [0, 0, s], 1.0, { up: [0, 1, 0], role: 'casing' });      /* the container gone grey, its carrier's number stencilled on it */ k.mat('rust'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(-0.5 + sx * 2.95, 2.0, sz * 1.17, 0.16, 2.66, 0.16);
       k.mat('dark'); g.tube([[-3.0, 3.95, -0.4], [0.2, 3.95, -0.4]], 0.6, { sides: k.n(12), caps: true }); g.mat('corrugated', { tint: '#a8584a' }); g.box(1.4, 3.9, 0.3, 1.9, 1.2, 1.6, { soft: 0.05 });
       if (k.mid) { k.mat('rubber'); for (const x of [-2.6, -0.6, 1.5]) g.tube([[x, 0.65, -1.5], [x, 3.4, -1.3], [x, 3.6, 0], [x, 3.4, 1.3], [x, 0.65, 1.5]], 0.035, { sides: 5 }); }
       // moss and what grows in it, on everything that faces up
-      g.mat('moss', { tint: '#5e6b4e', flags: LR.FLAG.SWAY, weight: 0.3 }); for (const [x, y, z, r] of [[-2.2, 3.35, 0.6, 0.5], [0.9, 3.4, -0.7, 0.42], [1.6, 4.55, 0.2, 0.4], [-3.4, 0.75, 0.9, 0.36], [3.2, 0.75, -1.0, 0.4]]) g.blob(x, y, z, r, { squash: [1.3, 0.5, 1.2], seg: k.n(8), rings: 4, seed: x * 9 });
+      g.mat('moss', { tint: '#66744f', flags: LR.FLAG.SWAY, weight: 0.3 }); for (const [x, y, z, r] of [[-2.2, 3.35, 0.6, 0.5], [0.9, 3.4, -0.7, 0.42], [1.6, 4.55, 0.2, 0.4], [-3.4, 0.75, 0.9, 0.36], [3.2, 0.75, -1.0, 0.4]]) g.blob(x, y, z, r, { squash: [1.4, 0.26, 1.3], seg: k.n(8), rings: 4, seed: x * 9 });
       k.mat('dark'); g.box(-2.6, 5.5, 0.6, 0.12, 0.6, 0.12);
       // ── the power pack behind the cab: an engine block, its radiator behind louvres, an air filter, a stack ──
       k.mat('dark'); g.box(3.55, 1.2, -0.55, 1.1, 1.05, 1.0, { soft: 0.12 }); k.fins([3.0, 1.2, 0.18], [0, 0, 1], 12, 0.9, 0.9, 0.06, { up: [0, 1, 0] }); k.grille([3.0, 1.2, 0.96], [0, 0, 1], 0.96, 0.96, { up: [0, 1, 0], role: 'rust' });
@@ -263,9 +275,9 @@ V.parts = {
     for (const n of ['chain_L', 'chain_R']) { const e = k.S.extras.find((q) => q.name === n); k.bone(n, (g) => { g.mat('iron', { tint: '#6a5a4c' }); g.tube([[0, 0, 0], [0, e.len, 0]], 0.04, { sides: 5 }); k.mat('rust'); g.box(0, e.len, 0, 0.26, 0.3, 0.16, { soft: 0.3 }); }); }
     k.bone('neck_01', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.9, 0]], 0.3, { sides: k.n(10), caps: true }); });
     k.bone('head', (g) => { k.mat('frame'); k.loft('x', [[-0.4, 0.5, 0.95, 0, 0, 5], [0.5, 0.6, 1.05, 0, 0, 5], [1.25, 0.42, 0.9, -0.1, 0, 4]], { sides: 12 }); k.mat('dark'); g.box(1.22, -0.05, 0, 0.14, 0.34, 1.5, { soft: 0.3 }); k.mat('rust'); g.box(0.4, 0.62, 0, 1.5, 0.08, 2.0, { soft: 0.2 });
-      k.grille([1.3, -0.05, 0], [1, 0, 0], 0.5, 0.26, { up: [0, 1, 0] }); for (const s of [-1, 1]) { k.along([1.29, -0.05, s * 0.48], [0.96, -0.26, s * 0.08], (g2) => { k.mat('joint'); g2.lathe(0, 0, [[0.19, 0], [0.225, 0.05], [0.19, 0.1]], { sides: k.n(12) }); if (k.fine) { k.mat('steel'); k.bolts('y', [0, 0.05, 0], 0.235, 8, 0.016, { h: 0.04 }); } }); k.hatch([0.4, 0.05, s * 1.045], [0, 0, s], 0.6, 0.5, { up: [0, 1, 0] }); }
+      k.grille([1.3, -0.05, 0], [1, 0, 0], 0.5, 0.26, { up: [0, 1, 0] }); for (const s of [-1, 1]) { k.hatch([0.4, 0.05, s * 1.045], [0, 0, s], 0.6, 0.5, { up: [0, 1, 0] }); }
       if (k.mid) { k.mat('dark'); g.box(0.55, 0.74, 0, 0.2, 0.12, 1.4, { soft: 0.3 }); g.tube([[-0.1, 0.66, 0.8], [-0.22, 1.9, 0.86]], [0.02, 0.007], { sides: 4 }); k.rivets([-0.3, 0.665, -0.9], [1.1, 0.665, -0.9], 8, 0.02, [0, 1, 0]); k.rivets([-0.3, 0.665, 0.9], [1.1, 0.665, 0.9], 8, 0.02, [0, 1, 0]); } });
-    for (const s of [-1, 1]) k.lamp('head', { name: 'eye', at: [1.3, -0.05, s * 0.48], dir: [0.96, -0.26, s * 0.08], color: [1.0, 0.62, 0.2], power: 22, cone: 14, range: 70, lens: 0.17, proud: 0.02 });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.3, -0.05, s * 0.48], dir: [0.96, -0.26, s * 0.08], power: 22, cone: 14, range: 70, lens: 0.17, proud: 0.02 });
     k.lamp('body', { at: [-4.95, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.8, range: 9, lens: 0.1, glow: 0.8 });
   },
   // Ridge: a deck of girders as long as a street, a station on it gone to ruin and moss, a prow with two great eyes
@@ -277,7 +289,7 @@ V.parts = {
       if (k.mid) { k.mat('rust'); for (let x = -23; x <= 23; x += 5.8) for (const s of [-1, 1]) { g.beam([x, -3.8, s * 7.2], [x + 2.9, -0.6, s * 7.2], 0.4, 0.4, { caps: false }); g.beam([x + 2.9, -0.6, s * 7.2], [x + 5.8, -3.8, s * 7.2], 0.4, 0.4, { caps: false }); } }
       k.mat('rust'); for (const [x0, x1, z0, z1] of [[-27, 12.14, -9.8, 9.8], [15.86, 27, -9.8, 9.8], [12.14, 15.86, -9.8, -4.36], [12.14, 15.86, -0.64, 9.8]]) g.box((x0 + x1) / 2, -0.35, (z0 + z1) / 2, x1 - x0, 0.5, z1 - z0, { soft: 0.03 });      /* (the plated deck, round the lift's hatch: an opening right through it) */
       // the girders' fascia: painted panels bay by bay, yellow and cream by turns, what is left of them
-      for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) { const x = -21 + i * 6; k.mat(i % 2 ? 'casing' : 'paint'); g.box(x, -2.2, s * 9.37, 5.2, 2.7, 0.14, { soft: 0.1 }); } k.digits('07', [9, -2.2, s * 9.45], [0, 0, s], 1.7, { up: [0, 1, 0] }); }      /* its number, on a cream bay of each side */
+      for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) { const x = -21 + i * 6; k.mat(i % 2 ? 'casing' : 'paint'); g.box(x, -2.2, s * 9.37, 5.2, 2.7, 0.14, { soft: 0.1 }); } k.digits(V.hulls.ridge, [9, -2.2, s * 9.45], [0, 0, s], 1.7, { up: [0, 1, 0] }); }      /* its number, on a cream bay of each side */
       // the station: a long house in three steps, panelled in concrete, with rows of windows (some still lit after dark)
       const house = (x, y, z, sx, sy, sz, seed, role = 'shell') => { k.mat(role, { seed }); g.box(x, y + sy / 2, z, sx, sy, sz, { soft: 0.03, ao: [0.6, 1] }); k.mat('dark'); g.box(x, y + sy + 0.2, z, sx + 0.8, 0.4, sz + 0.8, { soft: 0.1 });
         const rows = Math.floor(sy / 3.2), cols = Math.floor(sx / 3.4); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) for (const s of [-1, 1]) { const wx = x - sx / 2 + (c + 0.5) * (sx / cols), wy = y + 1.9 + r * 3.2; g.mat('glass', { flags: LR.FLAG.WINDOW, seed: (seed * 31 + r * 7 + c * 13 + (s > 0 ? 5 : 0)) & 255 }); g.quad([wx - 1.0, wy - 0.8, z + s * (sz / 2 + 0.04)], [wx + 1.0, wy - 0.8, z + s * (sz / 2 + 0.04)], [wx + 1.0, wy + 0.8, z + s * (sz / 2 + 0.04)], [wx - 1.0, wy + 0.8, z + s * (sz / 2 + 0.04)], { hint: [0, 0, s] }); } };
@@ -310,7 +322,13 @@ V.parts = {
       for (const [x, z] of [[15, -7.4], [24.5, 1], [-22, -6.5], [2, 7.6], [-24, 7]]) k.hatch([x, -0.1, z], [0, 1, 0], 2.4, 1.8, { up: [1, 0, 0], t: 0.12 });
       // on the roofs: air plant and ducts, three dishes
       k.mat('frame'); g.box(3, 10.9, -2.2, 3, 1.4, 2.2, { soft: 0.08 }); k.fins([1.3, 10.9, 1.6], [1, 0, 0], 10, 1.3, 2.0, 0.3, { up: [0, 0, 1] }); k.mat('rust'); g.box(6.3, 10.6, 2, 6, 0.8, 0.9, { soft: 0.1 }); g.box(9, 10.6, -0.2, 0.9, 0.8, 4.4, { soft: 0.1 }); k.grille([3, 10.9, -1.08], [0, 0, 1], 2.4, 1.0, { up: [0, 1, 0], t: 0.12 });
-      k.dish([8, 10.2, -4], [0.3, 1, -0.4], 1.3); k.dish([-4, 16.8, -4], [-0.5, 1, 0.2], 1.6); k.dish([-11, 16.8, 1], [0.2, 1, 0.5], 1.1); k.mat('frame'); g.box(-6, 17.3, 0.5, 2.2, 1.0, 1.6, { soft: 0.1 }); k.fins([-9.6, 17.3, -1.5], [1, 0, 0], 8, 1.0, 1.5, 0.26, { up: [0, 0, 1] });
+      k.dish([8, 10.2, -4], [0.3, 1, -0.4], 1.3); k.dish([-4, 16.8, -4], [-0.5, 1, 0.2], 1.6); k.dish([-11, 16.8, 1], [0.2, 1, 0.5], 1.1); k.mat('frame'); g.box(-6, 17.3, -1.6, 2.2, 1.0, 1.6, { soft: 0.1 }); k.fins([-9.6, 17.3, -1.5], [1, 0, 0], 8, 1.0, 1.5, 0.26, { up: [0, 0, 1] });
+      // the station's water and fuel: a horizontal tank on saddles along the upper roof, two standing ones at its end, a pipe run
+      // from their valves across the roof and down the wall to the deck — each a cylinder with dished heads, a weld seam, two straps
+      k.tank([-8.6, 17.75, 1.75], [-3.6, 17.75, 1.75], 0.88, { role: 'paint', seam: true, up: [0, 1, 0] }); k.mat('frame'); for (const x of [-7.6, -4.6]) g.box(x, 17.05, 1.75, 0.5, 0.5, 1.5, { soft: 0.1 });
+      k.tank([-2.0, 16.8, 0.9], [-2.0, 19.5, 0.9], 0.9, { role: 'casing', seam: true, up: [1, 0, 0] }); k.tank([-2.4, 16.8, -1.5], [-2.4, 19.0, -1.5], 0.72, { role: 'rust', seam: true, up: [1, 0, 0] });
+      k.pipe([[-3.6, 18.1, 1.75], [-2.9, 18.1, 1.75], [-2.9, 18.1, 0.9]], 0.09, { role: 'frame', joints: [1] }); k.pipe([[-2.0, 19.75, 0.9], [-2.0, 20.1, 0.9], [-2.4, 20.1, -0.4], [-2.4, 19.25, -1.5]], 0.08, { role: 'frame', joints: [1, 2] });
+      k.pipe([[-1.1, 17.1, 0.9], [-0.35, 17.1, 0.9], [-0.35, 10.4, 0.9], [-0.35, 10.35, 3.6], [0.6, 10.35, 3.6]], 0.1, { role: 'rust', joints: [1, 2, 3] });
       // a landing stage cantilevered off the bow quarter on struts, its edge still striped
       k.mat('frame'); g.box(22, 7.2, -15.6, 12, 0.36, 10.4, { soft: 0.05 }); for (const x of [17.4, 26.6]) { g.beam([x, 0.2, -9.4], [x, 7.0, -11.2], 0.5, 0.5); g.beam([x, 0.8, -9.8], [x, 7.0, -19.8], 0.4, 0.4, { caps: false }); } if (k.mid) for (const z of [-12, -15.6, -19.2]) g.beam([16.2, 6.9, z], [27.8, 6.9, z], 0.3, 0.3, { caps: false });
       k.rail([[16.2, 7.4, -20.6], [22, 7.4, -20.6], [27.8, 7.4, -20.6]], 1.1, [0, 1, 0], { r: 0.05 }); k.rail([[27.9, 7.4, -20.4], [27.9, 7.4, -15.6], [27.9, 7.4, -10.8]], 1.1, [0, 1, 0], { r: 0.05 }); k.mat('paint'); g.box(22, 7.2, -20.86, 12, 0.5, 0.12, { soft: 0.1 }); g.box(28.06, 7.2, -15.6, 0.12, 0.5, 10.4, { soft: 0.1 });
@@ -320,18 +338,19 @@ V.parts = {
       // trees have taken on the deck and the roofs: a stem, a few crowns that move in the wind
       { const tr = LR.rng('ridge-trees'); for (const [x, y, z, h] of [[-20.5, 0, -7.6, 5.2], [24.4, 0, 7.4, 3.8], [5.5, 0, -8.2, 4.4], [-1.5, 9.9, 3.2, 3.2], [12.2, 6.5, 4.6, 2.8], [-17.6, 0, 7.8, 4.6], [-10.5, 16.5, -3.6, 2.4]].slice(0, k.lod === 2 ? 3 : 7)) {
           g.mat('iron', { tint: '#4b4034' }); g.tube([[x, y, z], [x + (tr() - 0.5) * 0.5, y + h * 0.5, z + (tr() - 0.5) * 0.5], [x + (tr() - 0.5) * 0.9, y + h * 0.82, z + (tr() - 0.5) * 0.9]], [0.2 + h * 0.02, 0.13, 0.05], { sides: k.n(6), caps: true });
-          g.mat('moss', { tint: '#6c8348', flags: LR.FLAG.SWAY, weight: 0.5 }); for (let q = 0; q < (k.lod === 2 ? 2 : 4); q++) g.blob(x + (tr() - 0.5) * h * 0.5, y + h * (0.6 + tr() * 0.4), z + (tr() - 0.5) * h * 0.5, h * (0.2 + tr() * 0.14), { squash: [1.15, 0.8, 1.15], seg: k.n(8), rings: 5, seed: q + 3 }); } }
+          for (let q = 0; q < (k.lod === 2 ? 2 : 4); q++) { const cx = x + (tr() - 0.5) * h * 0.5, cy = y + h * (0.6 + tr() * 0.4), cz = z + (tr() - 0.5) * h * 0.5, cr = h * (0.2 + tr() * 0.14);      /* a crown: a cluster of small lobes, light and dark, not one ball */
+            for (let j = 0; j < (k.lod === 0 ? 6 : 3); j++) { const a = j * 2.4 + q, rj = cr * (0.45 + 0.25 * ((j * 7 + q) % 3) / 2); g.mat('moss', { tint: j % 2 ? '#7a9352' : '#5f7744', flags: LR.FLAG.SWAY, weight: 0.5 }); g.blob(cx + Math.cos(a) * cr * 0.55, cy + (j % 3 - 1) * cr * 0.3, cz + Math.sin(a) * cr * 0.55, rj, { squash: [1.1, 0.75, 1.1], amp: 0.3, seg: k.n(7), rings: 4, seed: q * 7 + j }); } } } }
       // forty years of growth: moss banks along every edge, brush on the roofs
       g.mat('moss', { tint: '#5e6b4e', flags: LR.FLAG.SWAY, weight: 0.25 }); const rr = LR.rng('ridge-moss'); for (let i = 0; i < (k.lod === 0 ? 46 : k.lod === 1 ? 24 : 10); i++) { const top = rr() < 0.4, x = -25 + rr() * 50, z = top ? -6 + rr() * 9 : (rr() < 0.5 ? -1 : 1) * (7 + rr() * 2.4), y = top ? (Math.abs(x + 4) < 15 && z < 4.4 ? (Math.abs(x + 9) < 8.5 && z < 2.7 ? 16.6 : 10) : 0.1) : 0.1; const sz = 0.9 + rr() * 1.5, sq = 0.45 + rr() * 0.5; if (y < 1 && ((x > 9 && x < 27.5 && z < -5.2) || (Math.abs(x - 14) < 3.6 && Math.abs(z + 2.5) < 3.6))) continue;      /* (the way from the lift's hatch out along the port edge to the bow is kept clear: people walk it) */
-        g.blob(x, y + 0.3, z, sz, { squash: [1.4, sq, 1.3], seg: k.n(8), rings: 4, seed: i }); }
+        if (y > 1) continue; g.blob(x, y + 0.12, z, sz, { squash: [1.5, sq * 0.32, 1.4], seg: k.n(8), rings: 4, seed: i }); }      /* (cushions lying on the deck, not domes; the roofs carry the tanks) */
     });
     k.bone('neck_01', (g) => { k.mat('frame'); g.tube([[0, 0, 0], [0, 3.2, 0]], [2.2, 1.8], { sides: k.n(12), caps: true }); });
     // the prow: a hooded block that turns, two eyes under the hood
     k.bone('head', (g) => { k.mat('frame'); k.loft('x', [[-3, 2.2, 5.2, 0, 0, 5], [1.5, 2.6, 5.6, 0, 0, 5], [5.5, 1.9, 4.6, -0.3, 0, 4]], { sides: 14 }); k.mat('paint'); g.box(3.6, 2.5, 0, 6.4, 0.5, 11.6, { soft: 0.1 }); k.mat('dark'); for (const s of [-1, 1]) { g.push(new THREE.Matrix4().makeTranslation(5.2, -0.4, s * 2.5).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2 - 0.2))); g.lathe(0, 0, [[1.25, -0.9], [1.4, 0], [1.3, 0.7]], { sides: k.n(14) }); g.pop(); }
       k.grille([5.42, 0.9, 0], [1, 0, 0], 3.0, 0.9, { up: [0, 1, 0], t: 0.2 }); k.hatch([3, 2.75, 0], [0, 1, 0], 2, 1.6, { up: [1, 0, 0], t: 0.1 });
-      for (const s of [-1, 1]) { k.along([5.72, -0.52, s * 2.5], [0.95, -0.3, s * 0.03], (g2) => { k.mat('joint'); g2.lathe(0, 0, [[1.16, 0], [1.34, 0.12], [1.16, 0.28]], { sides: k.n(16) }); if (k.mid) { k.mat('steel'); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; g2.tube([[Math.cos(a) * 1.25, 0.24, Math.sin(a) * 1.25], [Math.cos(a) * 1.25, 0.36, Math.sin(a) * 1.25]], 0.05, { sides: 5, caps: true }); } } });
+      for (const s of [-1, 1]) {
         k.rail([[0.6, 2.75, s * 5.6], [3.6, 2.75, s * 5.6], [6.6, 2.75, s * 5.6]], 1.1, [0, 1, 0], { r: 0.045 }); k.rivets([-2.6, 0, s * 5.42], [4.6, 0, s * 5.3], 14, 0.07, [0, 0, s]); k.ladder([-2.2, -2.0, s * 5.3], [-2.2, 2.6, s * 5.5], 0.7, [0, 0, s], { off: 0.26, r: 0.05, step: 0.35 }); } });
-    for (const s of [-1, 1]) k.lamp('head', { name: 'eye', at: [5.75, -0.55, s * 2.5], dir: [0.95, -0.3, s * 0.03], color: [1.0, 0.86, 0.62], power: 150, cone: 10, range: 360, lens: 1.05, proud: 0.05 });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [5.75, -0.55, s * 2.5], dir: [0.95, -0.3, s * 0.03], power: 150, cone: 10, range: 360, lens: 1.05, proud: 0.05, hood: false });
     for (const [x, y, z] of [[26.8, 0.6, -9.4], [26.8, 0.6, 9.4], [-26.8, 0.6, -9.4], [-26.8, 0.6, 9.4]]) k.lamp('body', { at: [x, y, z], dir: [Math.sign(x), 0, 0], color: [1, 0.1, 0.05], power: 6, range: 30, lens: 0.3, glow: 0.9 });
     for (const x of [-18, -6, 6, 18]) for (const s of [-1, 1]) k.lamp('body', { at: [x, -4.1, s * 9.3], dir: [0, -1, 0], color: [1, 0.6, 0.22], power: 5, range: 30, lens: 0.34, glow: 0.6 });
     k.bone('mast', (g) => { k.mat('frame'); for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.beam([sx * 0.9, 0, sz * 0.9], [sx * 0.25, 22, sz * 0.25], 0.22, 0.22, { caps: false }); if (k.mid) for (let y = 0; y < 22; y += 2.75) { const w0 = 0.9 - (0.65 * y) / 22, w1 = 0.9 - (0.65 * (y + 2.75)) / 22; for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) g.beam([a[0] * w0, y, a[1] * w0], [b[0] * w1, y + 2.75, b[1] * w1], 0.1, 0.1, { caps: false }); } k.mat('rust'); g.box(0, 18.5, 0, 4.6, 0.3, 0.5); g.box(0, 14.5, 0, 0.5, 0.3, 3.8); k.dish([2.1, 18.65, 0], [0.4, 0.3, 1], 0.8); k.dish([-2.1, 18.65, 0], [-0.3, 0.3, -1], 0.7); k.ladder([0.98, 0, 0], [0.32, 21.5, 0], 0.45, [1, 0.03, 0], { off: 0.14, r: 0.035, step: 0.35 }); k.hose([[0.3, 0, 0.5], [0.22, 10, 0.4], [0.1, 21, 0.2]], 0.05); });
