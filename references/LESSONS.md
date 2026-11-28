@@ -780,3 +780,36 @@ budget per tier whatever the screen (0.12–0.5 million rays), fewer steps, no r
 after a run of slow frames, and none in safe mode; a desktop picture is at most 4K (8.3 million pixels). *Rule:* every
 full-screen pass has an absolute pixel budget, never only a share of the screen; test the largest screen a visitor may
 bring (a 5K iMac, a 4K monitor at 2×), not only the CPU renderer's 1280.
+
+**The walker flew like a sign on a string: no take-off, no landing, a fan for wings** (an animator's and an art director's
+review of the wing shots, 2026-11-28; `lib/48_mech_wings.js`, `lib/48_mech_avatar.js`, `lib/80_player.js`).
+- *A cut hid a landing that was never animated.* The camera switched on the frame `P.flying` went false: the legs teleported
+  from the trailing pose to both feet planted, the body pitched 40° in a fifth of a second, the speed went from 12 to 3.5 m/s in
+  one frame. *Fix:* the flight is one pure function (`M.flight`) that the page and the gym both fly; the gym flies the walker
+  through run, launch, climb, glide, banks, dive, flare and landing (`M.flightExercise`) and judges every frame at 24 fps —
+  feet against the body, soles, body pitch, wing joints, slip in the run-out, gather, give, legs reached at touchdown.
+  *Rule:* if a motion is only ever seen across a cut, it is not there; make the gym watch it.
+- *A flare that adds lift is a hover.* `vyT += brake·2.2` held the body a metre up for two seconds while the speed bled to
+  the stall. *Fix:* a flare softens the sink (×0.65) and the speed (−7 m/s²) and is damped in slowly; it starts from the time
+  to contact, never beats inside it, and the legs reach once and keep reaching.
+- *The feet must meet the ground the frame it is met.* `P.y` is where the feet are, the body rides `ride` above it: with the
+  legs reaching forward and down, they were 0.3 m short at contact. *Fix:* while reaching, the body rides down to where the
+  reaching feet touch (`hang`); touchdown plants them where they are.
+- *Flight poses broke the cylinders.* Trailing legs need the ankle folded to 110° and the knee open to 40°; the fit had only
+  seen the walk (24° of ankle) and the gym measured a rod out of its barrel only in the walk. *Fix:* the poses are searched
+  against the hinge ranges, blended round the hip (a straight blend from trailing to reaching folds the leg up half way), and
+  the avatar's lap holds the flight so the cylinders are fitted to both. A knee range of 91° had no anchor pair; 75° had.
+- *A cast sheet that overrides one part lies about the rest.* `?wings=beat` put the beat on every row, the walk included: the
+  reviewer read a crest standing off the back from the walk tiles. The real fold lay low but drooped down the flanks 0.3–0.6 m.
+  *Fix:* the fold was searched numerically (tips 3–8 cm over the back, vanes within 14° of it, the last primary over the tail),
+  the gym fails a vane tip more than 0.15 m over the back or 15° off it, and the flight rows hold one pose across their views.
+- *The vanes read as tiled paper.* The ceramic recipe draws panel seams at every tile edge, and each `mat()` call moved the
+  UV offset, so every segment of a vane started a new tile. *Fix:* a brushed-steel recipe (`vanesteel`, grain along the
+  feather), one UV offset per vane, the temper colours in the vertex tint.
+- *Soles snapped at 24 fps in the walker's own exercise*, which never measured them: a leap's air pose turned the sole 24° in
+  a frame on take-off and back on landing, and a running swing of 0.2 s turned it 26°. *Fix:* the sole eases flat over three
+  frames after a landing, a swing's toe angle is capped by its time (48°/s), and the avatar's audit measures `footTurn`.
+- *A cut list's numbers can be impossible.* WU-a's camera at 9 m with fov 38 cannot hold the walker and Ridge's head (26 m
+  higher, 26 m further): check the geometry before the render (it needs 20 m and a 46° lens, tilted up 11°).
+- *Two names, one key.* The avatar's audit already had `flight` (the share of a run in the air); a flight audit flagged with
+  `flight: true` sent the walker's audit down the wrong judge. Flags that pick a judge are unique (`flightEx`).
