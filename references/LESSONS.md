@@ -884,3 +884,30 @@ review of the wing shots, 2026-11-28; `lib/48_mech_wings.js`, `lib/48_mech_avata
   higher, 26 m further): check the geometry before the render (it needs 20 m and a 46° lens, tilted up 11°).
 - *Two names, one key.* The avatar's audit already had `flight` (the share of a run in the air); a flight audit flagged with
   `flight: true` sent the walker's audit down the wrong judge. Flags that pick a judge are unique (`flightEx`).
+
+**Nimbus's cloud, second pass: from "smoke" to cloud** (2026-11-28, the owner: "구름은 더 고퀄리티 부피감있는 … 안에 거대한 기계
+있다는 느낌도 안 드네").
+- *Wisps everywhere read as smoke.* A curl distortion and inverted Worley detail strong enough to make the base wispy, applied
+  up the whole height, turned the bank into swirls. *Fix:* wisps only in the bottom tenth, the curl a third as strong above,
+  and the coverage-cut density pushed up (`sat(d × 2.2)`, less in a storm) so erosion carves billows out of a solid, not a haze.
+- *Narrow columns read as flames.* A weather map at 1/590 m gave towers a few tens of metres across that tapered to spikes.
+  *Fix:* a broader map (1/900 m) and a softer top taper. *Rule:* a tower is wider than it is tall above the base layer.
+- *A detail that hides what it should show.* Propeller-wash tunnels behind the engine cars sat exactly at the gondola's height
+  and opened the storm round it. *Fix:* weaker, shorter, and not in a storm. Judge every density cut by what it uncovers.
+- *A ship hidden is not a ship felt.* A storm dense enough to hide the hull also swallowed every reveal. *Fix:* the storm's
+  base rises just under the envelope (the gondola town hangs out of it), the reveal flashes walk along the hull 60–120 m
+  behind it as seen, and on their frames the hull's own shadow mesh is drawn into a depth map from the flash so its real
+  outline casts shafts through the lit cloud.
+- *Paint on pillowed cloth.* Once each envelope panel bulged 0.36 m, the hull number's 1 × 2-quad letters cut through the
+  pillows and vanished in places. *Fix:* paint and patches subdivided to about half a metre.
+- *Rings in clear sky were a NaN.* `remap(base, 1 − scud × 0.55, 1, 0, 0.7)` divides by `scud × 0.55`; with no scud (clear
+  weather) it was 0 / 0, and the NaN came out as hollow loops and smoke rings wherever the march met it. *Fix:* only remap
+  when `scud > 0.001`. *Rule:* every `remap` whose low edge is a weather number is guarded, and a strange shape in the
+  cloud is first checked for NaN (paint `isnan(d)` red) before any noise is retuned.
+- *Eroding Worley cells leaves walls.* Wispy (non-inverted) erosion through the whole height ate the cell centres and left
+  their borders standing: honeycomb ribs, not billows. *Fix:* puffy (inverted Worley) erosion everywhere, wispy only in
+  the bottom 15 %, the curl there only (a third as strong), and the cut steepened after the erosion, not before, so the
+  bank is a solid with crisp rounded lobes. Judge from the floor at midday and from flight height.
+- *A storm from the side needs dark between strokes.* At night the hull's warm glow and its red beacons lit the cloud
+  round it like lamps, so the silhouette never went black between the flashes. *Fix:* glows a few hundredths, the
+  storm's march box no wider than 1.25 × its radii and its long steps capped at 25 m (fewer smeared blocks at 450 m).
