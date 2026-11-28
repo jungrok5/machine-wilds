@@ -23,7 +23,8 @@ const V = {
     h += knobs(x, z, 0.019) * 9 * sm(34, 96, -ds) + knobs(x + 300, z, 0.03) * 3.5 * sm(60, 120, ds);     // the north bank breaks into crags; rock knolls on the high shelf
     h += knoll(x, z, V.lookout.x, V.lookout.z, 44) * 10 + knoll(x, z, V.saddle.x + 40, V.saddle.z - 30, 80) * 9 - knoll(x, z, V.saddle.x, V.saddle.z, 44) * 7;
     { const T = V.tarn, q = sm(T.r + 34, T.r + 6, Math.hypot(x - T.x, z - T.z)); h = LR.lerp(h, 9.6, q); }       // the bog round the tarn lies level
-    h += (LR.fbm(x * 0.0045 + 3, z * 0.0045 + 7, 5) - 0.36) * 120 * sm(300, 660, r);          // the country beyond
+    { const far = sm(300, 660, r); if (far > 0) { const wx = (LR.fbm(x * 0.0011 + 8, z * 0.0011 + 2, 3) - 0.5) * 520, wz = (LR.fbm(x * 0.0011 + 1, z * 0.0011 + 9, 3) - 0.5) * 520;      // the country beyond: its hills warped, so they are not all one size
+        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + (LR.fbm(x * 0.0017 + 5, z * 0.0017 + 4, 3) - 0.5) * 90) * far; } }
     h += LR.ridge(x * 0.0005 + 1, z * 0.0005 + 4, 5) * 820 * sm(760, 2800, r);
     return h;
   };
@@ -55,7 +56,7 @@ const V = {
 V.land = () => {
   // the far hills are wooded to their shoulders; above the trees they are bare rock (not lawn), with a little snow at the very top
   const sm = LR.sm, L = LR.land.create({ height: V.base, half: 320, res: 0.5,
-    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); return [sm(300, 380, r) * sm(0.72, 0.42, slope) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(700, 800, h + n * 50)]; } });
+    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(700, 800, h + n * 50)]; } });
   // the brook: down the valley's axis, its level just under the land and never rising downstream
   const pts = []; for (let x = -316; x <= 316; x += 14) pts.push([x, V.axis(x) + (LR.fbm(x * 0.05, 3, 2) - 0.5) * 7]);
   let prev = 1e9; V.brook = pts.map((p) => { const y = Math.min(V.base(p[0], p[1]) - 1.15, prev - 0.03); prev = y; return [p[0], p[1], y]; });

@@ -12,7 +12,7 @@ V.plants = () => {
   // stands: the wood grows in runs of 50–200 m — dark spruce, mixed spruce and pine, lighter birch — with clearings between, not
   // tree by tree; the far forest and the land's paint of it (lib/70_render) follow the same field
   const stand = (x, z) => LR.fbm(x * 0.0075 + 13, z * 0.0075 + 5, 3), glade = (x, z) => LR.sm(0.64, 0.72, LR.fbm(x * 0.011 + 3, z * 0.011 + 17, 2));
-  const kinds = (x, z) => { const q = stand(x, z); return q < 0.43 ? [['spruce', 6], ['pine', 0.8]] : q < 0.57 ? [['spruce', 3], ['pine', 3], ['birch', 0.3]] : [['birch', 4], ['pine', 0.8], ['spruce', 0.5]]; };
+  const kinds = (x, z) => { const q = stand(x, z); return q < 0.43 ? [['spruce', 6], ['pine', 0.8]] : q < 0.57 ? [['spruce', 3], ['pine', 3], ['birch', 0.3]] : [['birch', 3], ['pine', 1.3], ['spruce', 0.8]]; };
   V.stand = stand;
   // heroes: the pines of the lookout, a great spruce over the hall, birches at the tarn
   F.plant('pine', V.lookout.x + 7, V.lookout.z + 8, { scale: 1.35, hero: true, yaw: 1.1 }); F.plant('pine', V.lookout.x - 9, V.lookout.z + 3, { scale: 1.1, hero: true, yaw: 4.0 }); F.plant('spruce', V.hall.x - 19, V.hall.z + 6, { scale: 1.6, hero: true });
@@ -28,19 +28,19 @@ V.plants = () => {
   // the banks its pressing left the forest floor comes back — leaf litter, grass where it is level, ferns on the banks and thickest
   // in the damp at their foot — and what it knocked over lies about: stones, logs, branches.  (Painted after the ways were pressed.)
   { const r = M.routes.rim; if (r) { const half = L.half, st = 2, gn = Math.ceil((2 * half) / st) + 1, D = new Float32Array(gn * gn).fill(1e9), S = new Float32Array(gn * gn), C = new Float32Array(gn * gn);
-      for (let j = 0; j < gn; j++) for (let i = 0; i < gn; i++) { const x = -half + i * st, z = -half + j * st, R = Math.hypot(x, z); if (R < 170 || R > 300) continue; const d = r.dist(x, z) - r.width / 2; if (d > 16) continue; const k = j * gn + i; D[k] = d;
+      for (let j = 0; j < gn; j++) for (let i = 0; i < gn; i++) { const x = -half + i * st, z = -half + j * st, R = Math.hypot(x, z); if (R < 170 || R > 300) continue; const d = r.dist(x, z) - r.width / 2; if (d > 30) continue; const k = j * gn + i; D[k] = d;
         const h = L.h(x, z); S[k] = 1 - L.normal(x, z, 1.5)[1]; C[k] = (L.h(x + 5, z) + L.h(x - 5, z) + L.h(x, z + 5) + L.h(x, z - 5)) / 4 - h; }      /* slope, and how much it lies in a hollow (the foot of a bank) */
       const at = (A, x, z) => { const i = Math.round((x + half) / st), j = Math.round((z + half) / st); return i < 0 || j < 0 || i >= gn || j >= gn ? (A === D ? 1e9 : 0) : A[j * gn + i]; };
-      const band = (x, z) => LR.sm(16, 5, at(D, x, z)), foot = (x, z) => LR.sm(0.08, 0.5, at(C, x, z)), n1 = (x, z) => LR.fbm(x * 0.09 + 3, z * 0.09 + 7, 2), n2 = (x, z) => LR.fbm(x * 0.21 + 11, z * 0.21, 2);
+      const band = (x, z) => LR.sm(30, 10, at(D, x, z)),      /* (the corridor and its banks: the skirt of a cut runs 20 m and more past the way) */ foot = (x, z) => LR.sm(0.08, 0.5, at(C, x, z)), n1 = (x, z) => LR.fbm(x * 0.09 + 3, z * 0.09 + 7, 2), n2 = (x, z) => LR.fbm(x * 0.21 + 11, z * 0.21, 2);
       L.paint('dirt', (x, z) => { const w = band(x, z); return w > 0 ? 1 - 0.62 * w : undefined; }, 'mul');
       L.paint('litter', (x, z) => { const w = band(x, z); return w > 0 ? w * (0.45 + 0.4 * n1(x, z) + 0.3 * foot(x, z)) : undefined; }, 'max');
       L.paint('grass', (x, z) => { const w = band(x, z); return w > 0 ? w * LR.sm(0.32, 0.06, at(S, x, z)) * (0.3 + 0.6 * n2(x, z)) * (1 - 0.6 * foot(x, z)) : undefined; }, 'max');
       L.paint('fern', (x, z) => { const w = band(x, z); return w > 0 ? w * LR.sat(LR.sm(0.08, 0.3, at(S, x, z)) * 0.6 + foot(x, z) * 0.7) * LR.sm(0.3, 0.6, n1(x, z)) : undefined; }, 'max');
       L.paint('tall', (x, z) => { const w = band(x, z); return w > 0 ? w * (0.35 + 0.45 * n2(x, z)) : undefined; }, 'max');
       const rd = (x, z) => at(D, x, z), sets = (id, n) => Array.from({ length: n }, (_, k) => id + '#' + k), A = [-300, -300, 300, 300];      /* (strewn, not solid: nothing here stops a walker or a foot's numbers) */
-      MD.scatter({ ids: sets('rock_moss_set_02', 7), seed: 'rim-stones', spacing: 6, area: A, scale: [0.6, 1.4], sink: 0.15, tilt: 0.25, tintVar: 0.06, density: (x, z) => (rd(x, z) < 14 ? 0.5 : 0) });
-      MD.scatter({ ids: ['boulder_01'], seed: 'rim-boulders', spacing: 11, area: A, scale: [0.9, 2.2], sink: 0.3, tilt: 0.3, tintVar: 0.06, density: (x, z) => { const d = rd(x, z); return d > 1.5 && d < 14 ? 0.32 : d < -15 ? 0.12 : 0; } });
-      MD.scatter({ ids: ['dead_tree_trunk'], seed: 'rim-logs', spacing: 9, area: A, scale: [2.4, 4.6], sink: 0.06, tilt: 0.1, tintVar: 0.1, density: (x, z) => { const d = rd(x, z); return d > 0.5 && d < 13 ? 0.34 : d < -14 ? 0.16 : 0; } });
+      MD.scatter({ ids: sets('rock_moss_set_02', 7), seed: 'rim-stones', spacing: 6, area: A, scale: [0.6, 1.4], sink: 0.15, tilt: 0.25, tintVar: 0.06, density: (x, z) => (rd(x, z) < 24 ? 0.5 : 0) });
+      MD.scatter({ ids: ['boulder_01'], seed: 'rim-boulders', spacing: 11, area: A, scale: [0.9, 2.2], sink: 0.3, tilt: 0.3, tintVar: 0.06, density: (x, z) => { const d = rd(x, z); return d > 1.5 && d < 24 ? 0.32 : d < -15 ? 0.12 : 0; } });
+      MD.scatter({ ids: ['dead_tree_trunk'], seed: 'rim-logs', spacing: 9, area: A, scale: [2.4, 4.6], sink: 0.06, tilt: 0.1, tintVar: 0.1, density: (x, z) => { const d = rd(x, z); return d > 0.5 && d < 22 ? 0.34 : d < -14 ? 0.16 : 0; } });
       MD.scatter({ ids: [0, 1, 2].map((k) => 'dry_branches_medium_01#' + k), seed: 'rim-twigs', spacing: 5, area: A, scale: [0.9, 1.7], tilt: 0.05, tintVar: 0.08, density: (x, z) => (rd(x, z) < 14 ? 0.4 : 0) }); } }
   // scanned plants: ferns in the damp, shrubs at the edges, young firs wherever light gets in
   const set = (id, n) => Array.from({ length: n }, (_, k) => id + '#' + k), C = (n, x, z) => L.coverAt(n, x, z), bare = (x, z) => paved(x, z) || way(x, z) < 0.5 || C('dirt', x, z) > 0.5;

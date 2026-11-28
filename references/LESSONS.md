@@ -207,7 +207,14 @@ was learned putting scans into it (scanned-realm), then the engine's own list (l
   canopy's 0.031 that is a 32 m grid, and on a hillside a kilometre away 32 m is a few pixels — a regular pattern of dark
   dots. → Every far lookup is read twice, the second copy turned (a rotation matrix) and at a scale that does not divide the
   first, re-stretched for contrast; stands of dark conifer and lighter broadleaf come from a third, slower field; scree runs
-  on steep far slopes. *Rule:* any `texture(uNoise, xz * f)` that can be seen from far away needs a second, rotated octave.
+  on steep far slopes. That was not all of it: the same frame after the fix still showed the grid. The rest was the land
+  itself — the country beyond the walk was one band of noise (hills all ~220 m across), its biome chose forest or rock by
+  slope, read once per far vertex (8 and 64 m apart), so every hill was a dark wooded back and a pale steep face, all the
+  same size, in rows. → The far hills are domain-warped and given a second, slower octave (only beyond 300 m: the gym's
+  numbers did not move), the slope limit wanders with a noise, a far vertex's biome is the mean of four reads round it,
+  and the shader roughens the edge between wood and rock. *Rules:* any `texture(uNoise, xz * f)` that can be seen from far
+  away needs a second, rotated octave; a pattern that survives a fix to the texture is in the geometry — look at a
+  crop at 3× before changing the shader again.
 - **A far wood was a carpet of white specks against a low sun.** → The billboards were given full albedo, a gloss of 0.5
   and translucency 0.6: each card caught the sun as a speck. → Far cards −30 % albedo, roughness 0.8–0.9, translucency 0.3;
   near leaves no glossier than 0.62 and 70 % of their translucency. The lime of the stock birch was a quarter too saturated
