@@ -780,3 +780,19 @@ budget per tier whatever the screen (0.12–0.5 million rays), fewer steps, no r
 after a run of slow frames, and none in safe mode; a desktop picture is at most 4K (8.3 million pixels). *Rule:* every
 full-screen pass has an absolute pixel budget, never only a share of the screen; test the largest screen a visitor may
 bring (a 5K iMac, a 4K monitor at 2×), not only the CPU renderer's 1280.
+
+**Nimbus's cloud, second pass: from "smoke" to cloud** (2026-11-28, the owner: "구름은 더 고퀄리티 부피감있는 … 안에 거대한 기계
+있다는 느낌도 안 드네").
+- *Wisps everywhere read as smoke.* A curl distortion and inverted Worley detail strong enough to make the base wispy, applied
+  up the whole height, turned the bank into swirls. *Fix:* wisps only in the bottom tenth, the curl a third as strong above,
+  and the coverage-cut density pushed up (`sat(d × 2.2)`, less in a storm) so erosion carves billows out of a solid, not a haze.
+- *Narrow columns read as flames.* A weather map at 1/590 m gave towers a few tens of metres across that tapered to spikes.
+  *Fix:* a broader map (1/900 m) and a softer top taper. *Rule:* a tower is wider than it is tall above the base layer.
+- *A detail that hides what it should show.* Propeller-wash tunnels behind the engine cars sat exactly at the gondola's height
+  and opened the storm round it. *Fix:* weaker, shorter, and not in a storm. Judge every density cut by what it uncovers.
+- *A ship hidden is not a ship felt.* A storm dense enough to hide the hull also swallowed every reveal. *Fix:* the storm's
+  base rises just under the envelope (the gondola town hangs out of it), the reveal flashes walk along the hull 60–120 m
+  behind it as seen, and on their frames the hull's own shadow mesh is drawn into a depth map from the flash so its real
+  outline casts shafts through the lit cloud.
+- *Paint on pillowed cloth.* Once each envelope panel bulged 0.36 m, the hull number's 1 × 2-quad letters cut through the
+  pillows and vanished in places. *Fix:* paint and patches subdivided to about half a metre.
