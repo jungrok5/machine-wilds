@@ -780,3 +780,27 @@ budget per tier whatever the screen (0.12–0.5 million rays), fewer steps, no r
 after a run of slow frames, and none in safe mode; a desktop picture is at most 4K (8.3 million pixels). *Rule:* every
 full-screen pass has an absolute pixel budget, never only a share of the screen; test the largest screen a visitor may
 bring (a 5K iMac, a 4K monitor at 2×), not only the CPU renderer's 1280.
+
+**The post pass: a milky picture, lightning that turned the world up, rain like warp speed** (a reviewer's numbers on the
+film, 2026-11-28: night frames between luma 38 and 100, a flash taking the median from 50 to 229).
+- *A lift added before the display gamma.* The grade's lift (0.004–0.034 linear, after AgX) looked like nothing in the
+  code and was 8–40 grey levels on screen: 0.004 linear is 0.08 after the 1/2.2 power. *Fix:* the lift a tenth of that,
+  night's coolness put into the mids (the split tone), a soft black point (c²/(c+bp)), grain faded out of the blacks.
+  *Rule:* any offset added in linear light is judged in display values; measure p1 of a night frame, not the code.
+- *Bloom that adds a veil.* The upsample chain added every level at full weight, so the bloom of a flat field was six
+  times the field, and `mix(c, bloom, k)` laid a wide grey glow over everything near anything bright. *Fix:* the levels
+  weighted toward the wide ones and summing to one, and bloom *moves* light: what a pixel gave to the blur is taken off it
+  (c + (bloom − prefilter(c)) · k), so a uniform field is left alone and only what stands out of its surround spreads.
+- *Lightning as a number every pass added.* The flash (uWx2.w) was added undirected to the sky (×2.5), to every air step
+  (×6) and to every surface (×5, under roofs too) — a white frame with the cloud darker than the sky. *Fix:* the flash
+  has a place (the strongest of the bolt, the deck flash and the sky's own strikes, gathered in `R.gatherFlash` after every
+  frame hook has run), surfaces take it by N·L with the sky they see (canopy, the lane's share of sky, a walk over the
+  height map of built things toward it), the air by a forward phase, the sky only where the deck is cloud. Its gains are
+  a tenth of the old ones: a real flash is a hundred times the night sky; the picture wants about ten. And between two
+  strokes the light falls to ~5 %, never a plateau.
+- *Rain a frame's exposure long.* Streaks of 0.5–0.9 m at 0.36 alpha are a starburst when the camera looks up. *Fix:* a
+  drop travels speed/48 s in a 180° frame (0.3–0.4 m), alpha ~0.16 falling with distance, streaks seen end on faded out,
+  lit by the lamps they pass (forward scatter), far rain as sheets on cylinders round the eye; splashes are 2–4 cm crowns.
+- *Camera motion blur blurs what the camera follows.* With no per-object velocities a shutter smears a body the camera
+  tracks. *Fix:* the blur fades out nearer than ~10 m and a sharp thing in front is not gathered into the blur behind it;
+  films only (`?mblur=1` to force), at most 24 px of a 960 px frame, taps capped by a pixel budget.
