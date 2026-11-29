@@ -164,7 +164,7 @@
         cam(s) { const k = 0.3 * s; return [low([-89.2 - 0.233 * k, 0, -25.6 - 0.973 * k], 2.1), [-94.6, 5.4 + ease((s - 3) / 2) * 0.9, -50], 38]; } },
       // ── night ──
       // on the rim way the relic comes on in the dark: lit windows, two eyes, legs coming down
-      N1: { dur: 6, tod: 20.0, weather: 'mist', T0: 1006, start: [rel(qn, 27, 13.5)[0], rel(qn, 27, 13.5)[1], yawOf(qn) + 165],
+      N1: { dur: 6, tod: 20.0, weather: 'haze', T0: 1006, start: [rel(qn, 27, 13.5)[0], rel(qn, 27, 13.5)[1], yawOf(qn) + 165],
         act(s, K) { P.pitch = damp(P.pitch, 0.6, 0.9); },
         cam(s) { const q = pose(relic, 1006 + s), c = rel(qn, 60 - s * 0.6, 25 - s * 0.2), h = headOf(relic); return [low([c[0], 0, c[1]], 1.0), [h[0], h[1] - 2, h[2]], 40]; } },      /* (low, behind the walker: its shape against the giant's lit head) */
       // on the viaduct it stops and looks up; the kites come over
