@@ -74,6 +74,13 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **Look at frames up close, frame by frame, at the film's resolution** (2026-11-29, "프레임 주변같이 찍어서봐 … 다리도
   자글자글한무언가있어 / 구름도 프레임단위로"): grain, blocks, flicker and cut-outs (a lamp's beam with no shadow, a cloud at
   half resolution) are found at 100 % crop over consecutive frames, not on a contact sheet.
+- **A fault the owner has found never comes back** (2026-11-29, "그동안 나왔던 문제점은 다음에는 발생하지않도록 해줘 /
+  프레임을 보면서도 이렇게 이상한것들을 못찾는 이유는 뭔지 개선하고 다음부터는 새세션이나 컴팩트후에도 그렇지않도록"): every
+  fault goes into `references/FILM-QA.md` (how it showed, the cause, what catches it, the fix) and, where a machine can see
+  it, into a check (`frame-audit.py`, `site-check.mjs`, gym or check). Nothing goes to the owner before
+  `node scripts/film-audit.mjs <realm>` (or `cut.mjs`, which audits every shot) passes and the FILM-QA pass is done. The
+  reason faults were missed: frames were judged on contact sheets (2 a second, 320 px) and on the high tier only — a flicker
+  lives between two frames at a pixel's size, and a broken lower tier only shows on that tier.
 - **Films look sharp**: the soft look of a CPU render is the engine's to fix (render size, sharpening, no haze), not an
   excuse ("영상은 좀 뿌옇다").
 

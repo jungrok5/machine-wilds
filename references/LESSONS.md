@@ -940,3 +940,13 @@ lens, or the patch right under a lamp, brought back light tens of times a wall's
 the noise. What glows (G-buffer emission) now sends no bounce — its light is the lamp's, already counted — and what a ray
 brings back is held to a sunlit wall's. To find a flicker, switch passes off one at a time (`?off=gi`, `ao`, `lamps`,
 `beamsh=0`) and compare consecutive frames at 100 %.
+
+## Why faults reached the owner: what we looked at could not show them (2026-11-29)
+
+The giant's sizzling legs, the beam cut-outs, the grainy storm cloud, the sizzling forest and the black lower tiers were all
+in previews that had been "checked": key frames, 2 fps contact sheets at 320 px, the high tier. A flicker lives between two
+consecutive frames at a pixel's size; a contact sheet samples one frame in twelve at a quarter of the size, so it cannot show
+one. An agent's report and its sheets are the same kind of evidence. Since then: `frame-audit.py` reads consecutive frames
+at the film's size and marks what goes and comes back; `film-audit.mjs` draws a second of every shot for it; `cut.mjs` will
+not join a cut that fails it; `site-check.mjs` opens the medium and low tiers; `references/FILM-QA.md` lists every fault
+found, how it showed and what catches it. Look at the evidence at the size and rate the viewer will.
