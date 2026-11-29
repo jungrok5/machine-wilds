@@ -922,3 +922,11 @@ with a material that leaves out a clear radius round the lamp, since the head an
 the air at every step and by the light pass; and a soft fill from the beam's axis by the air's density for what stands
 beside it. *Traps:* the map's field of view must cover the cone's soft edge (acos(0.97·cos cone)), not the cone; and
 `readRenderTargetPixels` on a one-channel target returned nonsense in a probe — read an RGBA target when measuring a map.
+
+## A black world on the lower tiers, and no error to say so (2026-11-29)
+
+The beam shadow maps were bound to the light pass on every tier, but drawn (and so set up) only on high and ultra. On medium
+and low the light pass sampled a shadow sampler bound to a depth texture that had never been allocated: every draw of that
+pass was invalid and the world came out black under a lit sky — with nothing in the console, and every check green, because
+the checks ran on the high tier. Set a render target up when it is made (render a clear into it), not when it is first
+drawn; and `site-check.mjs` now opens the medium and low tiers too and fails a picture that is not lit.
