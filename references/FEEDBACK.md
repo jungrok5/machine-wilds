@@ -68,6 +68,12 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   out of the base, a glimpse where the cloud thins), with something small nearby to give it scale.
 - **The page runs on an ordinary Mac** (2026-11-28, a 2019 iMac 5K lost its WebGL context and Chrome blocked the site):
   every full-screen pass has a pixel budget, whatever the screen; a slow GPU gets a cheaper tier, never a lost context.
+- **Everything is old: nothing shines** (2026-11-29, on the walker's steel wings: "낡은 기계니까 광택은 잃었을것같아 페인트가
+  벗겨지고 녹이슬엇을거잖아"): paint gone matte and chipped to dull steel, rust in the chips and running from the rivets — the
+  wings and the walker included. A new material starts matte and worn, never mirror or chrome.
+- **Look at frames up close, frame by frame, at the film's resolution** (2026-11-29, "프레임 주변같이 찍어서봐 … 다리도
+  자글자글한무언가있어 / 구름도 프레임단위로"): grain, blocks, flicker and cut-outs (a lamp's beam with no shadow, a cloud at
+  half resolution) are found at 100 % crop over consecutive frames, not on a contact sheet.
 - **Films look sharp**: the soft look of a CPU render is the engine's to fix (render size, sharpening, no haze), not an
   excuse ("영상은 좀 뿌옇다").
 
