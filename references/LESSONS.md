@@ -911,3 +911,14 @@ review of the wing shots, 2026-11-28; `lib/48_mech_wings.js`, `lib/48_mech_avata
 - *A storm from the side needs dark between strokes.* At night the hull's warm glow and its red beacons lit the cloud
   round it like lamps, so the silhouette never went black between the flashes. *Fix:* glows a few hundredths, the
   storm's march box no wider than 1.25 × its radii and its long steps capped at 25 m (fewer smeared blocks at 450 m).
+
+**The giants' beams cut pale shapes round their own legs** (N1, the owner, 2026-11-29). Ridge's eye beams in mist glowed
+behind its front legs, and the legs read as hard flat cut-outs of the glow. *What it was:* a depth map from each eye
+(`?beamdbg=2` makes everything in a map cast) showed the legs are mostly *not* in the beams (2–28 % of a map covered): the
+camera sees lit air behind the legs that the lamp sees freely. What made them cut-outs was that a leg standing beside a
+bright shaft got no light from it at all — black against glowing mist. *Fix:* both — the one or two brightest machine
+beams get a 384–512² depth map a frame (75_post `R.beamShadows`: a perspective camera down the beam, the machines skinned
+with a material that leaves out a clear radius round the lamp, since the head and hood fill the map otherwise), asked by
+the air at every step and by the light pass; and a soft fill from the beam's axis by the air's density for what stands
+beside it. *Traps:* the map's field of view must cover the cone's soft edge (acos(0.97·cos cone)), not the cone; and
+`readRenderTargetPixels` on a one-channel target returned nonsense in a probe — read an RGBA target when measuring a map.
