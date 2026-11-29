@@ -930,3 +930,13 @@ and low the light pass sampled a shadow sampler bound to a depth texture that ha
 pass was invalid and the world came out black under a lit sky — with nothing in the console, and every check green, because
 the checks ran on the high tier. Set a render target up when it is made (render a clear into it), not when it is first
 drawn; and `site-check.mjs` now opens the medium and low tiers too and fails a picture that is not lit.
+
+## The giant's legs "sizzling": the bounce light, not the paint (2026-11-29)
+
+At night, under its own eye lamps, Ridge's legs and body crawled with pale and orange blocks that changed every frame. It was
+not the new wear, the moss or aliasing (supersampling only made the blocks smaller): with `?off=gi` they were gone. The
+screen-space bounce (`giFS`) gathers last frame's picture along four rays a pixel at half size; a ray that met a lamp's own
+lens, or the patch right under a lamp, brought back light tens of times a wall's and splashed it as a block that moved with
+the noise. What glows (G-buffer emission) now sends no bounce — its light is the lamp's, already counted — and what a ray
+brings back is held to a sunlit wall's. To find a flicker, switch passes off one at a time (`?off=gi`, `ao`, `lamps`,
+`beamsh=0`) and compare consecutive frames at 100 %.
