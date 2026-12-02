@@ -10002,6 +10002,8 @@ void main(){
     ['medium tier', { q: 'medium' }],
     ['high tier (the sky machine\'s cloud)', { q: 'high' }],
   ];
+  // (?diag=1 typed by hand: open the first step with its own settings)
+  if (!LR.RENDER && LR.q('diag') === '1' && !LR.q('px')) { const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', '1'); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[0][1])) x.searchParams.set(a, b); location.replace(x.href); }
   LR.diagStep = (result) => {
     const k = +LR.q('diag') - 1; let log = []; try { log = JSON.parse(localStorage.getItem('mw-diag') || '[]'); } catch (e) { /* none */ }
     if (k === 0) log = []; log[k] = { step: DIAG[k] ? DIAG[k][0] : '?', result, gpu: LR.gpu ? LR.gpu.name : '', px: LR.render ? `${LR.render.w}×${LR.render.h}` : '' };
