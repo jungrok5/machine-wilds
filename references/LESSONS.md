@@ -960,3 +960,12 @@ Each 16 px block is now matched in the frames before and after (±10 px) before 
 walker's own wing beat), while the real fault it was built for (the giant's GI blocks) still reads 22 ‰ against 0.2 ‰ fixed.
 A check is calibrated on a known fault and a known clean shot before its number is trusted; when nothing moves the number, doubt
 the measure.
+
+## A card that loses its context even in safe mode cannot be guessed at from here (2026-12-02)
+
+The owner's 2019 iMac (Radeon Pro 580X, Chrome on Windows through Direct3D 11) lost the WebGL context on the live page in
+safe mode too — after the cloud, the likeliest cause, was already off there — and after a few losses Chrome blocked WebGL for
+the site ("context loss and was blocked"; only quitting Chrome fully clears it). Nothing about it can be seen from a CPU
+render. So the page can now find out on the machine itself: `?diag=1` walks a ladder of ten steps, from nothing optional at a
+megapixel up to the high tier, twelve seconds each, writing which lived; a step that loses the context is written down and the
+next one opened; the table at the end is what to send. A loss in safe mode now also falls back once more, to `?safe=2`.

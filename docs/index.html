@@ -1074,8 +1074,10 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     const guess = G.mobile ? 'low' : G.software ? 'medium' : small || weak ? 'medium' : 'high';
     // ?safe=1: the lowest tier with every optional pass off — the smallest shaders and buffers the engine has.  The page
     // reopens itself this way once if the graphics context is lost while it starts (LR.trouble)
-    G.safe = LR.q('safe') === '1';
-    if (G.safe) for (const k of ['gi', 'contact', 'mirror', 'shafts', 'ssr', 'pcss', 'skyshare', 'ao', 'cloud']) LR.off.add(k);
+    // ?safe=2: after a context lost in safe mode too — also no sun shadows, no lamps' light, no post effects, at most a megapixel
+    G.safe2 = LR.q('safe') === '2'; G.safe = LR.q('safe') === '1' || G.safe2;
+    if (G.safe) for (const k of ['gi', 'contact', 'mirror', 'shafts', 'ssr', 'pcss', 'skyshare', 'ao', 'cloud', 'beamshadow', 'mblur']) LR.off.add(k);
+    if (G.safe2) for (const k of ['shadow', 'lamps', 'bloom', 'taa', 'dof', 'vfx', 'fx', 'search']) LR.off.add(k);
     G.tierName = G.safe ? 'low' : LR.TIERS[want] ? want : guess; G.auto = !LR.TIERS[want] && !G.safe;
     G.tier = Object.assign({}, LR.TIERS[G.tierName]);
     if (LR.qn('mat', 0)) G.tier.mat = LR.qn('mat', 512);
@@ -10581,7 +10583,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       // has three; at one and a half, stretched, the page looked out of focus) and 2.4 M pixels at most (a tablet at two is
       // over 5 M); one that holds full scale with frames to spare is given two and a half (G.dprUp, set by the governor).
       // ?dpr= pins it.
-      const size = () => { if (LR.RENDER) return [LR.qn('w', 1280), LR.qn('h', 720)]; let d = Math.min(window.devicePixelRatio || 1, LR.qn('dpr', 0) || (G.mobile ? Math.max(2, G.tier.dprCap) * (G.dprUp || 1) : G.tier.dprCap)); const px = window.innerWidth * window.innerHeight * d * d, lim = G.mobile ? 2.4e6 : 8.3e6;      /* (a desktop at most a 4K picture: a 5K display at 2× is 14.7 million pixels a pass) */ if (lim && px > lim) d *= Math.sqrt(lim / px); return [Math.round(window.innerWidth * d), Math.round(window.innerHeight * d)]; };
+      const size = () => { if (LR.RENDER) return [LR.qn('w', 1280), LR.qn('h', 720)]; let d = Math.min(window.devicePixelRatio || 1, LR.qn('dpr', 0) || (G.mobile ? Math.max(2, G.tier.dprCap) * (G.dprUp || 1) : G.tier.dprCap)); const px = window.innerWidth * window.innerHeight * d * d, lim = LR.qn('px', 0) ? LR.qn('px', 0) * 1e6 : G.safe2 ? 1e6 : G.mobile ? 2.4e6 : 8.3e6;      /* (?px=1: at most a megapixel — the diagnostic ladder and safe=2) */      /* (a desktop at most a 4K picture: a 5K display at 2× is 14.7 million pixels a pass) */ if (lim && px > lim) d *= Math.sqrt(lim / px); return [Math.round(window.innerWidth * d), Math.round(window.innerHeight * d)]; };
       // a page shown inside another page (a samples site's frame), on a phone, or with data saving on does not pull tens
       // of megabytes of scans unasked: it waits for a press, and says how much.  Elsewhere it starts at once.  ?go=1 skips the wait.
       if (!LR.RENDER && LR.ASSETS && LR.q('scan') !== '0' && !LR.q('go') && (window.self !== window.top || G.mobile || (navigator.connection && navigator.connection.saveData))) await new Promise((go) => {
@@ -10665,7 +10667,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       P.bind(canvas); if (P.tour && LR.q('tour', '1') !== '0') P.startTour(); if (LR.q('eye', '')) P.setView(LR.q('eye'));      // ?eye=third | top: start in that view
       let last = performance.now();
       const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; if (document.hidden) return; time += dt; LR.emit('input', dt, cam); if (LR.cine.on) time = LR.cine.live(dt, time); LR.wx.update(dt, time); LR.emit('frame', time, dt, cam); LR.render.draw(cam, time, dt); LR.emit('after', time, dt); };
-      LR.progress(1, ''); document.getElementById('veil').classList.add('gone'); window.READY = true; LR.readyAt = performance.now(); if (LR.cine.has && LR.q('film', '0') === '1') LR.cine.play(); requestAnimationFrame(loop);
+      LR.progress(1, ''); document.getElementById('veil').classList.add('gone'); window.READY = true; LR.readyAt = performance.now(); if (LR.q('diag')) setTimeout(() => LR.diagStep('ok'), 12000); if (LR.cine.has && LR.q('film', '0') === '1') LR.cine.play(); requestAnimationFrame(loop);
     } catch (e) { if (e && e.trouble) LR.trouble(e.trouble, cfg); else LR.fail(e.stack || e.message || e); }
   };
   // ── when the graphics will not start, or stop ────────────────────────────────────────────────────────────────────
@@ -10673,6 +10675,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   // A lost context reopens the page once in safe mode (?safe=1: lowest tier, optional passes
   // off — the smallest shaders); otherwise a panel says what happened and offers the ways on.
   LR.trouble = (kind, cfg = {}) => {
+    if (LR.q('diag')) { LR.diagStep(kind); return; }
     if (LR.RENDER) { LR.fail(kind === 'nogl' ? 'no WebGL 2 context' : 'the WebGL context was lost'); return; }
     const t = Object.assign({ noglTitle: 'The 3D view could not start', nogl: 'This browser did not give the page WebGL 2. Turn on hardware acceleration in its settings, or — if a 3D page crashed a moment ago — close and reopen the browser, then load this page again.',
       lostTitle: 'The graphics stopped', lost: 'The browser lost its graphics context (the graphics driver was reset or ran out of memory).', again: 'Try again', safe: 'Open in safe mode (lowest quality)', gpu: 'graphics' }, cfg.strings || {});
@@ -10681,7 +10684,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     const veil = document.getElementById('veil'); if (veil) veil.classList.add('gone');
     box.innerHTML = '<div><b></b><p></p><span class="btns"><a class="b1"></a><a class="b2"></a></span><small></small></div>';
     box.querySelector('b').textContent = kind === 'nogl' ? t.noglTitle : t.lostTitle; box.querySelector('p').textContent = kind === 'nogl' ? t.nogl : t.lost;
-    const b1 = box.querySelector('.b1'), b2 = box.querySelector('.b2'); b1.textContent = t.again; b1.href = u({}); b2.textContent = t.safe; b2.href = u({ safe: '1', go: '1' }); if (LR.q('safe') === '1') b2.remove();
+    const b1 = box.querySelector('.b1'), b2 = box.querySelector('.b2'); b1.textContent = t.again; b1.href = u({}); b2.textContent = t.safe; b2.href = u({ safe: '1', go: '1' }); if (LR.q('safe')) { b2.textContent = t.diag || 'Run a graphics check'; const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', '1'); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[0][1])) x.searchParams.set(a, b); b2.href = x.href; }      /* (safe mode too: the ladder finds what this card cannot take) */
     box.querySelector('small').textContent = LR.gpu ? `${t.gpu}: ${LR.gpu.name} · ${LR.gpu.tierName}${LR.gpu.safe ? ' · safe' : ''}` : '';
     window.FAILED = kind; };
   LR.watchContext = (canvas, cfg) => {
@@ -10690,7 +10693,43 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       // not yet in safe mode and not tried before in this tab: reopen once, small (the gear button leaves safe mode again)
       if (LR.q('safe') !== '1' && !tried) { try { sessionStorage.setItem('lr-safe-tried', location.pathname); } catch (err) { /* then it is offered by hand */ }
         const x = new URL(location.href); x.searchParams.set('safe', '1'); x.searchParams.set('go', '1'); location.replace(x.href); return; }
+      if (LR.q('diag')) { LR.diagStep('lost'); return; }
+      // in safe mode and lost again: once more at the smallest the engine can draw (?safe=2: no shadows, no lamps' light, no post
+      // effects, one picture pixel a screen pixel and at most a megapixel)
+      let tried2 = false; try { tried2 = sessionStorage.getItem('lr-safe2-tried') === location.pathname; } catch (err) { /* storage may be shut */ }
+      if (LR.q('safe') === '1' && !tried2) { try { sessionStorage.setItem('lr-safe2-tried', location.pathname); } catch (err) { /* then by hand */ }
+        const x = new URL(location.href); x.searchParams.set('safe', '2'); x.searchParams.set('go', '1'); location.replace(x.href); return; }
       LR.trouble('lost', cfg); }, false); };
+  // ── ?diag=1: which part of the drawing a graphics card cannot take ─────────────────────────────────────────────────
+  // A machine that loses its context even in safe mode cannot be looked at from here.  The page then walks a ladder on it:
+  // the world with everything optional off, then one thing on at a time, up to the full page — each step a page of its own,
+  // drawn for twelve seconds; a step that loses the context (or gets none) is written down and the next one opened.  At the
+  // end a table says which steps lived; a photo of it is all that is needed to know what to fix (references/LESSONS.md).
+  const DIAG_ALL = 'shadow,lamps,bloom,taa,mblur,vfx,fx,grass,water,dof,gi,ao,cloud,mirror,ssr,pcss,shafts,contact,skyshare,beamshadow,search';
+  const DIAG = [
+    ['the world, nothing optional, 1 MP', { q: 'low', dpr: '1', px: '1', off: DIAG_ALL }],
+    ['+ sun shadows', { q: 'low', dpr: '1', px: '1', off: DIAG_ALL.replace('shadow,', '') }],
+    ['+ machines\' lamps', { q: 'low', dpr: '1', px: '1', off: DIAG_ALL.replace('shadow,lamps,', '') }],
+    ['+ bloom and anti-aliasing', { q: 'low', dpr: '1', px: '1', off: DIAG_ALL.replace('shadow,lamps,bloom,taa,', '') }],
+    ['+ grass and water', { q: 'low', dpr: '1', px: '1', off: 'mblur,vfx,fx,dof,gi,ao,cloud,mirror,ssr,pcss,shafts,contact,skyshare,beamshadow,search' }],
+    ['+ dust, sparks, rain', { q: 'low', dpr: '1', px: '1', off: 'mblur,dof,gi,ao,cloud,mirror,ssr,pcss,shafts,contact,skyshare,beamshadow,search' }],
+    ['safe mode, the screen\'s own size', { safe: '1' }],
+    ['low tier, everything', { q: 'low' }],
+    ['medium tier', { q: 'medium' }],
+    ['high tier (the sky machine\'s cloud)', { q: 'high' }],
+  ];
+  // (?diag=1 typed by hand: open the first step with its own settings)
+  if (!LR.RENDER && LR.q('diag') === '1' && !LR.q('px')) { const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', '1'); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[0][1])) x.searchParams.set(a, b); location.replace(x.href); }
+  LR.diagStep = (result) => {
+    const k = +LR.q('diag') - 1; let log = []; try { log = JSON.parse(localStorage.getItem('mw-diag') || '[]'); } catch (e) { /* none */ }
+    if (k === 0) log = []; log[k] = { step: DIAG[k] ? DIAG[k][0] : '?', result, gpu: LR.gpu ? LR.gpu.name : '', px: LR.render ? `${LR.render.w}×${LR.render.h}` : '' };
+    try { localStorage.setItem('mw-diag', JSON.stringify(log)); } catch (e) { /* the table below still shows */ }
+    if (k + 1 < DIAG.length && result !== 'nogl') { const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', String(k + 2)); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[k + 1][1])) x.searchParams.set(a, b); setTimeout(() => location.replace(x.href), 800); return; }
+    let box = document.getElementById('trouble'); if (!box) { box = document.createElement('div'); box.id = 'trouble'; document.body.appendChild(box); }
+    const veil = document.getElementById('veil'); if (veil) veil.classList.add('gone');
+    box.innerHTML = '<div style="max-width:640px;text-align:left"><b>Graphics check</b><p>Each step drew the world for twelve seconds. A photo of this table tells what to fix.' + (result === 'nogl' ? ' (The browser stopped giving WebGL to the page: close it fully, reopen, and run the rest from the next step.)' : '') + '</p><table style="font:12px/1.6 monospace;width:100%"></table><small></small></div>';
+    const tb = box.querySelector('table'); DIAG.forEach((d, i) => { const r = log[i]; const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td>${d[0]}</td><td>${r ? (r.result === 'ok' ? 'ok' : r.result.toUpperCase()) : '—'}</td><td>${r && r.px ? r.px : ''}</td>`; tb.appendChild(tr); });
+    box.querySelector('small').textContent = (log.find((r) => r && r.gpu) || {}).gpu || ''; window.FAILED = 'diag'; };
 }
 
 
