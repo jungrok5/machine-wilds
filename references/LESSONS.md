@@ -780,3 +780,12 @@ budget per tier whatever the screen (0.12–0.5 million rays), fewer steps, no r
 after a run of slow frames, and none in safe mode; a desktop picture is at most 4K (8.3 million pixels). *Rule:* every
 full-screen pass has an absolute pixel budget, never only a share of the screen; test the largest screen a visitor may
 bring (a 5K iMac, a 4K monitor at 2×), not only the CPU renderer's 1280.
+
+## A card that loses its context even in safe mode cannot be guessed at from here (2026-12-02)
+
+The owner's 2019 iMac (Radeon Pro 580X, Chrome on Windows through Direct3D 11) lost the WebGL context on the live page in
+safe mode too — after the cloud, the likeliest cause, was already off there — and after a few losses Chrome blocked WebGL for
+the site ("context loss and was blocked"; only quitting Chrome fully clears it). Nothing about it can be seen from a CPU
+render. So the page can now find out on the machine itself: `?diag=1` walks a ladder of ten steps, from nothing optional at a
+megapixel up to the high tier, twelve seconds each, writing which lived; a step that loses the context is written down and the
+next one opened; the table at the end is what to send. A loss in safe mode now also falls back once more, to `?safe=2`.
