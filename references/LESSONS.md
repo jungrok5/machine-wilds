@@ -950,3 +950,13 @@ one. An agent's report and its sheets are the same kind of evidence. Since then:
 at the film's size and marks what goes and comes back; `film-audit.mjs` draws a second of every shot for it; `cut.mjs` will
 not join a cut that fails it; `site-check.mjs` opens the medium and low tiers; `references/FILM-QA.md` lists every fault
 found, how it showed and what catches it. Look at the evidence at the size and rate the viewer will.
+
+## The audit that cried flicker: motion is not flicker (2026-12-02)
+
+`frame-audit.py` first compared each pixel with itself across three frames. On a flying shot over the forest it reported
+440 ‰ — and nothing changed it: wind off, shadows off or at 4096, GI and AO off, motion blur off, 2× supersampling, sub-frames.
+The camera moved fine leaves up to four pixels a frame; a pixel saw leaf after leaf, values that jump up and down by chance.
+Each 16 px block is now matched in the frames before and after (±10 px) before it is compared: the flight comes to 3 ‰ (the
+walker's own wing beat), while the real fault it was built for (the giant's GI blocks) still reads 22 ‰ against 0.2 ‰ fixed.
+A check is calibrated on a known fault and a known clean shot before its number is trusted; when nothing moves the number, doubt
+the measure.

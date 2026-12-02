@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # machine-wilds · frame-audit.py — find what a contact sheet hides: places in a shot that flicker from frame to frame
 # (a light that blinks blocks on a surface, a texture that sizzles, a cloud that swims) and edges that step in blocks.
-#   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 0.6]
+#   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 5]
 # A <shot-dir> holds a shot's frames in order (f_00000.jpg …, as trailer.mjs draws them; 12 or more in a row is enough).
 #
 # Why it exists (2026-11-29): the owner saw the giant's legs "sizzling" at night in a preview that had been judged on
@@ -16,7 +16,9 @@
 # fifth of its frame triples is a flicker; the shot's score is how much of the picture flickers, ‰.  Lightning frames (a
 # frame much brighter than its neighbours) are left out.
 # Writes <out>/<shot>-flicker.jpg: the middle frame with the flickering blocks in red, the worst ones boxed and their
-# 100 % crops beside it.  Prints one line a shot; exits 1 if any shot scores above --fail ‰.
+# 100 % crops beside it.  Prints one line a shot: FLICKER above --fail ‰ (exits 1), look (open its sheet: a wing beat, an arc,
+# or a small fault) above --warn ‰, ok below.  Calibrated on the night giant's GI blocks: 22 ‰ before the fix, 0.2 ‰ after; the
+# walker's beating wings alone come to about 3 ‰.
 import sys, os, glob
 import numpy as np
 from PIL import Image, ImageDraw
@@ -26,11 +28,26 @@ def opt(k, d):
     if '--' + k in args:
         i = args.index('--' + k); v = args[i + 1]; del args[i:i + 2]; return v
     return d
-out = opt('out', 'out/audit'); top = int(opt('top', 3)); thr = float(opt('thr', 10)); fail = float(opt('fail', 0.6))
+out = opt('out', 'out/audit'); top = int(opt('top', 3)); thr = float(opt('thr', 10)); fail = float(opt('fail', 8)); warn = float(opt('warn', 1))
+R = int(opt('reach', 5))      # (how far a block may have moved between two frames, in half-size pixels: ±10 px of the picture)
 dirs = [a for a in args if not a.startswith('--')]
 if not dirs: print(__doc__ if __doc__ else 'usage: frame-audit.py <shot-dir> ...'); sys.exit(2)
 os.makedirs(out, exist_ok=True)
 B = 8      # (16 px of the picture: the frames are read at half size)
+def compensate(src, ref):
+    # src moved to line up with ref, block by block: the shift within ±R that leaves the least difference, per B×B block
+    H, W = ref.shape; hb, wb = H // B, W // B; best = np.full((hb, wb), np.inf, np.float32); out = np.empty_like(ref)
+    pad = np.pad(src, R, mode='edge'); shifts = np.zeros((hb, wb, 2), np.int32)
+    for dy in range(-R, R + 1):
+        for dx in range(-R, R + 1):
+            s = pad[R + dy:R + dy + H, R + dx:R + dx + W]
+            e = np.abs(s[:hb * B, :wb * B] - ref[:hb * B, :wb * B]).reshape(hb, B, wb, B).mean(axis=(1, 3))
+            m = e < best; best[m] = e[m]; shifts[m] = (dy, dx)
+    out[:] = src
+    for y in range(hb):
+        for x in range(wb):
+            dy, dx = shifts[y, x]; out[y * B:(y + 1) * B, x * B:(x + 1) * B] = pad[R + dy + y * B:R + dy + (y + 1) * B, R + dx + x * B:R + dx + (x + 1) * B]
+    return out
 worst = 0.0
 for d in dirs:
     files = sorted(glob.glob(os.path.join(d, 'f_*.jpg')))
@@ -48,12 +65,18 @@ for d in dirs:
         m0, m1, m2 = means[i - 1], means[i], means[i + 1]
         if m1 > 1.25 * max(m0, m2) + 4 or m1 < 0.8 * min(m0, m2) - 4: continue      # (a flash frame: not counted)
         a = lum[i - 1] * (m1 / max(m0, 1)); b = lum[i]; c = lum[i + 1] * (m1 / max(m2, 1))
+        # (each block's motion taken out first: the camera flying over a forest moves fine texture several pixels a frame, and a
+        # pixel then sees one leaf after another — values that jump about, not a flicker. Each 16 px block of the middle frame
+        # is matched in the frame before and the frame after within ±R half-size pixels, and compared with what it matched)
+        a = compensate(a, b); c = compensate(c, b)
         d1 = b - a; d2 = c - b
         flip = ((d1 * d2) < 0) & (np.abs(d1) > thr) & (np.abs(d2) > thr) & (np.abs(c - a) < 0.5 * np.minimum(np.abs(d1), np.abs(d2)))      # (and it comes back to where it was: texture moving under a pixel goes on to something else)
         f = flip[:hb * B, :wb * B].reshape(hb, B, wb, B).mean(axis=(1, 3))
         count += (f > 0.08).astype(np.float32); n += 1
     if n == 0: print(f'{d}: every frame a flash'); continue
-    rate = count / n; bad = rate > 0.2
+    rate = count / n
+    rate[:1, :] = 0; rate[-1:, :] = 0; rate[:, :1] = 0; rate[:, -1:] = 0      # (the picture's edge: what comes in there has no match)
+    bad = rate > 0.2
     score = bad.mean() * 1000.0; worst = max(worst, score)
     name = os.path.basename(os.path.normpath(d))
     # the picture: the middle frame, flickering blocks tinted red, the worst boxed, and their crops at 100 % beside it
@@ -80,5 +103,5 @@ for d in dirs:
     sheet.paste(im, (0, 0))
     for k, s in enumerate(crops): sheet.paste(s, (im.width, k * 180))
     path = os.path.join(out, f'{name}-flicker.jpg'); sheet.save(path, quality=85)
-    print(f'{"FLICKER" if score > fail else "ok     "} {name:10s} {score:6.2f} ‰ of the picture flickers ({n} frame triples) → {path}')
+    print(f'{"FLICKER" if score > fail else "look   " if score > warn else "ok     "} {name:10s} {score:6.2f} ‰ of the picture flickers ({n} frame triples) → {path}')
 sys.exit(1 if worst > fail else 0)
