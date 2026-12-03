@@ -236,7 +236,7 @@
       // behind it and below, a long lens: the walker beats away from us toward the ship and grows small against it — the ship
       // fills the sky the walker is crossing
       cam(s) { const B0 = shipB(520), d0 = deckC(520), sx = B0.p[0] - B0.x[0] * 230 + B0.z[0] * 40, sz = B0.p[2] - B0.x[2] * 230 + B0.z[2] * 40; let dx = d0[0] - sx, dz = d0[2] - sz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-        const k = 46 + 1.5 * s, e = [sx - dx * k, d0[1] - 41, sz - dz * k], B = shipB(520 + s); return [e, look([P.x, P.y + 0.5, P.z], [B.p[0], B.p[1] - 12, B.p[2]], 0.55 + 0.2 * ease(s / 10)), 34]; } };
+        const k = 22 + 2.4 * s, e = [sx - dx * k, d0[1] - 42, sz - dz * k], B = shipB(520 + s); return [e, look([P.x, P.y + 0.5, P.z], [B.p[0], B.p[1] - 12, B.p[2]], 0.55 + 0.2 * ease(s / 10)), 34]; } };
     // and down onto its deck: in over the stern, flare, set down on the plate under the envelope while the ship drifts on — chased
     // wide (the envelope above it), then a cut low on the deck at the bow end of the plate, looking aft: it flies at the lens and lands
     shots.WL = { dur: 9.2, tod: 19.45, weather: 'clear', T0: 540, get start() { const B = shipB(540), d = deckC(540), p = [d[0] - B.x[0] * 46 + B.z[0] * 5, d[2] - B.x[2] * 46 + B.z[2] * 5]; return [p[0], p[1], (Math.atan2(d[0] - p[0], -(d[2] - p[1])) * 180) / Math.PI]; },
