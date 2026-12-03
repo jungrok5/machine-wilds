@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # machine-wilds · frame-audit.py — find what a contact sheet hides: places in a shot that flicker from frame to frame
 # (a light that blinks blocks on a surface, a texture that sizzles, a cloud that swims) and edges that step in blocks.
-#   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 5] [--scale 2]
+#   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 12] [--scale 2]
 # A <shot-dir> holds a shot's frames in order (f_00000.jpg …, as trailer.mjs draws them; 12 or more in a row is enough).
 #
 # Why it exists (2026-11-29): the owner saw the giant's legs "sizzling" at night in a preview that had been judged on
@@ -30,7 +30,7 @@ def opt(k, d):
     return d
 out = opt('out', 'out/audit'); top = int(opt('top', 3)); thr = float(opt('thr', 10)); fail = float(opt('fail', 8)); warn = float(opt('warn', 1))
 DS = int(opt('scale', 2))      # (read at 1/DS size: what flickers is a patch, not a blade of grass or a needle swaying)
-R = int(opt('reach', 5))      # (how far a block may have moved between two frames, in half-size pixels: ±10 px of the picture)
+R = int(opt('reach', 12))      # (how far a block may have moved between two frames, in half-size pixels: ±24 px of the picture — a camera chasing a kite moves the land more than ten)
 dirs = [a for a in args if not a.startswith('--')]
 if not dirs: print(__doc__ if __doc__ else 'usage: frame-audit.py <shot-dir> ...'); sys.exit(2)
 os.makedirs(out, exist_ok=True)
