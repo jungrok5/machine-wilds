@@ -251,7 +251,7 @@
       act(s, K, st) { if (!st.on) { st.on = true; if (V.skyBoard) V.skyBoard([SD.rect[0] + 6, SD.y, 0]); } },
       cam(s) { const t = 552 + s, u = ease(s / 5.6), e = onShip(t, [lerp(-60, -84, u), SD.y + lerp(5, 27, u), lerp(16, 78, u)]), B = shipB(t); return [e, look([P.x, P.y + 1, P.z], B.p, 0.15 + 0.7 * u), lerp(44, 40, u)]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
-    shots.WC = { dur: 6, tod: 18.6, weather: 'clear', T0: 240, calm: true, start: [-30, -60, 150],
+    shots.WC = { dur: 6, tod: 18.6, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
       cam(s) { inAir(this.st, 40, 10, 1); const e = at(-2.6, 1.1, -2.9), t = at(1.6, -0.3, 2.2); return [e, t, 66]; } };
     return { fps: 24, shots, title: { big: 'MACHINE WILDS', small: '', line: 'a forest of walking machines, in the browser', repo: 'github.com/jungrok5/machine-wilds', rights: '© 2026 jungrok5 · no reuse or re-editing of this film', skip: 'Esc · walk it yourself' },

@@ -39,6 +39,17 @@ fault that lives between two frames or at a pixel's size, which is why several o
 | White sky clouds flat and blurry | a 2D map blurred, and the lens: WC focuses on the walker | `?off=dof` | film sky clouds marched as a 1400–2150 m layer (`20_sky.js` cloudsVol); the lens is the shot's choice |
 | Lightning as a white sheet over the page | a HUD overlay brightening the whole screen per flash | live look | removed: lightning is a light with a place |
 
+## Reading a FLICKER that is not a fault
+
+frame-audit counts anything that goes and comes back within three frames. Some real motion does that; confirm on the
+three 100 % crops before calling it a fault, and write the shot down here so the next pass does not chase it again.
+
+- **Big wings beating near the lens (WC, ~10 ‰, 2026-12-03).** The walker's wings fill a fifth of the picture and sweep
+  in and out of the same blocks every beat. The crops show a wing moving smoothly through three poses — motion, not a
+  render fault. The arc on its skin was ruled out first: with it held still (`calm: true`) the score did not move.
+  A shot may still say `calm: true` when a crackle on the walker would read as a glitch.
+- Grass at the lens and crowns against the sky under a flying camera (a few ‰): leaves moving more than the audit's reach.
+
 ## What not to trust
 
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.
