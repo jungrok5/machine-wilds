@@ -3795,6 +3795,17 @@ void main(){
   // ── each frame: which copies are in view, at which level; which are near enough to throw a shadow ──────────────────
   const frustum = new T.Frustum(), VP = new T.Matrix4(), sph = new T.Sphere(), order = [];
   MD.reach = () => ({ low: 0.6, medium: 0.8, high: 1, ultra: 1.3 }[LR.gpu.tierName] || 1);
+  // how near a point (a film's camera) is to the nearest placed object that is not a plant: the distance outside its box, in
+  // metres (below 0: inside it). A camera that grazes a boulder fills the lens with its surface and its near-plane cut (N1,
+  // 2026-12-03); the film's dry run reports it (cine C.tick → lens).
+  const lq = new T.Quaternion(), lv = new T.Vector3();
+  MD.lens = (p) => { let best = null;
+    for (const d of MD.live) { if (d.plant || !d.min) continue; const A = d.inst, n = d.n || A.length / 16, far = (d.rad || 10) * 2 + 2;
+      for (let i = 0; i < n; i++) { const o = i * 16, sc = A[o + 3] || 1; if (Math.abs(A[o] - p[0]) > far * sc || Math.abs(A[o + 2] - p[2]) > far * sc) continue;
+        lq.set(A[o + 4], A[o + 5], A[o + 6], A[o + 7]).invert(); lv.set((p[0] - A[o]) / sc, (p[1] - A[o + 1]) / sc, (p[2] - A[o + 2]) / sc).applyQuaternion(lq);
+        const l = [lv.x, lv.y, lv.z]; let out = -1e9; for (let a = 0; a < 3; a++) out = Math.max(out, d.min[a] - l[a], l[a] - d.max[a]); const dd = out * sc;
+        if (!best || dd < best.d) best = { d: dd, id: d.model || d.id || '?', at: [A[o], A[o + 1], A[o + 2]] }; } }
+    return best; };
   MD.update = (cam) => {
     const I = MD.info; I.inst = 0; I.tris = 0; I.calls = 0; I.shadowTris = 0; if (!MD.live.length) return;
     VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(VP);
@@ -5117,7 +5128,7 @@ void main(){
     const W = LR.world, data = (M.boneData = new Float32Array(MAXB * 3 * 4 * ROWS)), tex = (M.boneTex = new T.DataTexture(data, MAXB * 3, ROWS, T.RGBAFormat, T.FloatType)); tex.minFilter = tex.magFilter = T.NearestFilter; tex.needsUpdate = true;
     if (M.units.length > ROWS) throw new Error(`more than ${ROWS} machines`);
     M.units.forEach((u, i) => { const K = u.K, kin = u.kin; if (kin.nb > MAXB) throw new Error(`machine ${u.kind}: ${kin.nb} bones (at most ${MAXB})`);
-      u.row = i; u.uBone = { value: new T.Vector4(i, 1, 0, 0) }; const o = { tBones: { value: tex }, uBone: u.uBone }, mat = LR.render.matMech(o), smat = LR.render.matMechShadow(o); u.meshes = []; u.shadows = [];
+      u.row = i; u.uBone = { value: new T.Vector4(i, 1, 0, u.avatar ? 1 : 0) };      /* (w: the walker's own body — only it carries the fault's veins, 70_render) */ const o = { tBones: { value: tex }, uBone: u.uBone }, mat = LR.render.matMech(o), smat = LR.render.matMechShadow(o); u.meshes = []; u.shadows = [];
       if (!K.rest) { const rest = kin.pose(kin.restCmd()).W; K.rest = kin.bones.map((b) => rest[b[0]]); const G0 = M.geometry(u.kind, 0); K.radius = Math.max(K.spec.ride * 1.2, Math.hypot(G0.max[0] - G0.min[0], G0.max[1] - G0.min[1], G0.max[2] - G0.min[2]) * 0.6); K.tris = [0, 1, 2].map((l) => M.geometry(u.kind, l).tris); }
       for (let lod = 0; lod < 3; lod++) { const G = M.geometry(u.kind, lod), m = new T.Mesh(G.geometry, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.name = 'mech'; W.scene.add(m); u.meshes.push(m);
         const s = new T.Mesh(G.geometry, smat); s.frustumCulled = false; s.matrixAutoUpdate = false; s.visible = false; W.shadowScene.add(s); u.shadows.push(s); }
@@ -8511,6 +8522,10 @@ void main(){
   if (uBone.z > 0.001) { vec3 Vv = normalize(uCamPos - vWorld); float fr = pow(1.0 - abs(dot(N, Vv)), 2.2), tk = floor(uTime * 24.0);
     vec2 a1 = vRest.xy * 9.0 + vRest.z * 3.1 + tk * 1.37, a2 = vRest.zy * 13.0 - vRest.x * 2.3 + tk * 2.11; float v1 = abs(vnoise(a1) - 0.5), v2 = abs(vnoise(a2) - 0.5);
     float vein = (1.0 - smoothstep(0.0, 0.022, v1)) * step(0.55, vnoise(a1 * 0.37 + 5.0)) + (1.0 - smoothstep(0.0, 0.018, v2)) * step(0.62, vnoise(a2 * 0.29 + 9.0)) * 0.8;
+    // (veins only on the walker's own body (uBone.w), and not where one is thinner than a pixel. On a giant the same noise, cut
+    // at a giant's size and new every frame, read as cyan specks over its whole head — snow, not veins (N1, 2026-12-03); its arcs
+    // and the rim glow carry the fault)
+    vein *= uBone.w * (1.0 - smoothstep(0.12, 0.45, max(length(fwidth(a1)), length(fwidth(a2)))));
     float e = uBone.z * (fr * 0.55 + vein * 1.2); albedo = mix(albedo, vec3(0.08, 0.42, 1.0), sat(e * 1.6)); emis = max(emis, e * 2.6); }
 #endif
   if ((flags & 2) == 0) snow = applyWeather(albedo, N, rough, ao, h, vWorld, Ng, P.x, P.y, P.z);
@@ -10688,10 +10703,20 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   const eyes = () => { const P = LR.player; LR.mech.awareAt = cur && cur.aware ? [P.x, P.y + 1.4, P.z] : null; };
   const hour = (s) => { if (cur.tod1 !== undefined) LR.wx.snap({ tod: cur.tod + (cur.tod1 - cur.tod) * Math.max(0, Math.min(1, s / cur.dur)) }); };
   const start = (n) => { const P = LR.player; cur = def.shots[n]; name = n; cur.st = {}; LR.dustK = cur.dust === undefined ? 1 : cur.dust; LR.mech.awareAt = null; P.ride = null; P.scout = !!cur.scout; P.scoutK = P.scout ? 1 : 0; C.fault = cur.fault || 0; C.calm = !!cur.calm; for (const u of LR.mech.units) if (u.aware) Object.assign(u.aware, { w: 0, yaw: 0, pitch: 0, n: 0, t: 0, seen: false }); LR.wx.set({ auto: false }); LR.wx.snap({ tod: cur.tod, weather: cur.weather }); P.stopTour(); if (P.wings) { P.flying = false; P.air = false; Object.assign(P.wings, { open: false, tw: 99, fly: false, amp: 0, brake: 0, tuck: 0, bank: 0 }); P.energy = 1; P.cineHand = true; }      /* (every shot begins with its wings folded; a shot opens them itself, P.openWings: no double tap from its hand) */
-    P.place(cur.start[0], cur.start[1], cur.start[2]); P.pitch = cur.pitch || 0; P.setView(cur.view || 'third'); if (cur.zoom) P.zoom[P.view] = cur.zoom; if (cur.view && LR.fit) { LR.fit(); P.fovSet = false; } P.keys = {}; clock = cur.T0 - 1.0; f = 0; };
+    P.place(cur.start[0], cur.start[1], cur.start[2]); P.pitch = cur.pitch || 0; P.setView(cur.view || 'third'); if (cur.zoom) P.zoom[P.view] = cur.zoom; if (cur.view && LR.fit) { LR.fit(); P.fovSet = false; } P.keys = {}; clock = cur.T0 - 1.0; f = 0; jump.p = null; jump.at = -9; };
   // one frame of the shot at the film's own rate: the hand, the body, the camera, the world — drawn or not
-  const step = (draw) => { const P = LR.player, s = f / C.fps, K = {}; cur.act(s, K, cur.st); P.keys = K; P.update(dt, cam); hour(s); eyes(); if (!cur.view) aim(cur.cam(s), Math.sin(s * 0.9) * 0.003);
-    clock += dt * (cur.rate || 1); LR.wx.update(dt, clock); LR.emit('frame', clock, dt, cam); if (draw) { LR.render.draw(cam, clock, dt);
+  const step = (draw) => { const P = LR.player, s = f / C.fps, K = {}; cur.act(s, K, cur.st); P.keys = K; P.update(dt, cam); hour(s); eyes(); if (!cur.view) { const c = cur.cam(s), was = jump.p; aim(c, Math.sin(s * 0.9) * 0.003);
+      // a cut inside a shot (WU cuts on the frame the wings open): the eye leaps; the history starts again there, as at the
+      // shot's head, or the shutter blurs the leap across the whole frame (WU frame 50, 2026-12-03). A leap: more than 6 m, or
+      // more than 25° of turn, in one frame — a camera chasing a flier moves a metre or two
+      const d = [c[1][0] - c[0][0], c[1][1] - c[0][1], c[1][2] - c[0][2]], l = Math.hypot(d[0], d[1], d[2]) || 1; d[0] /= l; d[1] /= l; d[2] /= l;
+      if (f > 0 && was && (Math.hypot(c[0][0] - was[0], c[0][1] - was[1], c[0][2] - was[2]) > 6 || d[0] * jump.d[0] + d[1] * jump.d[1] + d[2] * jump.d[2] < Math.cos((25 * Math.PI) / 180))) { LR.render.histValid = false; warm = !!draw; jump.at = f; }
+      jump.p = c[0].slice(); jump.d = d; }
+    clock += dt * (cur.rate || 1); LR.wx.update(dt, clock); LR.emit('frame', clock, dt, cam); if (draw) {
+      // the history is warmed on the shot's first drawn frame, with the camera it really has (a shot that boards the walker at s = 0
+      // swings the camera there: warmed before, the shutter saw that swing and smeared the whole first frame)
+      if (warm) { warm = false; LR.render.histValid = false; for (let i = 0; i < 6; i++) { LR.emit('frame', clock, 1e-4, cam); LR.render.draw(cam, clock, 1e-4); } }
+      LR.render.draw(cam, clock, dt);
       // a film drawn frame by frame (?sub=3): the same instant drawn again with other jitters — the history then has something to
       // resolve on what the camera flies past (leaves, rivets), which a moving shot otherwise gives it nothing of
       const R = LR.render, n = LR.RENDER && R.film ? Math.max(1, LR.qn('sub', 1) | 0) : 1; for (let k = 1; k < n; k++) { R.sub = true; R.draw(cam, clock, 0); } R.sub = false; }
@@ -10700,9 +10725,9 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   // ── offline: a script steps the shots and saves what is drawn ──
   C.names = () => (ensure() ? Object.keys(def.shots) : []); C.frames = (n) => (ensure(), Math.round(def.shots[n].dur * C.fps)); C.dur = (n) => (ensure(), def.shots[n].dur); C.T0 = (n) => (ensure(), def.shots[n].T0);
   C.info = () => (ensure() ? { fps: C.fps, order: C.order, range: C.range, title: C.title } : null);
-  C.begin = (n, draw) => { ensure(); dt = 1 / C.fps; start(n); settle(); LR.render.histValid = false;
-    if (draw) for (let i = 0; i < 6; i++) { if (!cur.view) aim(cur.cam(0)); LR.emit('frame', clock, 1e-4, cam); LR.render.draw(cam, clock, 1e-4); } };
-  C.tick = (draw) => { const P = LR.player, s = step(draw); return { s: +s.toFixed(2), x: +P.x.toFixed(1), y: +P.y.toFixed(1), z: +P.z.toFixed(1), pitch: +P.pitch.toFixed(2), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), there: cur.st.there || 0, air: !!P.air }; };
+  let warm = false; const jump = { p: null, d: [0, 0, 1] };
+  C.begin = (n, draw) => { ensure(); dt = 1 / C.fps; start(n); settle(); LR.render.histValid = false; warm = !!draw; };
+  C.tick = (draw) => { const P = LR.player, s = step(draw); return { s: +s.toFixed(2), x: +P.x.toFixed(1), y: +P.y.toFixed(1), z: +P.z.toFixed(1), pitch: +P.pitch.toFixed(2), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), there: cur.st.there || 0, air: !!P.air, leap: jump.at === f - 1, lens: (() => { const L = LR.models && LR.models.lens ? LR.models.lens([cam.position.x, cam.position.y, cam.position.z]) : null; return L && L.d < 0.4 ? L.id + ' ' + L.d.toFixed(2) + ' m' : undefined; })() }; };
   C.state = () => ({ on: C.on, shot: name, index: live ? live.i : -1, s: live ? +live.s.toFixed(2) : f / (C.fps || 24), title: !!(live && live.tail >= 0) });
   C.time = () => clock; C.camNow = () => [cam.position.x, cam.position.y, cam.position.z, cam.rotation.y];
   // ── live: the page plays the film itself; Esc (or a click on "walk") hands the walker back ──
@@ -12325,7 +12350,7 @@ V.plants = () => {
       // on the rim way the relic comes on in the dark: lit windows, two eyes, legs coming down
       N1: { dur: 6, tod: 20.0, weather: 'haze', T0: 1006, start: [rel(qn, 27, 13.5)[0], rel(qn, 27, 13.5)[1], yawOf(qn) + 165],
         act(s, K) { P.pitch = damp(P.pitch, 0.6, 0.9); },
-        cam(s) { const q = pose(relic, 1006 + s), c = rel(qn, 60 - s * 0.6, 25 - s * 0.2), h = headOf(relic); return [low([c[0], 0, c[1]], 1.0), [h[0], h[1] - 2, h[2]], 40]; } },      /* (low, behind the walker: its shape against the giant's lit head) */
+        cam(s) { const q = pose(relic, 1006 + s), c = rel(qn, 60 - s * 0.15, 25 - s * 0.05), h = headOf(relic); return [low([c[0], 0, c[1]], 1.0), [h[0], h[1] - 2, h[2]], 40]; } },      /* (low, behind the walker: its shape against the giant's lit head. A short push: at 0.6 m/s it ran into the mossy boulder ahead at s 3.2 and the rock filled the lens — the dry run's LENS line) */
       // on the viaduct it stops and looks up; the kites come over
       A: { dur: 9.2, tod: 20.3, weather: 'rain', T0: 46.0, start: [-22, 64, 0],
         act(s, K) { if (s > 0.3 && s < 4.5) K.KeyW = true; if (s > 4.9) P.pitch = damp(P.pitch, 0.62, 1.6); },
