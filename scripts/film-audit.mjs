@@ -3,7 +3,7 @@
 //   node scripts/film-audit.mjs <realm-dir> [--shots N1,WS] [--frames 24] [--size 1440x810] [--groups 2] [--name audit]
 // For each shot (all of the realm's film order if --shots is not given) it draws --frames frames in a row from the middle of
 // the shot, --groups browsers at once, then audits them; out/<name>/audit/<shot>-flicker.jpg marks what flickers, with
-// 100 % crops.  Exits 1 if any shot fails.  It builds the page first; nothing it writes is committed (out/ is ignored).
+// 100 % crops; then each shot's first 5 frames into out/<name>-cut/, checked for a smeared cut-in.  Exits 1 if any shot fails.  It builds the page first; nothing it writes is committed (out/ is ignored).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -24,4 +24,10 @@ mkdirSync(join(realm, 'out', name), { recursive: true }); const rel = join('out'
 const lists = Array.from({ length: groups }, () => []); want.forEach((n, i) => lists[i % groups].push(n));
 await Promise.all(lists.filter((l) => l.length).map((l) => new Promise((done) => { const p = spawn('node', ['trailer.mjs', '.', '--ranges', rel, '--out', name, '--size', size, '--only', l.join(',')], { cwd: realm, stdio: 'ignore' }); p.on('close', done); })));
 const r = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), ...want.map((n) => join(realm, 'out', name, n)), '--out', join(realm, 'out', name, 'audit')], { stdio: 'inherit' });
-process.exit(r.status ? 1 : 0);
+// and every shot's cut-in: its first 5 frames, the first of which must follow on from the next (frame-audit.py --cut; a smeared
+// first frame is one frame — the middle of a shot never shows it, and a person sees it as a jolt at every cut)
+const cn = name + '-cut', cr = {}; for (const n of want) cr[n] = [cut.range[n][0], Math.min(cut.range[n][1], cut.range[n][0] + 5)];
+const crel = join('out', cn + '-ranges.json'); mkdirSync(join(realm, 'out', cn), { recursive: true }); writeFileSync(join(realm, crel), JSON.stringify(cr));
+await Promise.all(lists.filter((l) => l.length).map((l) => new Promise((done) => { const p = spawn('node', ['trailer.mjs', '.', '--ranges', crel, '--out', cn, '--size', size, '--only', l.join(',')], { cwd: realm, stdio: 'ignore' }); p.on('close', done); })));
+const rc = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), '--cut', ...want.map((n) => join(realm, 'out', cn, n))], { stdio: 'inherit' });
+process.exit(r.status || rc.status ? 1 : 0);

@@ -993,3 +993,12 @@ next one opened; the table at the end is what to send. A loss in safe mode now a
   march a pixel speckled it white and black. *Fix:* three marches a pixel on a flash's frames only (film).
 - *Two more blurs in WC that are not the cloud:* the lens (the shot focuses on the walker; the sky is at infinity) and
   the camera's motion blur. Judge a cloud with `?off=dof` once, so its own softness is not hidden behind the lens's.
+
+## The first frame of every shot was smeared, and no audit looked there (2026-12-03)
+
+Trap: `C.begin` warmed the TAA history and the shutter's previous camera with `cam(0)` before the shot's first `act` ran. A
+shot whose `act` moves something at s = 0 (WP boards the walker on the ship's deck; the camera looks at the walker) then drew
+its frame 0 with the blur of a swing that never happened — WP and WA smeared corner to corner, WS lit by a stale flash. It
+had been there in every render; contact sheets and the flicker audit sample the middle of a shot, so nothing looked at a cut.
+Fix: warm on the shot's first drawn frame, inside `step`, after `act` and `aim`. Guard: `film-audit.mjs` checks each shot's
+cut-in with `frame-audit.py --cut` (frame 0→1 change against the median after it; SMEAR above 1.5×).

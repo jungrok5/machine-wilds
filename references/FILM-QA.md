@@ -50,6 +50,21 @@ three 100 % crops before calling it a fault, and write the shot down here so the
   A shot may still say `calm: true` when a crackle on the walker would read as a glitch.
 - Grass at the lens and crowns against the sky under a flying camera (a few ‰): leaves moving more than the audit's reach.
 
+## The cut-in frame
+
+Every shot's first frame is a cut, and a cut is where the renderer's history (the TAA and the shutter's previous camera)
+starts again. On 2026-12-03 the first frames of WP, WA and WS came out wrong — WP and WA smeared across the whole picture,
+WS lit by a stale flash — because the history was warmed before the shot's first `act` ran: WP boards the walker at s = 0
+and its camera, which looks at the walker, swung; the shutter blurred the swing. One frame, at every cut: a person sees a
+jolt; the flicker audit, which reads the middle of a shot, never sees it.
+
+- The fix is in `lib/89_cine.js`: the history is warmed on the shot's first drawn frame, after its `act` and with the camera
+  it really has. Keep it there; do not warm in `C.begin`.
+- `node scripts/film-audit.mjs` now also draws each shot's first 5 frames into `out/<name>-cut/` and runs
+  `python3 scripts/frame-audit.py --cut` on them: SMEAR when the change from frame 0 to 1 is more than 1.5× the median
+  change after it (2.1 on the smeared cuts, about 1 on clean ones). A shot whose first frame really jumps (a flash at s = 0)
+  is read on its frames, not waved through.
+
 ## What not to trust
 
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.

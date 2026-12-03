@@ -2,6 +2,7 @@
 # machine-wilds · frame-audit.py — find what a contact sheet hides: places in a shot that flicker from frame to frame
 # (a light that blinks blocks on a surface, a texture that sizzles, a cloud that swims) and edges that step in blocks.
 #   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 12] [--scale 2]
+#   python3 scripts/frame-audit.py --cut <shot-dir> ...   (a shot's first frames: is the cut-in frame smeared? see below)
 # A <shot-dir> holds a shot's frames in order (f_00000.jpg …, as trailer.mjs draws them; 12 or more in a row is enough).
 #
 # Why it exists (2026-11-29): the owner saw the giant's legs "sizzling" at night in a preview that had been judged on
@@ -50,6 +51,22 @@ def compensate(src, ref):
             dy, dx = shifts[y, x]; out[y * B:(y + 1) * B, x * B:(x + 1) * B] = pad[R + dy + y * B:R + dy + (y + 1) * B, R + dx + x * B:R + dx + (x + 1) * B]
     return out
 worst = 0.0
+# --cut: the dirs hold each shot's first frames (its cut-in, 4 or more): the first must follow on from the second as the
+# others follow on from each other. Why (2026-12-03): WP's and WA's first frames came out smeared across the whole picture —
+# the history was warmed with a camera the shot did not keep (WP boards the walker at s = 0 and the camera swings), and the
+# shutter blurred that swing. The flicker audit reads the middle of a shot and never sees a cut, and a sharpness measure
+# misses it (the streaks are sharp). Measured: the mean change from frame 0 to 1 over the median change after it, at half
+# size — 2.1 on both smeared cuts, about 1 on a clean one. SMEAR above --smear (1.5).
+if '--cut' in args:
+    args.remove('--cut'); dirs = [a for a in dirs if a != '--cut']; lim = float(opt('smear', 1.5)); bad = 0
+    for d in dirs:
+        files = sorted(glob.glob(os.path.join(d, 'f_*.jpg')))[:6]
+        if len(files) < 4: print(f'{d}: fewer than 4 frames'); continue
+        L = [np.asarray(Image.open(f).convert('L'), dtype=np.float32)[::2, ::2] for f in files]
+        ch = [float(np.abs(L[i + 1] - L[i]).mean()) for i in range(len(L) - 1)]; k = ch[0] / max(0.05, float(np.median(ch[1:])))
+        name = os.path.basename(os.path.normpath(d)); bad += k > lim
+        print(f'{"SMEAR  " if k > lim else "ok     "} {name:10s} cut-in changes {k:4.2f}× as much as the frames after ({os.path.basename(files[0])})')
+    sys.exit(1 if bad else 0)
 for d in dirs:
     files = sorted(glob.glob(os.path.join(d, 'f_*.jpg')))
     if len(files) < 3: print(f'{d}: fewer than 3 frames'); continue
