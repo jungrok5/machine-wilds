@@ -66,6 +66,22 @@ if '--cut' in args:
         ch = [float(np.abs(L[i + 1] - L[i]).mean()) for i in range(len(L) - 1)]; k = ch[0] / max(0.05, float(np.median(ch[1:])))
         name = os.path.basename(os.path.normpath(d)); bad += k > lim
         print(f'{"SMEAR  " if k > lim else "ok     "} {name:10s} cut-in changes {k:4.2f}× as much as the frames after ({os.path.basename(files[0])})')
+        # and, over a whole shot, a step: one frame-to-frame change well above its neighbours' (where saved frames were drawn by
+        # two runs — a render that went on, two browsers on one shot — the history starts again; WA, 2026-12-03: 1.7× at 172 and 206)
+        allf = sorted(glob.glob(os.path.join(d, 'f_*.jpg')))
+        if len(allf) > 12:
+            Q = [np.asarray(Image.open(f).convert('L'), dtype=np.float32)[::4, ::4] for f in allf]; mu = [q.mean() for q in Q]
+            # (where either frame is bright is left out: a bolt of lightning or a lamp's flare is a step that belongs to the shot)
+            ch = np.array([float(np.abs(Q[i + 1] - Q[i])[(Q[i] < 170) & (Q[i + 1] < 170)].mean()) for i in range(len(Q) - 1)])
+            # (a flash — lightning lighting the land — changes the picture one way, brighter or darker, by most of its change: a
+            # resumed history or a leap changes it both ways. E1's bolts: 0.6–0.7 one-sided; WA's resume seams 0.5; motion 0.1.
+            # A flash and the three frames either side of it, while it dies away, are not steps)
+            side = [abs(float((Q[i + 1] - Q[i]).mean())) / max(0.05, float(np.abs(Q[i + 1] - Q[i]).mean())) for i in range(len(Q) - 1)]
+            flash = set(j for i, v in enumerate(side) if v > 0.6 for j in range(i - 3, i + 4))
+            for i in range(1, len(ch)):
+                if abs(mu[i + 1] - mu[i]) > 0.06 * max(mu[i], 1) or i in flash: continue      # (a flash: not a step)
+                around = np.concatenate([ch[max(0, i - 6):i], ch[i + 1:i + 7]]); r = ch[i] / max(0.05, float(np.median(around)))
+                if r > lim: bad += 1; print(f'STEP    {name:10s} {os.path.basename(allf[i])} → {os.path.basename(allf[i + 1])} changes {r:4.2f}× as much as the frames round it')
     sys.exit(1 if bad else 0)
 for d in dirs:
     files = sorted(glob.glob(os.path.join(d, 'f_*.jpg')))

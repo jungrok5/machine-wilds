@@ -64,6 +64,15 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
   `python3 scripts/frame-audit.py --cut` on them: SMEAR when the change from frame 0 to 1 is more than 1.5× the median
   change after it (2.1 on the smeared cuts, about 1 on clean ones). A shot whose first frame really jumps (a flash at s = 0)
   is read on its frames, not waved through.
+- A cut inside a shot (WU, WR and WL cut on the frame the wings open or the walker lands) is a cut too: `step` notices
+  the eye leap (more than 6 m or 25° in a frame) and starts the history there. WU's frame 50 had been smeared in every render.
+  `node trailer.mjs . --dry` prints `LEAP at frame k` for each one.
+- Frames saved by two runs (a render that went on after it stopped; two browsers on one shot) used to step where the
+  second run began: only 4 frames were drawn ahead of it and the history keeps 0.9 of itself a frame. `trailer.mjs` now
+  draws 24 (`LEAD`).
+- `frame-audit.py --cut` also reads a whole shot for a STEP: a frame-to-frame change above 1.5× the frames round it
+  (bright pixels left out; a lightning flash, which changes the picture one way, and the frames round it skipped). Run it
+  on every shot of a film before it is joined: `python3 scripts/frame-audit.py --cut out/<film>/*`.
 
 ## What not to trust
 

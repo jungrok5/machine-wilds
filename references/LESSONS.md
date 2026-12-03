@@ -1002,3 +1002,6 @@ its frame 0 with the blur of a swing that never happened — WP and WA smeared c
 had been there in every render; contact sheets and the flicker audit sample the middle of a shot, so nothing looked at a cut.
 Fix: warm on the shot's first drawn frame, inside `step`, after `act` and `aim`. Guard: `film-audit.mjs` checks each shot's
 cut-in with `frame-audit.py --cut` (frame 0→1 change against the median after it; SMEAR above 1.5×).
+The same night: three shots cut inside themselves (WU, WR, WL) and WU's cut frame was smeared the same way, and a render that
+went on after a stop stepped where it began (4 frames of lead for a history that keeps 0.9 a frame). The engine now treats an
+eye leap as a cut, `trailer.mjs` leads by 24 frames, and `--cut` reads every frame pair of a shot for a step.
