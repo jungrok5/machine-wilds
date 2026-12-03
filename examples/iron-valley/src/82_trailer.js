@@ -248,8 +248,8 @@
     // and the ship whole: from the walker on its deck the camera draws back, up and out until all of it hangs in the evening, the
     // walker a dot on the plate under the envelope
     shots.WP = { dur: 6, tod: 19.5, weather: 'clear', T0: 552, get start() { const d = deckC(552); return [d[0], d[2], 0]; },
-      act(s, K, st) { if (!st.on) { st.on = true; if (V.skyBoard) V.skyBoard([(SD.rect[0] + SD.rect[1]) / 2 + 2, SD.y, 1.5]); } },
-      cam(s) { const t = 552 + s, u = ease(s / 5.6), e = onShip(t, [lerp(-34, -84, u), SD.y + lerp(8, 27, u), lerp(28, 78, u)]), B = shipB(t); return [e, look([P.x, P.y + 1, P.z], B.p, 0.15 + 0.7 * u), lerp(44, 40, u)]; } };
+      act(s, K, st) { if (!st.on) { st.on = true; if (V.skyBoard) V.skyBoard([SD.rect[0] + 6, SD.y, 0]); } },
+      cam(s) { const t = 552 + s, u = ease(s / 5.6), e = onShip(t, [lerp(-60, -84, u), SD.y + lerp(5, 27, u), lerp(16, 78, u)]), B = shipB(t); return [e, look([P.x, P.y + 1, P.z], B.p, 0.15 + 0.7 * u), lerp(44, 40, u)]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
     shots.WC = { dur: 6, tod: 18.6, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
