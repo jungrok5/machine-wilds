@@ -169,7 +169,8 @@ Made in [motion-skills](https://github.com/jungrok5/motion-skills) from three of
 mechanisms and their checks. It moved here with its history. Scans from <https://polyhaven.com> (CC0).
 [AnyMachine](https://github.com/apekshik/anymachine) (MIT) is a reference: `machine-build-reel` follows its method of
 building a machine as a parts list and checking it by script, and its shelled machines prompted the example's shelled
-kinds. No code, design or asset of it is used, and none of any game's. `references/SOURCE.md` has the details.
+kinds. [The Golden Line](https://github.com/StarKnightt/golden-line) (MIT) is a reference for drawing a film frame by
+frame from the running page. No code, design or asset of either is used, and none of any game's. `references/SOURCE.md` has the details.
 
 ## Licence
 
