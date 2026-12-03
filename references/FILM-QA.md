@@ -34,6 +34,15 @@ fault that lives between two frames or at a pixel's size, which is why several o
 | A cloud ring / loop in clear weather | a divide by zero in the cloud's scud remap | 100 % crop | guarded |
 | Lightning as a white sheet over the page | a HUD overlay brightening the whole screen per flash | live look | removed: lightning is a light with a place |
 
+## Reading frame-audit
+
+Calibrated on the night giant's GI blocks (18 ‰ before the fix, 0.2 ‰ after). It still over-reads two things that are
+motion, not flicker, because their motion is not a block's: grass swaying a metre from the lens (B0, Y, PW, H1, R2) and
+tree crowns against a bright sky (V1, G, T, WRECK, V2) — every blade and leaf moves its own way. A flagged shot is opened at
+its 100 % crops: blades and leaf edges in new places is motion; a patch that lights and goes dark in place (a block, a
+smear, a sparkle on a hard surface) is a fault. The audit of 2026-12-03 over all 43 shots found no fault of that kind once
+the GI fix was in; its sheets and the list are the baseline to compare against.
+
 ## What not to trust
 
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.
