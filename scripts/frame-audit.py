@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # machine-wilds · frame-audit.py — find what a contact sheet hides: places in a shot that flicker from frame to frame
 # (a light that blinks blocks on a surface, a texture that sizzles, a cloud that swims) and edges that step in blocks.
-#   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 5]
+#   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 5] [--scale 2]
 # A <shot-dir> holds a shot's frames in order (f_00000.jpg …, as trailer.mjs draws them; 12 or more in a row is enough).
 #
 # Why it exists (2026-11-29): the owner saw the giant's legs "sizzling" at night in a preview that had been judged on
@@ -29,6 +29,7 @@ def opt(k, d):
         i = args.index('--' + k); v = args[i + 1]; del args[i:i + 2]; return v
     return d
 out = opt('out', 'out/audit'); top = int(opt('top', 3)); thr = float(opt('thr', 10)); fail = float(opt('fail', 8)); warn = float(opt('warn', 1))
+DS = int(opt('scale', 2))      # (read at 1/DS size: what flickers is a patch, not a blade of grass or a needle swaying)
 R = int(opt('reach', 5))      # (how far a block may have moved between two frames, in half-size pixels: ±10 px of the picture)
 dirs = [a for a in args if not a.startswith('--')]
 if not dirs: print(__doc__ if __doc__ else 'usage: frame-audit.py <shot-dir> ...'); sys.exit(2)
@@ -55,8 +56,8 @@ for d in dirs:
     # (at half size, 2×2 averaged: the film's grain is new every frame and a pixel wide — it is not a flicker; a flicker is a
     # patch, two pixels and more)
     def load(f):
-        a = np.asarray(Image.open(f).convert('L'), dtype=np.float32); h, w = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2
-        return a[:h, :w].reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3))
+        a = np.asarray(Image.open(f).convert('L'), dtype=np.float32); h, w = a.shape[0] // DS * DS, a.shape[1] // DS * DS
+        return a[:h, :w].reshape(h // DS, DS, w // DS, DS).mean(axis=(1, 3))
     lum = [load(f) for f in files]
     H, W = lum[0].shape; hb, wb = H // B, W // B
     means = np.array([l.mean() for l in lum])
