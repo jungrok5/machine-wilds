@@ -73,6 +73,11 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
 - `frame-audit.py --cut` also reads a whole shot for a STEP: a frame-to-frame change above 1.5× the frames round it
   (bright pixels left out; a lightning flash, which changes the picture one way, and the frames round it skipped). Run it
   on every shot of a film before it is joined: `python3 scripts/frame-audit.py --cut out/<film>/*`.
+- The camera running into something (N1, 2026-12-03: a low camera pushed into a mossy boulder; the rock's surface and its
+  near-plane cut filled a third of the frame for a second). `node trailer.mjs . --dry --ranges <cut.json>` prints one
+  `LENS` line a shot: the nearest placed object's box to the camera within the frames the cut keeps. `NEAR` (under 0.15 m)
+  is a prompt to look at those frames, not a verdict: a box is coarser than its mesh (DROP's dry branches and DV's
+  floodlight pole came out clean on the frames; N1's boulder did not).
 
 ## What not to trust
 
