@@ -32,16 +32,12 @@ fault that lives between two frames or at a pixel's size, which is why several o
 | Camera through a giant's works; a landing hidden behind an awning | a chase camera on a moving giant; a landing spot under cover | key frames | cameras fixed in the giant's frame, outside it; cut where the action is seen |
 | The walker missing in a shot's first frames | placed after the first frame drew | first frame of every shot | act runs before the first frame |
 | A cloud ring / loop in clear weather | a divide by zero in the cloud's scud remap | 100 % crop | guarded |
+| Cloud bank as smooth brown blobs, no billows, no lit rims (WC, from below at 18.6) | erosion thresholds all ~0.5 (a Worley fbm's narrow band); an outline remapped by its coverage (a cliff); a forward phase seen side-on | 100 % crop; `L = vec3(threshold)` debug | film path CLOUD_FILM (`64_cloud.js`): stretched noise, fixed-depth margin, deep two-scale erosion, in-scatter-weighted octaves |
+| Moiré of fine diagonals over the whole bank in a film frame | interleaved gradient noise held still with no history; one light jitter per pixel | 100 % crop of a still | white hash jitter, the light's jitter per step |
+| Ghosts of trees and grass inside the cloud (WA) | not pinned down (it went with the film path's new march; watch for it) | 100 % crop | — |
+| Storm cloud round the hull speckled white and black in a rod strike (WS) | one march a pixel through thin, hotly lit cloud, no history | 100 % crop of the flash frames | three marches a pixel on a flash's frames (film) |
+| White sky clouds flat and blurry | a 2D map blurred, and the lens: WC focuses on the walker | `?off=dof` | film sky clouds marched as a 1400–2150 m layer (`20_sky.js` cloudsVol); the lens is the shot's choice |
 | Lightning as a white sheet over the page | a HUD overlay brightening the whole screen per flash | live look | removed: lightning is a light with a place |
-
-## Reading frame-audit
-
-Calibrated on the night giant's GI blocks (18 ‰ before the fix, 0.2 ‰ after). It still over-reads two things that are
-motion, not flicker, because their motion is not a block's: grass swaying a metre from the lens (B0, Y, PW, H1, R2) and
-tree crowns against a bright sky (V1, G, T, WRECK, V2) — every blade and leaf moves its own way. A flagged shot is opened at
-its 100 % crops: blades and leaf edges in new places is motion; a patch that lights and goes dark in place (a block, a
-smear, a sparkle on a hard surface) is a fault. The audit of 2026-12-03 over all 43 shots found no fault of that kind once
-the GI fix was in; its sheets and the list are the baseline to compare against.
 
 ## What not to trust
 

@@ -969,3 +969,27 @@ the site ("context loss and was blocked"; only quitting Chrome fully clears it).
 render. So the page can now find out on the machine itself: `?diag=1` walks a ladder of ten steps, from nothing optional at a
 megapixel up to the high tier, twelve seconds each, writing which lived; a step that loses the context is written down and the
 next one opened; the table at the end is what to send. A loss in safe mode now also falls back once more, to `?safe=2`.
+
+## The bank "smeared brown blobs": four causes, none of them the step count (2026-12-02)
+
+- *A Worley fbm lives in a narrow band.* The erosion's thresholds came from `m.g·0.55 + m.b·0.3 + m.a·0.15` (and the
+  detail volume likewise): about 0.5 ± 0.13 everywhere, so every edge was eroded by the same amount — a shrink, not a
+  carving. *Fix:* stretch it to the full range first (`sat((f − 0.5)·3 + 0.5)`). *Rule:* before tuning an erosion,
+  paint its threshold as the colour (`L = vec3(f)`) and look: if it is a flat grey, nothing will be carved.
+- *An outline the erosion cannot reach.* `remap(base, 1 − cov, 1, 0, 1)` divides by the coverage; where the outline's
+  coverage runs out it is a cliff from 0 to 1 a metre wide, and erosion only moves a cliff. *Fix (film):* a margin of
+  fixed depth, `sat((base − (1 − cov)) / 0.24)`. The hull's core (a smooth egg) is lobed by the noise's own cells too.
+- *A forward-peaked phase function seen side-on gives nothing.* HG(0.82) at 90° is about 0.01: the sun added almost
+  nothing and the sky's light made the bank one flat grey. *Fix (film):* half of each octave isotropic (a thick cloud
+  scatters many times), the octaves falling off faster, the scattered light weighted by its in-scatter probability
+  (Nubis: thin edges and the base darker), the sky's light weaker in the folds.
+- *A fixed dither must be white.* Interleaved gradient noise held still in a film frame (no history to average it) drew a
+  diagonal moiré over the whole bank; one light-march jitter per pixel lit whole pixels lighter or darker. *Fix:* a white
+  hash for the march's start, the light's jitter changing step by step.
+- *A test that did not test.* `trailer.mjs` draws the page as last built; it does not build. Three debug renders
+  "proved" the bank unchanged by edits that were never in the page. *Rule:* build before every trailer render
+  (`cloud-crops.mjs` and `film-audit.mjs` do), or run a probe that does.
+- *A flash lights the thinnest cloud.* In a rod strike the clearing round the hull leaves thin cloud lit hot, and one
+  march a pixel speckled it white and black. *Fix:* three marches a pixel on a flash's frames only (film).
+- *Two more blurs in WC that are not the cloud:* the lens (the shot focuses on the walker; the sky is at infinity) and
+  the camera's motion blur. Judge a cloud with `?off=dof` once, so its own softness is not hidden behind the lens's.
