@@ -56,7 +56,12 @@ console.log(`drawn · ${clock()}`);
 // contact sheet cannot show.  A shot that fails stops the cut before it is joined (--no-audit skips it; the report and the
 // marked frames are in out/<name>/audit/)
 if (!has('no-audit')) { const r = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), ...order.map((n) => join(realm, 'out', name, n)), '--out', join(realm, 'out', name, 'audit'), '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' });
-  if (r.status) { console.error(`frame audit failed: open out/${name}/audit/*-flicker.jpg, fix the source (FILM-QA.md), draw those shots again`); process.exit(1); } console.log(`audit OK · ${clock()}`); }
+  if (r.status) { console.error(`frame audit failed: open out/${name}/audit/*-flicker.jpg, fix the source (FILM-QA.md), draw those shots again`); process.exit(1); }
+  // and the cuts and steps: a smeared first frame, a frame that jumps (a camera that jerks as the walker lands or boards — WR
+  // and LIFT1 in the long cut, 2026-12-04 — or a render that went on). FILM-QA asked for it before every join; now it is run
+  const c = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), '--cut', ...order.map((n) => join(realm, 'out', name, n)), '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' });
+  if (c.status) { console.error('cut audit failed: a SMEAR or a STEP above — open those frames at 100 % (FILM-QA.md), fix the source, draw those shots again'); process.exit(1); }
+  console.log(`audit OK · ${clock()}`); }
 
 // 3. the cut, whole
 const cutFile = join(realm, 'out', name, 'cut.json'), cut = existsSync(cutFile) ? JSON.parse(readFileSync(cutFile, 'utf8')) : {}; cut.order = order; cut.range = ranges; writeFileSync(cutFile, JSON.stringify(cut));

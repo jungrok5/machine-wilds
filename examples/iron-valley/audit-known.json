@@ -1,6 +1,57 @@
 {
-  "V1": { "ceiling": 34, "seen": "2026-12-04", "what": "the walker's wings beating and crowns against the bright sky; full shot 26.9 ‰" },
-  "V2": { "ceiling": 270, "seen": "2026-12-04", "what": "looking up through the canopy as the camera swings: needles against the sky, motion-blurred; full shot 214 ‰" },
-  "H1": { "ceiling": 14, "seen": "2026-12-04", "what": "grass swaying in the sunlit band behind the walker, lit evenly frame to frame; full shot 10.9 ‰" },
-  "R2": { "ceiling": 230, "seen": "2026-12-04", "what": "grass blades a metre from a low moving lens, new blades every frame; full shot 184 ‰" }
+  "V1": {
+    "ceiling": 34,
+    "seen": "2026-12-04",
+    "what": "the walker's wings beating and crowns against the bright sky; full shot 26.9 ‰"
+  },
+  "V2": {
+    "ceiling": 270,
+    "seen": "2026-12-04",
+    "what": "looking up through the canopy as the camera swings: needles against the sky, motion-blurred; full shot 214 ‰"
+  },
+  "H1": {
+    "ceiling": 14,
+    "seen": "2026-12-04",
+    "what": "grass swaying in the sunlit band behind the walker, lit evenly frame to frame; full shot 10.9 ‰"
+  },
+  "R2": {
+    "ceiling": 230,
+    "seen": "2026-12-04",
+    "what": "grass blades a metre from a low moving lens, new blades every frame; full shot 184 ‰"
+  },
+  "Y": {
+    "steps": 2.35,
+    "what": "a porter's footfalls carried through the ground: the camera shakes ±2 px at 5 Hz (15 steps, up to 2.05×)",
+    "seen": "2026-12-04"
+  },
+  "SNOW": {
+    "steps": 1.9,
+    "what": "footfall shake, ±2 px (4 steps, up to 1.65×)",
+    "seen": "2026-12-04"
+  },
+  "E1": {
+    "steps": 1.75,
+    "what": "footfall shake in the rain, ±2 px (1 step, 1.52×)",
+    "seen": "2026-12-04"
+  },
+  "N1": {
+    "steps": 1.85,
+    "what": "footfall shake at night, ±2 px (1 step, 1.59×)",
+    "seen": "2026-12-04"
+  },
+  "LIFT2": {
+    "steps": 2.0,
+    "what": "the cage's sway on its ropes, 2 px (1 step, 1.73×)",
+    "seen": "2026-12-04"
+  },
+  "TOP": {
+    "steps": 1.8,
+    "what": "a steady tilt down, 4–8 px a frame: one frame a little more than its neighbours (1.58×)",
+    "seen": "2026-12-04"
+  },
+  "WS": {
+    "cutin": 2.35,
+    "what": "opens on a lightning stroke: the first frame lit by it, the next dark (2.04×)",
+    "seen": "2026-12-04"
+  }
 }

@@ -86,6 +86,15 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
   is a prompt to look at those frames, not a verdict: a box is coarser than its mesh (DROP's dry branches and DV's
   floodlight pole came out clean on the frames; N1's boulder did not).
 
+- **A camera aimed at the walker jerks when the walker's height jumps (2026-12-04).** LIFT1 (boarding the cage: the body
+  steps up onto its floor in one frame) and WR (landing on the relic's walkway) each jumped 6–8 px in one frame and held —
+  a STEP the flicker audit cannot see. A camera that looks at the walker through a moment its height snaps aims at the
+  ground under it (LIFT1) or eases its height (WR). DROP's third-person camera opened one frame off its framing at the cut
+  frame 112: the cut now starts at 113. `cut.mjs` now runs `frame-audit.py --cut` on every shot before the join, as this
+  page always asked; a shake designed in (a giant's footfalls through the ground, ±2 px at 5 Hz: Y, SNOW, E1, N1) or a shot
+  that opens on lightning (WS) is written in `audit-known.json` with `steps` / `cutin` ceilings after its frames are read —
+  how to tell them apart: `shake` moves the whole picture ±2 px and back; a jerk moves it once, further, and holds.
+
 ## What not to trust
 
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.

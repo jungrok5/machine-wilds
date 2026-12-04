@@ -74,8 +74,11 @@ if '--cut' in args:
         if len(files) < 4: print(f'{d}: fewer than 4 frames'); continue
         L = [np.asarray(Image.open(f).convert('L'), dtype=np.float32)[::2, ::2] for f in files]
         ch = [float(np.abs(L[i + 1] - L[i]).mean()) for i in range(len(L) - 1)]; k = ch[0] / max(0.05, float(np.median(ch[1:])))
-        name = os.path.basename(os.path.normpath(d)); bad += k > lim
-        print(f'{"SMEAR  " if k > lim else "ok     "} {name:10s} cut-in changes {k:4.2f}× as much as the frames after ({os.path.basename(files[0])})')
+        name = os.path.basename(os.path.normpath(d)); kn = known.get(name, {}); cin = float(kn.get('cutin', 0)); stp = float(kn.get('steps', 0))
+        # (known: "cutin" — a shot that opens on a flash, its first frame lit and the next not; "steps" — a camera that shakes by
+        # design, a giant's footfalls carried through the ground, ±2 px a frame at 5 Hz: each up to its ceiling, read on its frames)
+        bad += k > lim and k > cin
+        print(f'{("flash  " if k <= cin else "SMEAR  ") if k > lim else "ok     "} {name:10s} cut-in changes {k:4.2f}× as much as the frames after ({os.path.basename(files[0])})')
         # and, over a whole shot, a step: one frame-to-frame change well above its neighbours' (where saved frames were drawn by
         # two runs — a render that went on, two browsers on one shot — the history starts again; WA, 2026-12-03: 1.7× at 172 and 206)
         allf = sorted(glob.glob(os.path.join(d, 'f_*.jpg')))
@@ -91,6 +94,7 @@ if '--cut' in args:
             for i in range(1, len(ch)):
                 if abs(mu[i + 1] - mu[i]) > 0.06 * max(mu[i], 1) or i in flash: continue      # (a flash: not a step)
                 around = np.concatenate([ch[max(0, i - 6):i], ch[i + 1:i + 7]]); r = ch[i] / max(0.05, float(np.median(around)))
+                if r > lim and r <= stp: print(f'shake   {name:10s} {os.path.basename(allf[i])} → {os.path.basename(allf[i + 1])} changes {r:4.2f}× as much as the frames round it (known: {kn.get("what", "")[:60]})'); continue
                 if r > lim: bad += 1; print(f'STEP    {name:10s} {os.path.basename(allf[i])} → {os.path.basename(allf[i + 1])} changes {r:4.2f}× as much as the frames round it')
     sys.exit(1 if bad else 0)
 for d in dirs:

@@ -139,7 +139,7 @@
       // it stops on the rim and lets its lift down; the walker crosses to it as the cage comes down its ropes, and steps in
       LIFT1: { dur: 10.5, tod: 18.45, weather: 'haze', T0: 821.5, start: [lf.out[0], lf.out[1], lf.yawIn],
         act(s, K, st) { if (s > 3.9 && !st.in) st.in = goTo(lf.c[0], lf.c[2], K) ? s : 0; if (st.in && !st.used && lift(821.5 + s) > 0.97) { K.KeyR = true; st.used = s; } if (st.used) { P.yaw += LR.wrapPi(lf.yawOut * Math.PI / 180 - P.yaw) * Math.min(1, 2.2 / 24); } P.pitch = damp(P.pitch, st.used ? 0.42 : 0.12, 1.2); },
-        cam(s) { const k = ease((s - 1) / 8), c = cageNow(); return [[lf.cam[0], lf.camY, lf.cam[1]], look([c.p[0], c.p[1] - 1.5, c.p[2]], me(1.2), 0.25 + 0.45 * k), 58]; } },
+        cam(s) { const k = ease((s - 1) / 8), c = cageNow(); return [[lf.cam[0], lf.camY, lf.cam[1]], look([c.p[0], c.p[1] - 1.5, c.p[2]], [P.x, LR.land.h(P.x, P.z) + 1.2, P.z], 0.25 + 0.45 * k), 58]; } },      // (aimed at the ground under the walker, not its body: stepping onto the cage floor lifts the body a hand's breadth in one frame, and the aim jumped 6 px with it)
       // … and goes up with it, under the belly of five thousand tonnes
       LIFT2: { dur: 14.6, tod: 18.5, weather: 'haze', T0: 850.4, start: [lf.c[0], lf.c[2], lf.yawOut],
         act(s, K, st) { if (!st.on) { V.liftBoard([0.4, 0, 0]); st.on = true; } P.pitch = damp(P.pitch, -0.3, 0.8); },
@@ -217,7 +217,8 @@
         // high over its port rail, three-quarter down (from the deck or from beside it the walkway is hidden by the relic's own works):
         // it crosses in, flares and sets down
         const dist = Math.hypot(d[0] - P.x, d[2] - P.z); if (dist < 25 || st.down !== undefined) st.near = true;
-        if (st.near) return [onBody([24, 13, -44]), look([d[0], d[1] + 0.8, d[2]], [P.x, P.y + 0.8, P.z], 0.4), 30];      /* (well out beyond its port rail at deck height, long lens: the walkway edge, the walker coming in over it, the valley sliding under) */
+        if (st.near) { if (st.wy === undefined || s < st.ws) st.wy = P.y; else st.wy += (P.y - st.wy) * (1 - Math.exp(-(s - st.ws) * 6)); st.ws = s;      /* (the walker's height eased for the aim: it drops onto the walkway in a frame as it lands, and on a 30 mm lens the aim jumped 8 px with it) */
+          return [onBody([24, 13, -44]), look([d[0], d[1] + 0.8, d[2]], [P.x, st.wy + 0.8, P.z], 0.4), 30]; }      /* (well out beyond its port rail at deck height, long lens: the walkway edge, the walker coming in over it, the valley sliding under) */
         const e = at(-6.5, -2.2, -0.6); return [e, look(d, [P.x, P.y + 0.9, P.z], 0.62), 56]; } };
     // ── the sky machine (src/28_sky.js, lib/64_cloud.js) ──
     const ship = U('Nimbus'), shipB = (t) => V.skyAt(t), onShip = (t, v) => M.apply(shipB(t), v), SD = V.skyDeck, deckC = (t) => onShip(t, [(SD.rect[0] + SD.rect[1]) / 2, SD.y, 0]);
