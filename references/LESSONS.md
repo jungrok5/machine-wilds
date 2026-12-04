@@ -1021,6 +1021,8 @@ compute pass with correct results, and a canvas the screenshot sees. The traps, 
 
 The nest page then drew its wood here (two frames at 540×960, about four minutes apart at `nice 19` beside a four-browser
 film render: not a measure of its speed). The look gap with it is not WebGL 2 against WebGPU: its main page is fragment
-work WebGL 2 can do (see the comparison in the conversation of that day: lifted blacks, flat mids, no backlight, a weak
-grade). What only WebGPU affords is compute: many real lights (its fireflies, ReSTIR over a BVH), GPU-built data, more
+work WebGL 2 can do. Measured the same way, its frames have a 2nd-percentile luminance of 0.00, mids of 0.06–0.13 and a
+third to a half of the picture under 0.06; our day shots 0.12–0.15, 0.32–0.41 and none: lifted blacks and flat mids, from
+front light, mist and fill where it shoots into the sun, and a weak grade (theirs: AgX, contrast 1.5, black crush 0.025,
+teal shadows and warm lights, vignette 0.35). What only WebGPU affords is compute: many real lights (its fireflies, ReSTIR over a BVH), GPU-built data, more
 draws for the CPU's time.
