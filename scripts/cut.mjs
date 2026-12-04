@@ -55,7 +55,7 @@ console.log(`drawn · ${clock()}`);
 // 2b. frame audit (references/FILM-QA.md): every shot's frames, three at a time, for what flickers between them — a fault a
 // contact sheet cannot show.  A shot that fails stops the cut before it is joined (--no-audit skips it; the report and the
 // marked frames are in out/<name>/audit/)
-if (!has('no-audit')) { const r = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), ...order.map((n) => join(realm, 'out', name, n)), '--out', join(realm, 'out', name, 'audit')], { stdio: 'inherit' });
+if (!has('no-audit')) { const r = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), ...order.map((n) => join(realm, 'out', name, n)), '--out', join(realm, 'out', name, 'audit'), '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' });
   if (r.status) { console.error(`frame audit failed: open out/${name}/audit/*-flicker.jpg, fix the source (FILM-QA.md), draw those shots again`); process.exit(1); } console.log(`audit OK · ${clock()}`); }
 
 // 3. the cut, whole

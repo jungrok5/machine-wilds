@@ -48,7 +48,14 @@ three 100 % crops before calling it a fault, and write the shot down here so the
   in and out of the same blocks every beat. The crops show a wing moving smoothly through three poses — motion, not a
   render fault. The arc on its skin was ruled out first: with it held still (`calm: true`) the score did not move.
   A shot may still say `calm: true` when a crackle on the walker would read as a glitch.
-- Grass at the lens and crowns against the sky under a flying camera (a few ‰): leaves moving more than the audit's reach.
+- **Grass at the lens and crowns against a bright sky (V1, V2, H1, R2: 11–214 ‰ over a whole shot, 2026-12-04).** Every
+  blade and leaf moves its own way, faster than a block can be matched (R2's blades are a metre from a low lens and new
+  every frame; V2 looks up through needles as the camera swings). The crops show blades and leaf edges in new places, lit
+  the same frame to frame — no patch that lights and goes dark in place. The same shots scored the same on 2026-12-03.
+  Such a shot is written in `<realm>/audit-known.json` with what was seen and a ceiling (its full-shot score + a quarter);
+  `cut.mjs` passes the list to `frame-audit.py --known`, which prints `motion` up to the ceiling and still fails above it.
+  Add a shot there only after opening its crops; never raise `--fail`. The ceilings are for whole shots (`cut.mjs`): a
+  one-second window from `film-audit.mjs` can score higher and is read on its crops.
 
 ## The cut-in frame
 

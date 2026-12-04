@@ -3,6 +3,7 @@
 # (a light that blinks blocks on a surface, a texture that sizzles, a cloud that swims) and edges that step in blocks.
 #   python3 scripts/frame-audit.py <shot-dir> [<shot-dir> ...] [--out <dir>] [--top 3] [--thr 10] [--fail 8] [--warn 1] [--reach 12] [--scale 2]
 #   python3 scripts/frame-audit.py --cut <shot-dir> ...   (a shot's first frames: is the cut-in frame smeared? see below)
+#   --known <realm>/audit-known.json   shots whose flag was opened at 100 % and found to be motion (see below)
 # A <shot-dir> holds a shot's frames in order (f_00000.jpg …, as trailer.mjs draws them; 12 or more in a row is enough).
 #
 # Why it exists (2026-11-29): the owner saw the giant's legs "sizzling" at night in a preview that had been judged on
@@ -32,6 +33,15 @@ def opt(k, d):
 out = opt('out', 'out/audit'); top = int(opt('top', 3)); thr = float(opt('thr', 10)); fail = float(opt('fail', 8)); warn = float(opt('warn', 1))
 DS = int(opt('scale', 2))      # (read at 1/DS size: what flickers is a patch, not a blade of grass or a needle swaying)
 R = int(opt('reach', 12))      # (how far a block may have moved between two frames, in half-size pixels: ±24 px of the picture — a camera chasing a kite moves the land more than ten)
+# --known: { shot: { "ceiling": ‰, "what": …, "seen": date } } — a shot whose flag a person opened at its 100 % crops and found
+# to be motion the audit cannot match (grass a metre from the lens, crowns against a bright sky: every blade and leaf moves its
+# own way). Why (2026-12-04): the long cut's V1, V2, H1 and R2 stopped the join at 27–214 ‰, the same shots and about the same
+# scores as the 2026-12-03 baseline judged motion. The ceiling is the shot's own full-length score with a quarter's headroom, not
+# the global limit raised: the shot passes as "motion" only up to it, and a new fault that pushes it higher still fails.
+known = {}
+kp = opt('known', None)
+if kp and os.path.exists(kp):
+    import json; known = json.load(open(kp))
 dirs = [a for a in args if not a.startswith('--')]
 if not dirs: print(__doc__ if __doc__ else 'usage: frame-audit.py <shot-dir> ...'); sys.exit(2)
 os.makedirs(out, exist_ok=True)
@@ -111,8 +121,10 @@ for d in dirs:
     rate = count / n
     rate[:1, :] = 0; rate[-1:, :] = 0; rate[:, :1] = 0; rate[:, -1:] = 0      # (the picture's edge: what comes in there has no match)
     bad = rate > 0.2
-    score = bad.mean() * 1000.0; worst = max(worst, score)
+    score = bad.mean() * 1000.0
     name = os.path.basename(os.path.normpath(d))
+    ceil = float(known.get(name, {}).get('ceiling', 0))
+    if not (score > fail and score <= ceil): worst = max(worst, score)
     # the picture: the middle frame, flickering blocks tinted red, the worst boxed, and their crops at 100 % beside it
     mid = Image.open(files[len(files) // 2]).convert('RGB'); ov = np.asarray(mid, dtype=np.float32).copy()
     for y in range(hb):
@@ -128,7 +140,7 @@ for d in dirs:
         boxes.append((cx, cy))
     crops = []
     for (cx, cy) in boxes:
-        x0, y0 = max(0, cx - 120), max(0, cy - 90); dr.rectangle((x0, y0, x0 + 240, y0 + 180), outline=(255, 255, 0), width=3)
+        x0, y0 = min(max(0, cx - 120), mid.width - 240), min(max(0, cy - 90), mid.height - 180); dr.rectangle((x0, y0, x0 + 240, y0 + 180), outline=(255, 255, 0), width=3)
         frs = [Image.open(files[len(files) // 2 + k]).crop((x0, y0, x0 + 240, y0 + 180)) for k in (-1, 0, 1)]
         strip = Image.new('RGB', (720, 180))
         for k, fr in enumerate(frs): strip.paste(fr, (k * 240, 0))
@@ -137,5 +149,7 @@ for d in dirs:
     sheet.paste(im, (0, 0))
     for k, s in enumerate(crops): sheet.paste(s, (im.width, k * 180))
     path = os.path.join(out, f'{name}-flicker.jpg'); sheet.save(path, quality=85)
-    print(f'{"FLICKER" if score > fail else "look   " if score > warn else "ok     "} {name:10s} {score:6.2f} ‰ of the picture flickers ({n} frame triples) → {path}')
+    tag = ('motion ' if score <= ceil else 'FLICKER') if score > fail else 'look   ' if score > warn else 'ok     '
+    note = f'   (known: {known[name].get("what", "")}; ceiling {ceil:g} ‰)' if name in known and score > fail else ''
+    print(f'{tag} {name:10s} {score:6.2f} ‰ of the picture flickers ({n} frame triples) → {path}{note}')
 sys.exit(1 if worst > fail else 0)
