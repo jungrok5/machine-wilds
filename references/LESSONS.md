@@ -1005,3 +1005,22 @@ cut-in with `frame-audit.py --cut` (frame 0→1 change against the median after 
 The same night: three shots cut inside themselves (WU, WR, WL) and WU's cut frame was smeared the same way, and a render that
 went on after a stop stepped where it began (4 frames of lead for a history that keeps 0.9 a frame). The engine now treats an
 eye leap as a cut, `trailer.mjs` leads by 24 frames, and `--cut` reads every frame pair of a shot for a step.
+
+## WebGPU works here, with one set of flags (2026-12-04)
+
+The owner asked whether a WebGPU page (akella's codevember 24 "nest", three.js WebGPU) could be rendered in this GPU-less
+container at all. It can. `node scripts/webgpu-probe.mjs` proves it in a minute: an adapter (google / swiftshader), a
+compute pass with correct results, and a canvas the screenshot sees. The traps, in the order they cost time:
+
+- `navigator.gpu` is missing on `about:blank` (not a secure context): probe from a page on localhost.
+- Only the full Chromium (`channel: 'chromium'`) with `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan
+  --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader` gets past the first canvas. Without `--use-angle=vulkan` the
+  device is lost there ("A valid external Instance reference no longer exists"), in the headless shell too.
+- `--disable-vulkan-surface` renders but never presents: the screenshots came out the page's own grey for an hour of
+  rendering. A probe that only checks "no error" passes; read a pixel back, as the probe does.
+
+The nest page then drew its wood here (two frames at 540×960, about four minutes apart at `nice 19` beside a four-browser
+film render: not a measure of its speed). The look gap with it is not WebGL 2 against WebGPU: its main page is fragment
+work WebGL 2 can do (see the comparison in the conversation of that day: lifted blacks, flat mids, no backlight, a weak
+grade). What only WebGPU affords is compute: many real lights (its fireflies, ReSTIR over a BVH), GPU-built data, more
+draws for the CPU's time.
