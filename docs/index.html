@@ -1054,7 +1054,10 @@ float fogDepth(vec3 ro, vec3 rd, float t){
   LR.initGPU = (canvas) => {
     // no context (hardware acceleration off, a blocked driver, or the browser has shut WebGL after a graphics crash): say
     // that, not a stack trace — LR.trouble() shows what to do
-    let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: LR.RENDER }); } catch (e) { const err = new Error('no WebGL'); err.trouble = 'nogl'; throw err; }
+    // (the browser's own reason, when it gives one — "Web page caused context loss and was blocked", "GPU process was unable to
+    // boot" — goes on the trouble card and in the graphics check's table)
+    let why = ''; canvas.addEventListener('webglcontextcreationerror', (e) => { why = e.statusMessage || why; });
+    let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: LR.RENDER }); } catch (e) { LR.glWhy = why || String(e && e.message || ''); const err = new Error('no WebGL'); err.trouble = 'nogl'; throw err; }
     const gl = renderer.getContext();
     if (!renderer.capabilities.isWebGL2) { const err = new Error('WebGL 2 is needed'); err.trouble = 'nogl'; throw err; }
     renderer.autoClear = false; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.info.autoReset = false;
@@ -1068,9 +1071,10 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     G.maxAniso = renderer.capabilities.getMaxAnisotropy();
     // tier: ?q= wins, then a guess from the device
     const want = LR.q('q', '');
-    // integrated and old or small discrete chips start on `medium` (the G button raises it); only what is plainly a current
+    // integrated and old or small discrete chips start on `medium` (a Mac's Radeon Pro 5xx too: the 2019 iMac's 580X, under
+    // Boot Camp's old driver, crashed at the high tier's size — LESSONS 2026-12-05) (the G button raises it); only what is plainly a current
     // discrete card starts on `high`.  A wrong guess downward costs a press; a wrong guess upward can cost the page.
-    const small = /Intel|Iris|UHD|HD Graphics|Mali|Adreno|PowerVR/i.test(G.name) && !/Arc/i.test(G.name), weak = /Radeon(\(TM\))? (Graphics|R\d|HD|Vega)|Vega \d|GeForce (GT |MX|\d{3}M|[6-9]\d{2}\b|GTX (6|7|9)\d{2}\b|GTX 10[0-5]0\b)|Quadro (K|M|P[4-6]\d{2}\b)|FirePro|Microsoft Basic|llvmpipe/i.test(G.name);
+    const small = /Intel|Iris|UHD|HD Graphics|Mali|Adreno|PowerVR/i.test(G.name) && !/Arc/i.test(G.name), weak = /Radeon(\(TM\))? (Graphics|R\d|HD|Vega)|Radeon Pro (\d{3}X?|Vega)\b|Vega \d|GeForce (GT |MX|\d{3}M|[6-9]\d{2}\b|GTX (6|7|9)\d{2}\b|GTX 10[0-5]0\b)|Quadro (K|M|P[4-6]\d{2}\b)|FirePro|Microsoft Basic|llvmpipe/i.test(G.name);
     const guess = G.mobile ? 'low' : G.software ? 'medium' : small || weak ? 'medium' : 'high';
     // ?safe=1: the lowest tier with every optional pass off — the smallest shaders and buffers the engine has.  The page
     // reopens itself this way once if the graphics context is lost while it starts (LR.trouble)
@@ -10768,7 +10772,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       // has three; at one and a half, stretched, the page looked out of focus) and 2.4 M pixels at most (a tablet at two is
       // over 5 M); one that holds full scale with frames to spare is given two and a half (G.dprUp, set by the governor).
       // ?dpr= pins it.
-      const size = () => { if (LR.RENDER) return [LR.qn('w', 1280), LR.qn('h', 720)]; let d = Math.min(window.devicePixelRatio || 1, LR.qn('dpr', 0) || (G.mobile ? Math.max(2, G.tier.dprCap) * (G.dprUp || 1) : G.tier.dprCap)); const px = window.innerWidth * window.innerHeight * d * d, lim = LR.qn('px', 0) ? LR.qn('px', 0) * 1e6 : G.safe2 ? 1e6 : G.mobile ? 2.4e6 : 8.3e6;      /* (?px=1: at most a megapixel — the diagnostic ladder and safe=2) */      /* (a desktop at most a 4K picture: a 5K display at 2× is 14.7 million pixels a pass) */ if (lim && px > lim) d *= Math.sqrt(lim / px); return [Math.round(window.innerWidth * d), Math.round(window.innerHeight * d)]; };
+      const size = () => { if (LR.RENDER) return [LR.qn('w', 1280), LR.qn('h', 720)]; let d = Math.min(window.devicePixelRatio || 1, LR.qn('dpr', 0) || (G.mobile ? Math.max(2, G.tier.dprCap) * (G.dprUp || 1) : G.tier.dprCap)); const px = window.innerWidth * window.innerHeight * d * d, lim = LR.qn('px', 0) ? LR.qn('px', 0) * 1e6 : G.safe2 ? 1e6 : G.mobile ? 2.4e6 : G.safe || !/high|ultra/.test(G.tierName) ? 3.7e6 : 8.3e6;      /* (?px=1: at most a megapixel — the diagnostic ladder and safe=2) */      /* (a desktop at most a 4K picture: a 5K display at 2× is 14.7 million pixels a pass; below the high tier, and in safe mode, at most 2560×1440 — the 580X under Boot Camp lived through everything at a megapixel and died at its screen's size) */ if (lim && px > lim) d *= Math.sqrt(lim / px); return [Math.round(window.innerWidth * d), Math.round(window.innerHeight * d)]; };
       // a page shown inside another page (a samples site's frame), on a phone, or with data saving on does not pull tens
       // of megabytes of scans unasked: it waits for a press, and says how much.  Elsewhere it starts at once.  ?go=1 skips the wait.
       if (!LR.RENDER && LR.ASSETS && LR.q('scan') !== '0' && !LR.q('go') && (window.self !== window.top || G.mobile || (navigator.connection && navigator.connection.saveData))) await new Promise((go) => {
@@ -10870,10 +10874,11 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     box.innerHTML = '<div><b></b><p></p><span class="btns"><a class="b1"></a><a class="b2"></a></span><small></small></div>';
     box.querySelector('b').textContent = kind === 'nogl' ? t.noglTitle : t.lostTitle; box.querySelector('p').textContent = kind === 'nogl' ? t.nogl : t.lost;
     const b1 = box.querySelector('.b1'), b2 = box.querySelector('.b2'); b1.textContent = t.again; b1.href = u({}); b2.textContent = t.safe; b2.href = u({ safe: '1', go: '1' }); if (LR.q('safe')) { b2.textContent = t.diag || 'Run a graphics check'; const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', '1'); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[0][1])) x.searchParams.set(a, b); b2.href = x.href; }      /* (safe mode too: the ladder finds what this card cannot take) */
-    box.querySelector('small').textContent = LR.gpu ? `${t.gpu}: ${LR.gpu.name} · ${LR.gpu.tierName}${LR.gpu.safe ? ' · safe' : ''}` : '';
+    box.querySelector('small').textContent = LR.gpu ? `${t.gpu}: ${LR.gpu.name} · ${LR.gpu.tierName}${LR.gpu.safe ? ' · safe' : ''}` : LR.glWhy || '';
     window.FAILED = kind; };
   LR.watchContext = (canvas, cfg) => {
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (LR.RENDER) { LR.fail('the WebGL context was lost'); return; }
+      if (LR.q('diag')) { LR.diagStep('lost'); return; }      /* (the ladder writes a loss down at once: a detour through safe mode turned it into NOGL) */
       let tried = false; try { tried = sessionStorage.getItem('lr-safe-tried') === location.pathname; } catch (err) { /* storage may be shut */ }
       // not yet in safe mode and not tried before in this tab: reopen once, small (the gear button leaves safe mode again)
       if (LR.q('safe') !== '1' && !tried) { try { sessionStorage.setItem('lr-safe-tried', location.pathname); } catch (err) { /* then it is offered by hand */ }
@@ -10898,22 +10903,25 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     ['+ bloom and anti-aliasing', { q: 'low', dpr: '1', px: '1', off: DIAG_ALL.replace('shadow,lamps,bloom,taa,', '') }],
     ['+ grass and water', { q: 'low', dpr: '1', px: '1', off: 'mblur,vfx,fx,dof,gi,ao,cloud,mirror,ssr,pcss,shafts,contact,skyshare,beamshadow,search' }],
     ['+ dust, sparks, rain', { q: 'low', dpr: '1', px: '1', off: 'mblur,dof,gi,ao,cloud,mirror,ssr,pcss,shafts,contact,skyshare,beamshadow,search' }],
-    ['safe mode, the screen\'s own size', { safe: '1' }],
+    ['low tier, everything, 2 MP', { q: 'low', px: '2' }],
+    ['low tier, everything, 3.7 MP', { q: 'low', px: '3.7' }],
+    ['safe mode, the screen\'s own size (at most 3.7 MP)', { safe: '1' }],
     ['low tier, everything', { q: 'low' }],
     ['medium tier', { q: 'medium' }],
     ['high tier (the sky machine\'s cloud)', { q: 'high' }],
   ];
-  // (?diag=1 typed by hand: open the first step with its own settings)
-  if (!LR.RENDER && LR.q('diag') === '1' && !LR.q('px')) { const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', '1'); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[0][1])) x.searchParams.set(a, b); location.replace(x.href); }
+  // (?diag=N typed by hand — no go=1, which every step the ladder opens carries: open step N with its own settings, so a
+  // ladder cut short by a blocked browser goes on from the next step after a restart)
+  if (!LR.RENDER && LR.q('diag') && !LR.q('go')) { const n = Math.min(DIAG.length, Math.max(1, Math.round(+LR.q('diag')) || 1)); const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', String(n)); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[n - 1][1])) x.searchParams.set(a, b); location.replace(x.href); }
   LR.diagStep = (result) => {
     const k = +LR.q('diag') - 1; let log = []; try { log = JSON.parse(localStorage.getItem('mw-diag') || '[]'); } catch (e) { /* none */ }
-    if (k === 0) log = []; log[k] = { step: DIAG[k] ? DIAG[k][0] : '?', result, gpu: LR.gpu ? LR.gpu.name : '', px: LR.render ? `${LR.render.w}×${LR.render.h}` : '' };
+    if (k === 0) log = []; log[k] = { step: DIAG[k] ? DIAG[k][0] : '?', result, gpu: LR.gpu ? LR.gpu.name : '', px: LR.render ? `${LR.render.w}×${LR.render.h}` : `screen ${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio || 1}`, why: LR.glWhy || '' };
     try { localStorage.setItem('mw-diag', JSON.stringify(log)); } catch (e) { /* the table below still shows */ }
     if (k + 1 < DIAG.length && result !== 'nogl') { const x = new URL(location.origin + location.pathname); x.searchParams.set('diag', String(k + 2)); x.searchParams.set('go', '1'); x.searchParams.set('tour', '0'); for (const [a, b] of Object.entries(DIAG[k + 1][1])) x.searchParams.set(a, b); setTimeout(() => location.replace(x.href), 800); return; }
     let box = document.getElementById('trouble'); if (!box) { box = document.createElement('div'); box.id = 'trouble'; document.body.appendChild(box); }
     const veil = document.getElementById('veil'); if (veil) veil.classList.add('gone');
     box.innerHTML = '<div style="max-width:640px;text-align:left"><b>Graphics check</b><p>Each step drew the world for twelve seconds. A photo of this table tells what to fix.' + (result === 'nogl' ? ' (The browser stopped giving WebGL to the page: close it fully, reopen, and run the rest from the next step.)' : '') + '</p><table style="font:12px/1.6 monospace;width:100%"></table><small></small></div>';
-    const tb = box.querySelector('table'); DIAG.forEach((d, i) => { const r = log[i]; const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td>${d[0]}</td><td>${r ? (r.result === 'ok' ? 'ok' : r.result.toUpperCase()) : '—'}</td><td>${r && r.px ? r.px : ''}</td>`; tb.appendChild(tr); });
+    const tb = box.querySelector('table'); DIAG.forEach((d, i) => { const r = log[i]; const tr = document.createElement('tr'); tr.innerHTML = `<td>${i + 1}</td><td>${d[0]}</td><td>${r ? (r.result === 'ok' ? 'ok' : r.result.toUpperCase()) : '—'}</td><td>${r && r.px ? r.px : ''}</td>`; tb.appendChild(tr); if (r && r.why) { const w = document.createElement('tr'); w.innerHTML = '<td></td><td colspan="3" style="opacity:.7"></td>'; w.lastChild.textContent = r.why; tb.appendChild(w); } });
     box.querySelector('small').textContent = (log.find((r) => r && r.gpu) || {}).gpu || ''; window.FAILED = 'diag'; };
 }
 
@@ -12227,8 +12235,8 @@ V.plants = () => {
         act() {},
         cam(s) { const u = ease(s / 7), a = (-18 + 60 * u) * Math.PI / 180, x = -97, z = 112, y = floor(x, z, 60) + 13 + 6 * u; return [[x, y, z], [x + Math.sin(a) * 100, y - 22, z - Math.cos(a) * 100], 54]; } },      /* rising over the rocks of the lookout as it turns */
       // down the path to the one that fell long ago
-      WRECK: { dur: 4.6, tod: 12.3, weather: 'clear', T0: 60, start: [-57, 38, -23], view: 'third', zoom: 5.4,
-        act(s, K) { if (s > 0.2) goTo(-68, 12, K); } },
+      WRECK: { dur: 4.6, tod: 12.3, weather: 'clear', T0: 60, start: [-63.5, 23, -30], view: 'third', zoom: 6.2,      /* (close behind it as it comes down to the fallen crane: the mossy shell fills the way ahead) */
+        act(s, K) { if (s > 0.2) goTo(-69.5, 10.5, K); P.pitch = damp(P.pitch, 0.06, 1.2); } },
       // the camera comes down to the walker in the reeds by the tarn
       B0: { dur: 3, tod: 13.0, weather: 'clear', T0: 18.5, start: [98.0, 106.4, 14],
         act(s, K) { if (s > 0.2) goTo(101.6, 92.2, K); },
@@ -12323,7 +12331,7 @@ V.plants = () => {
       // it stops on the rim and lets its lift down; the walker crosses to it as the cage comes down its ropes, and steps in
       LIFT1: { dur: 10.5, tod: 18.45, weather: 'haze', T0: 821.5, start: [lf.out[0], lf.out[1], lf.yawIn],
         act(s, K, st) { if (s > 3.9 && !st.in) st.in = goTo(lf.c[0], lf.c[2], K) ? s : 0; if (st.in && !st.used && lift(821.5 + s) > 0.97) { K.KeyR = true; st.used = s; } if (st.used) { P.yaw += LR.wrapPi(lf.yawOut * Math.PI / 180 - P.yaw) * Math.min(1, 2.2 / 24); } P.pitch = damp(P.pitch, st.used ? 0.42 : 0.12, 1.2); },
-        cam(s) { const k = ease((s - 1) / 8), c = cageNow(); return [[lf.cam[0], lf.camY, lf.cam[1]], look([c.p[0], c.p[1] - 1.5, c.p[2]], me(1.2), 0.25 + 0.45 * k), 58]; } },
+        cam(s) { const k = ease((s - 1) / 8), c = cageNow(); return [[lf.cam[0], lf.camY, lf.cam[1]], look([c.p[0], c.p[1] - 1.5, c.p[2]], [P.x, LR.land.h(P.x, P.z) + 1.2, P.z], 0.25 + 0.45 * k), 58]; } },      // (aimed at the ground under the walker, not its body: stepping onto the cage floor lifts the body a hand's breadth in one frame, and the aim jumped 6 px with it)
       // … and goes up with it, under the belly of five thousand tonnes
       LIFT2: { dur: 14.6, tod: 18.5, weather: 'haze', T0: 850.4, start: [lf.c[0], lf.c[2], lf.yawOut],
         act(s, K, st) { if (!st.on) { V.liftBoard([0.4, 0, 0]); st.on = true; } P.pitch = damp(P.pitch, -0.3, 0.8); },
@@ -12386,10 +12394,23 @@ V.plants = () => {
         return [c, [P.x, P.y + 1.3, P.z], 32]; } };
     // gliding toward the relic far off on the rim, the light low and behind it, banking one way and the other — in profile, the
     // camera on a spring, the horizon level so the bank is in the body
-    shots.WG = { dur: 5, tod: 18.55, weather: 'clear', T0: 190, get start() { const q = pose(relic, 195), b = [q.p[0] + 30, q.p[2] + 150]; return [b[0], b[1], (Math.atan2(q.p[0] - b[0], -(q.p[2] - b[1])) * 180) / Math.PI]; },      /* (south of it, flying north: the sun in the west-north-west is beyond the walker from a camera on its right) */
-      act(s, K, st) { inAir(st, 46, 12); const q = pose(relic, 190 + s); flyTo(q.p[0], q.p[2], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.45 : s > 2.7 && s < 3.9 ? -0.45 : 0; },
-      cam(s) { const st = this.st; inAir(st, 46, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + r[0] * 9 + f[0] * 0.5, P.y + 1.3 + 3.0, P.z + r[1] * 9 + f[1] * 0.5], e = springCam(st, want);      /* (a little above: the wings read from over them, not edge-on) */
-        return [e, [P.x + f[0] * 0.8, P.y + 3.0, P.z + f[1] * 0.8], 40]; } };      /* (the eye 8° down: the horizon in the upper third, the walker in the lower) */
+    shots.WG = { dur: 5, tod: 18.7, weather: 'clear', T0: 900,
+      get start() { const B = V.liftAt(900).body, p = [B.p[0] - B.z[0] * 58 + B.x[0] * 12, B.p[2] - B.z[2] * 58 + B.x[2] * 12]; return [p[0], p[1], (Math.atan2(-B.z[0], B.z[2]) * 180) / Math.PI]; },      /* (out off its port side, flying on away from it over the valley: the walker has just left its bow) */
+      act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x - B.z[0] * 400, P.z - B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.45 : s > 2.7 && s < 3.9 ? -0.45 : 0; },
+      cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 7 + r[0] * 2.6, P.y + 1.3, P.z + f[1] * 7 + r[1] * 2.6], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
+        return [e, [P.x - f[0] * 2, P.y + 0.2, P.z - f[1] * 2], 44]; } };
+    // off the relic's bow: from its deck it walks out to the port rail, gathers, the wings snap open and it drops off the side and
+    // glides out over the valley — the camera stays on the relic's deck (it walks on), behind it and above, and lets it go
+    shots.OFF = { dur: 6.5, tod: 18.65, weather: 'haze', T0: 893, start: [lf.c[0], lf.c[2], lf.yawOut], aware: false,
+      act(s, K, st) { const B = relic.pose.W.body; if (!st.on) { V.liftDeck(0, 0, [22.4, -7.6]); P.yaw = Math.atan2(B.x[0], -B.x[2]); st.on = true; st.l0 = P.ride.local.slice(); }
+        const out = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]];      /* (forward and out over the port rail) */
+        if (st.o === undefined) { if (s > 0.3) K.KeyW = true; if (s > 0.9) P.yaw += wrapA(Math.atan2(out[0], -out[1]) - P.yaw) * Math.min(1, 3 / 24); if (s > 1.9) { st.o = s; P.ride = null; P.air = true; P.vy = 2.6; P.openWings({ speed: 6.5, lift: 0, keepView: true }); } return; }      /* (off a deck the wings open in the air: a launch reads the land fifty metres down as its floor) */
+        if (s > st.o + 1.3 && s < st.o + 2.2) K.Space = true; if (!st.to) st.to = [P.x + out[0] * 300, P.z + out[1] * 300]; flyTo(st.to[0], st.to[1], 0.6); },
+      cam(s) { const st = this.st;      /* (out in the air off its port side, still in the world: the relic walks on across the picture behind, the walker comes off its rail toward us and goes by) */
+        if (!st.E) { const B = V.liftAt(893 + 1.9).body, d = M.apply(B, [22.4, -0.1, -7.6]), o = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]], n = Math.hypot(o[0], o[1]); st.D = d; st.E = [d[0] + (o[0] / n) * 24 - B.x[0] * 10, d[1] - 2.5, d[2] + (o[1] / n) * 24 - B.x[2] * 10]; }
+        const u = st.o === undefined ? 0 : ease((s - st.o) / 1.4); return [st.E, look(st.D, me(0.6), 0.55 + 0.4 * u), 44]; } };      /* (once it is off, the aim goes with it) */
+    // the walker close, in the noon light: its body, its plates and joints, a fault crackling over its skin as it walks on
+    shots.CLOSE = Object.assign({}, shots.FXA, { tod: 14.6 });
     // the relic from the air: in over its bow along the port rail, flare and set down on its walkway while it walks
     const deckAt = (t) => { const r = V.liftAt(t), B = r.body, v = [14.2, -0.1, -7.8];      /* (the port walkway by the hatch: open from the bow) */ return [B.p[0] + B.x[0] * v[0] + B.y[0] * v[1] + B.z[0] * v[2], B.p[1] + B.x[1] * v[0] + B.y[1] * v[1] + B.z[1] * v[2], B.p[2] + B.x[2] * v[0] + B.y[2] * v[1] + B.z[2] * v[2]]; };
     shots.WR = { dur: 6.5, tod: 18.6, weather: 'clear', T0: 226,
@@ -12401,7 +12422,8 @@ V.plants = () => {
         // high over its port rail, three-quarter down (from the deck or from beside it the walkway is hidden by the relic's own works):
         // it crosses in, flares and sets down
         const dist = Math.hypot(d[0] - P.x, d[2] - P.z); if (dist < 25 || st.down !== undefined) st.near = true;
-        if (st.near) return [onBody([24, 13, -44]), look([d[0], d[1] + 0.8, d[2]], [P.x, P.y + 0.8, P.z], 0.4), 30];      /* (well out beyond its port rail at deck height, long lens: the walkway edge, the walker coming in over it, the valley sliding under) */
+        if (st.near) { if (st.wy === undefined || s < st.ws) st.wy = P.y; else st.wy += (P.y - st.wy) * (1 - Math.exp(-(s - st.ws) * 6)); st.ws = s;      /* (the walker's height eased for the aim: it drops onto the walkway in a frame as it lands, and on a 30 mm lens the aim jumped 8 px with it) */
+          return [onBody([24, 13, -44]), look([d[0], d[1] + 0.8, d[2]], [P.x, st.wy + 0.8, P.z], 0.4), 30]; }      /* (well out beyond its port rail at deck height, long lens: the walkway edge, the walker coming in over it, the valley sliding under) */
         const e = at(-6.5, -2.2, -0.6); return [e, look(d, [P.x, P.y + 0.9, P.z], 0.62), 56]; } };
     // ── the sky machine (src/28_sky.js, lib/64_cloud.js) ──
     const ship = U('Nimbus'), shipB = (t) => V.skyAt(t), onShip = (t, v) => M.apply(shipB(t), v), SD = V.skyDeck, deckC = (t) => onShip(t, [(SD.rect[0] + SD.rect[1]) / 2, SD.y, 0]);
@@ -12435,7 +12457,7 @@ V.plants = () => {
       act(s, K, st) { if (!st.on) { st.on = true; if (V.skyBoard) V.skyBoard([SD.rect[0] + 6, SD.y, 0]); } },
       cam(s) { const t = 552 + s, u = ease(s / 5.6), e = onShip(t, [lerp(-60, -84, u), SD.y + lerp(5, 27, u), lerp(16, 78, u)]), B = shipB(t); return [e, look([P.x, P.y + 1, P.z], B.p, 0.15 + 0.7 * u), lerp(44, 40, u)]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
-    shots.WC = { dur: 6, tod: 18.6, weather: 'clear', T0: 240, start: [-30, -60, 150],
+    shots.WC = { dur: 6, tod: 18.8, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
       cam(s) { inAir(this.st, 40, 10, 1); const e = at(-2.6, 1.1, -2.9), t = at(1.6, -0.3, 2.2); return [e, t, 66]; } };
     return { fps: 24, shots, title: { big: 'MACHINE WILDS', small: '', line: 'a forest of walking machines, in the browser', repo: 'github.com/jungrok5/machine-wilds', rights: '© 2026 jungrok5 · no reuse or re-editing of this film', skip: 'Esc · walk it yourself' },
