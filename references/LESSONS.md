@@ -1026,3 +1026,18 @@ third to a half of the picture under 0.06; our day shots 0.12–0.15, 0.32–0.4
 front light, mist and fill where it shoots into the sun, and a weak grade (theirs: AgX, contrast 1.5, black crush 0.025,
 teal shadows and warm lights, vignette 0.35). What only WebGPU affords is compute: many real lights (its fireflies, ReSTIR over a BVH), GPU-built data, more
 draws for the CPU's time.
+
+## The 580X lived through everything at a megapixel and died at its screen's size (2026-12-05)
+
+The graphics check on the owner's iMac (Radeon Pro 580X, Windows through Boot Camp, Direct3D 11) ran steps 1–6 — the low
+tier with shadows, lamps, bloom, TAA, grass, water, dust, sparks and rain — at about a megapixel, all alive; the next step at
+the screen's own size found WebGL already refused, and a later run took Chrome down with it ("Chrome did not shut down
+properly"). Three traps in the tool itself hid the answer: a hand-typed `?diag=6` opened with none of step 6's settings (the
+full page, not the step); a loss inside the ladder first reopened the page in safe mode, which a blocked browser turned into
+NOGL, so a loss read as "no WebGL"; and NOGL said nothing of why. *Fixes:* a hand-typed `?diag=N` opens step N as the ladder
+would; a loss in the ladder is written down at once; the browser's own reason (`webglcontextcreationerror`'s
+`statusMessage`) and the screen's size go in the table and on the trouble card; two steps between a megapixel and the
+screen (2 MP, 3.7 MP) tell size from passes. *Guard:* a Mac's Radeon Pro 5xx starts on `medium`, and below the high tier —
+and in safe mode — the picture is at most 3.7 million pixels (2560×1440), not 8.3. *Rule:* after a page-caused loss Chrome
+refuses WebGL to the site until it is restarted, so the reopen-in-safe-mode fallback rarely gets to run there: on a card
+that might not cope, the first start has to be the small one.
