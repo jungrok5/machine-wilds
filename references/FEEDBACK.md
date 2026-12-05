@@ -121,6 +121,13 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   address on every frame (people repost others' work as their own); © and no-reuse line on the card (MEDIA-LICENSE.md).
 - **Show the range of what was made**: morning mist to night, weathers, far giants passing, a camera that flies with a
   bird and comes down to the walker, like a game's trailer ("영화연출 트레일러 영상들처럼 게임소개하듯").
+- **No composition twice; everything made, once, at its best** (2026-12-05, on the 3:26 YouTube cut: "비슷한 구성을 두번
+  반복해서 늘린것 같아보여. 비슷한구도와 그런게 너무 많아", then "만들어진것들을 최대한 다양하게 잘 보여주도록 구성해줘"). A
+  film is written as a scenario first (`examples/<realm>/SCENARIO.md`): every machine kind, place, weather and light,
+  camera and engine feature the realm has gets one shot that shows it best, and a kind of shot is used once — one golden
+  hour, one boarding of a giant by lift and one landing on a deck, one low shot through grass, one walker-beside-a-machine.
+  The clock in the film only runs forward (a second golden hour after dusk read as the day played twice). Show the owner the
+  shot list with stills (an artifact) before the long render; long is fine for YouTube when nothing repeats.
 - **Post copy**: one text for every platform; current, not dated ("3d 세계라니 … 구닥다리"): research what is posted on
   X now, here and abroad, before writing; "made with AI" is the hook, not a technical breakdown.
 

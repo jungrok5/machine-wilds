@@ -43,8 +43,8 @@
         act() {},
         cam(s) { const u = ease(s / 7), a = (-18 + 60 * u) * Math.PI / 180, x = -97, z = 112, y = floor(x, z, 60) + 13 + 6 * u; return [[x, y, z], [x + Math.sin(a) * 100, y - 22, z - Math.cos(a) * 100], 54]; } },      /* rising over the rocks of the lookout as it turns */
       // down the path to the one that fell long ago
-      WRECK: { dur: 4.6, tod: 12.3, weather: 'clear', T0: 60, start: [-57, 38, -23], view: 'third', zoom: 5.4,
-        act(s, K) { if (s > 0.2) goTo(-68, 12, K); } },
+      WRECK: { dur: 4.6, tod: 12.3, weather: 'clear', T0: 60, start: [-63.5, 23, -30], view: 'third', zoom: 6.2,      /* (close behind it as it comes down to the fallen crane: the mossy shell fills the way ahead) */
+        act(s, K) { if (s > 0.2) goTo(-69.5, 10.5, K); P.pitch = damp(P.pitch, 0.06, 1.2); } },
       // the camera comes down to the walker in the reeds by the tarn
       B0: { dur: 3, tod: 13.0, weather: 'clear', T0: 18.5, start: [98.0, 106.4, 14],
         act(s, K) { if (s > 0.2) goTo(101.6, 92.2, K); },
@@ -202,10 +202,23 @@
         return [c, [P.x, P.y + 1.3, P.z], 32]; } };
     // gliding toward the relic far off on the rim, the light low and behind it, banking one way and the other — in profile, the
     // camera on a spring, the horizon level so the bank is in the body
-    shots.WG = { dur: 5, tod: 18.55, weather: 'clear', T0: 190, get start() { const q = pose(relic, 195), b = [q.p[0] + 30, q.p[2] + 150]; return [b[0], b[1], (Math.atan2(q.p[0] - b[0], -(q.p[2] - b[1])) * 180) / Math.PI]; },      /* (south of it, flying north: the sun in the west-north-west is beyond the walker from a camera on its right) */
-      act(s, K, st) { inAir(st, 46, 12); const q = pose(relic, 190 + s); flyTo(q.p[0], q.p[2], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.45 : s > 2.7 && s < 3.9 ? -0.45 : 0; },
-      cam(s) { const st = this.st; inAir(st, 46, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + r[0] * 9 + f[0] * 0.5, P.y + 1.3 + 3.0, P.z + r[1] * 9 + f[1] * 0.5], e = springCam(st, want);      /* (a little above: the wings read from over them, not edge-on) */
-        return [e, [P.x + f[0] * 0.8, P.y + 3.0, P.z + f[1] * 0.8], 40]; } };      /* (the eye 8° down: the horizon in the upper third, the walker in the lower) */
+    shots.WG = { dur: 5, tod: 18.7, weather: 'clear', T0: 900,
+      get start() { const B = V.liftAt(900).body, p = [B.p[0] - B.z[0] * 58 + B.x[0] * 12, B.p[2] - B.z[2] * 58 + B.x[2] * 12]; return [p[0], p[1], (Math.atan2(-B.z[0], B.z[2]) * 180) / Math.PI]; },      /* (out off its port side, flying on away from it over the valley: the walker has just left its bow) */
+      act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x - B.z[0] * 400, P.z - B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.45 : s > 2.7 && s < 3.9 ? -0.45 : 0; },
+      cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 7 + r[0] * 2.6, P.y + 1.3, P.z + f[1] * 7 + r[1] * 2.6], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
+        return [e, [P.x - f[0] * 2, P.y + 0.2, P.z - f[1] * 2], 44]; } };
+    // off the relic's bow: from its deck it walks out to the port rail, gathers, the wings snap open and it drops off the side and
+    // glides out over the valley — the camera stays on the relic's deck (it walks on), behind it and above, and lets it go
+    shots.OFF = { dur: 6.5, tod: 18.65, weather: 'haze', T0: 893, start: [lf.c[0], lf.c[2], lf.yawOut], aware: false,
+      act(s, K, st) { const B = relic.pose.W.body; if (!st.on) { V.liftDeck(0, 0, [22.4, -7.6]); P.yaw = Math.atan2(B.x[0], -B.x[2]); st.on = true; st.l0 = P.ride.local.slice(); }
+        const out = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]];      /* (forward and out over the port rail) */
+        if (st.o === undefined) { if (s > 0.3) K.KeyW = true; if (s > 0.9) P.yaw += wrapA(Math.atan2(out[0], -out[1]) - P.yaw) * Math.min(1, 3 / 24); if (s > 1.9) { st.o = s; P.ride = null; P.air = true; P.vy = 2.6; P.openWings({ speed: 6.5, lift: 0, keepView: true }); } return; }      /* (off a deck the wings open in the air: a launch reads the land fifty metres down as its floor) */
+        if (s > st.o + 1.3 && s < st.o + 2.2) K.Space = true; if (!st.to) st.to = [P.x + out[0] * 300, P.z + out[1] * 300]; flyTo(st.to[0], st.to[1], 0.6); },
+      cam(s) { const st = this.st;      /* (out in the air off its port side, still in the world: the relic walks on across the picture behind, the walker comes off its rail toward us and goes by) */
+        if (!st.E) { const B = V.liftAt(893 + 1.9).body, d = M.apply(B, [22.4, -0.1, -7.6]), o = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]], n = Math.hypot(o[0], o[1]); st.D = d; st.E = [d[0] + (o[0] / n) * 24 - B.x[0] * 10, d[1] - 2.5, d[2] + (o[1] / n) * 24 - B.x[2] * 10]; }
+        const u = st.o === undefined ? 0 : ease((s - st.o) / 1.4); return [st.E, look(st.D, me(0.6), 0.55 + 0.4 * u), 44]; } };      /* (once it is off, the aim goes with it) */
+    // the walker close, in the noon light: its body, its plates and joints, a fault crackling over its skin as it walks on
+    shots.CLOSE = Object.assign({}, shots.FXA, { tod: 14.6 });
     // the relic from the air: in over its bow along the port rail, flare and set down on its walkway while it walks
     const deckAt = (t) => { const r = V.liftAt(t), B = r.body, v = [14.2, -0.1, -7.8];      /* (the port walkway by the hatch: open from the bow) */ return [B.p[0] + B.x[0] * v[0] + B.y[0] * v[1] + B.z[0] * v[2], B.p[1] + B.x[1] * v[0] + B.y[1] * v[1] + B.z[1] * v[2], B.p[2] + B.x[2] * v[0] + B.y[2] * v[1] + B.z[2] * v[2]]; };
     shots.WR = { dur: 6.5, tod: 18.6, weather: 'clear', T0: 226,
@@ -252,7 +265,7 @@
       act(s, K, st) { if (!st.on) { st.on = true; if (V.skyBoard) V.skyBoard([SD.rect[0] + 6, SD.y, 0]); } },
       cam(s) { const t = 552 + s, u = ease(s / 5.6), e = onShip(t, [lerp(-60, -84, u), SD.y + lerp(5, 27, u), lerp(16, 78, u)]), B = shipB(t); return [e, look([P.x, P.y + 1, P.z], B.p, 0.15 + 0.7 * u), lerp(44, 40, u)]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
-    shots.WC = { dur: 6, tod: 18.6, weather: 'clear', T0: 240, start: [-30, -60, 150],
+    shots.WC = { dur: 6, tod: 18.8, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
       cam(s) { inAir(this.st, 40, 10, 1); const e = at(-2.6, 1.1, -2.9), t = at(1.6, -0.3, 2.2); return [e, t, 66]; } };
     return { fps: 24, shots, title: { big: 'MACHINE WILDS', small: '', line: 'a forest of walking machines, in the browser', repo: 'github.com/jungrok5/machine-wilds', rights: '© 2026 jungrok5 · no reuse or re-editing of this film', skip: 'Esc · walk it yourself' },
