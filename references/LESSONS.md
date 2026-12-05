@@ -1039,9 +1039,12 @@ ANGLE writes as `SampleCmp` — a pixel-stage instruction (the same span drew "g
 the pixel shaders). The vertex compiler refuses it and the context is lost at the first draw. Nothing here could see it:
 ANGLE on Linux and macOS runs on GL or Metal, where the same GLSL compiles.
 
-*Fix:* `LR.sh(src, true)` defines `SH_VS` in every vertex shader, and under it `shadowTap` uses plain `texture()` — level 0 by
-definition in a vertex shader, which ANGLE writes as `SampleCmpLevelZero`. *Guard:* `check.mjs` reads every vertex shader the
-page made (`LR.shVS`) and fails `textureLod` / `textureGrad` on a shadow sampler, or a derivative, there. *Tools:* a
+*Fix:* every compare on a shadow sampler goes through `textureGrad(…, vec2(0.0), vec2(0.0))`: ANGLE's
+`TextureFunctionHLSL.cpp` writes `texture()` (in a pixel shader) and `textureLod` as `SampleCmp`, and only `textureGrad` (and a
+vertex shader's `texture()`) as `SampleCmpLevelZero` — legal in both stages, no derivatives, so the pixel shaders' loops lose
+their "X3595: gradient instruction used in a loop" too. (A first fix used `texture()` under `SH_VS` in vertex shaders only;
+the page then ran on the iMac but drew the night nearly black with light trails, the pixel-stage loops still on `SampleCmp`.) *Guard:* `check.mjs` reads every shader the page made
+(`LR.shVS`, `LR.shFS`) and fails any compare on a shadow sampler that is not `textureGrad`, and a derivative in a vertex shader. *Tools:* a
 hand-typed `?diag=N` now opens step N as the ladder would (it opened the full page); a loss inside the ladder is written down
 at once (it detoured through safe mode, which a blocked Chrome turned into NOGL); the browser's own reason and the screen's
 size go in the table and on the trouble card; 2 MP and 3.7 MP steps sit between a megapixel and the screen. *Rule:* when a
