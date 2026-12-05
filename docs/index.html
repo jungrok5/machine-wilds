@@ -806,8 +806,8 @@ const LR = { VERSION: '1.0', THREE };
 {
   const C = (LR.chunk = {});
   // vs: a vertex shader — it gets SH_VS defined, so the chunks can take the one road Direct3D's vertex stage allows
-  LR.sh = (src, vs) => { if (vs) src = '#define SH_VS\n' + src; for (let i = 0; i < 6 && src.includes('//#include'); i++) src = src.replace(/^[ \t]*\/\/#include +(\w+)[ \t]*$/gm, (m, n) => { if (!(n in C)) throw new Error('shader chunk not found: ' + n); return C[n]; }); if (vs) LR.shVS.add(src); return src; };
-  LR.shVS = new Set();      // every vertex shader made (check.mjs reads them for what Direct3D's vertex stage cannot compile)
+  LR.sh = (src, vs) => { if (vs) src = '#define SH_VS\n' + src; for (let i = 0; i < 6 && src.includes('//#include'); i++) src = src.replace(/^[ \t]*\/\/#include +(\w+)[ \t]*$/gm, (m, n) => { if (!(n in C)) throw new Error('shader chunk not found: ' + n); return C[n]; }); (vs ? LR.shVS : LR.shFS).add(src); return src; };
+  LR.shVS = new Set(); LR.shFS = new Set();      // every shader made (check.mjs reads them for what Direct3D cannot compile or leaves undefined)
 
   // one object per uniform, shared by reference by every material that names it
   const v = (value) => ({ value });
@@ -965,16 +965,13 @@ float applyWeather(inout vec3 albedo, inout vec3 N, inout float rough, inout flo
   C.shadow = `
 uniform highp sampler2DShadow uShadowMap; uniform mat4 uShadowMat[3]; uniform vec4 uShadowInfo; uniform vec3 uShadowTexel;
 const vec2 SH_DISC[8] = vec2[8](vec2(-0.613, 0.354), vec2(0.221, -0.722), vec2(0.787, 0.290), vec2(-0.274, -0.268), vec2(-0.090, 0.887), vec2(0.596, -0.386), vec2(-0.880, -0.343), vec2(0.176, 0.213));
-// explicit level 0: a compare with implicit derivatives inside the cascade / tap / fog-march loops makes Direct3D unroll them.
-// In a vertex shader (motes, dust, sparks, rain ask the sun's shadow there) plain texture(): ANGLE turns textureLod on a
-// shadow sampler into SampleCmp, a pixel-stage instruction, and Direct3D 11's vertex compiler refuses it ("X4532: cannot
-// map expression to vs_5_0"); the context is lost at the first draw — the 2019 iMac under Boot Camp, LESSONS 2026-12-05.
-// A vertex shader's texture() is level 0 by definition, and ANGLE gives it SampleCmpLevelZero.
-#ifdef SH_VS
-float shadowTap(vec3 sc, float ci){ return texture(uShadowMap, vec3((sc.x + ci) / uShadowInfo.x, sc.y, sc.z)); }
-#else
-float shadowTap(vec3 sc, float ci){ return textureLod(uShadowMap, vec3((sc.x + ci) / uShadowInfo.x, sc.y, sc.z), 0.0); }
-#endif
+// One road for every stage: textureGrad with zero gradients. ANGLE (Chrome on Windows, Direct3D 11) writes a compare on a
+// shadow sampler as SampleCmp for texture() in a pixel shader and for textureLod anywhere — a pixel-stage instruction that takes
+// derivatives: refused outright in a vertex shader ("X4532: cannot map expression to vs_5_0", the 2019 iMac's lost context),
+// and undefined inside the cascade / tap / fog-march loops of a pixel shader ("X3595: gradient instruction used in a loop with
+// varying iteration"). textureGrad is written SampleCmpLevelZero: level 0, no derivatives, legal in both stages
+// (ANGLE TextureFunctionHLSL.cpp; LESSONS 2026-12-05). The shadow map has one level, so nothing else changes.
+float shadowTap(vec3 sc, float ci){ return textureGrad(uShadowMap, vec3((sc.x + ci) / uShadowInfo.x, sc.y, sc.z), vec2(0.0), vec2(0.0)); }
 #ifdef PCSS
 uniform highp sampler2D uShadowZ;
 float shadowZ(vec2 uv, float ci){ vec2 t = texelFetch(uShadowZ, ivec2(vec2((uv.x + ci) / uShadowInfo.x, uv.y) * vec2(textureSize(uShadowZ, 0))), 0).rg; return t.r + t.g / 255.0; }
@@ -5184,7 +5181,7 @@ void main(){
         if (was < 0.22 && A.w >= 0.22 && !A.seen) { A.seen = true; A.n = 1; if (!LR.RENDER) LR.emit('mechcall', { unit: u, at: H, f: Math.max(38, 150 - Math.sqrt(K.spec.tonnes || 50) * 4), len: 1.6, gain: 0.5 }); }
         if (!near && A.w < 0.05) A.seen = false; A.n = Math.max(0, (A.n || 0) - dt * 0.9); } else { A.w = 0; A.n = 0; A.t = 0; A.seen = false; }
       u.uBone.value.y = c.light * (K.spec.lensGain === undefined ? 26 : K.spec.lensGain) * (1 + 0.5 * A.w + 1.4 * (A.n || 0) * (A.n || 0));
-      if (!(u.avatar && u.live && !LR.player.torch)) for (const L of u.lampDefs) { const f = Wd[kin.bones[L.bone][0]]; lamps.push({ p: M.apply(f, L.at), d: M.dir(f, L.dir), color: L.color, power: L.power * c.light * (1 + (L.beam ? 0.6 : 0.2) * A.w + (L.beam ? 0.9 : 0.4) * (A.n || 0) * (A.n || 0)), cone: L.cone, range: L.range, beam: L.beam, unit: u, self: !!u.avatar, eye: hid }); }      /* self: the walker's own lamp seen from inside its head */
+      if (!(u.avatar && u.live && !LR.player.torch)) for (const L of u.lampDefs) { const f = Wd[kin.bones[L.bone][0]]; lamps.push({ p: M.apply(f, L.at), d: u.avatar && LR.player.lampDir ? LR.player.lampDir : M.dir(f, L.dir), color: L.color, power: L.power * c.light * (1 + (L.beam ? 0.6 : 0.2) * A.w + (L.beam ? 0.9 : 0.4) * (A.n || 0) * (A.n || 0)), cone: L.cone, range: L.range, beam: L.beam, unit: u, self: !!u.avatar, eye: hid }); }      /* self: the walker's own lamp seen from inside its head */
       // feet: what the walker bumps into while a foot is down or low, and the footfalls of the last seconds
       if (u.avatar) continue;      // (it does not bump into its own feet, and its steps are the walker's own)
       kin.limbs.forEach((l, i) => { const F = Wd['foot_' + l.name].p, s = u.solids[i], lq = c.limbs[l.name], low = F[1] - l.ball - LR.land.h(F[0], F[2]) < 2.3; s.x = F[0]; s.z = F[2]; s.r = low ? l.ball * 1.15 + l.toeLen * 0.3 : 0;
@@ -8849,15 +8846,16 @@ float shadowFast(vec3 wp){
 uniform sampler2D tCanopy; uniform vec4 uCanopyRect; uniform vec4 uCanopy;         // shade under crowns, extra mist under crowns
 float canopyAt(vec3 p){ return textureLod(tCanopy, (p.xz - uCanopyRect.xy) * uCanopyRect.zw, 0.0).r * (1.0 - smoothstep(5.0, 13.0, p.y - uFog.z)); }
 `;
-  // the beam shadow test: 1 lit … 0 behind a machine, as seen from lamp slot k; four hardware-filtered taps (a soft edge)
+  // the beam shadow test: 1 lit … 0 behind a machine, as seen from lamp slot k; four hardware-filtered taps (a soft edge),
+  // each through textureGrad (SampleCmpLevelZero under Direct3D: see shadowTap)
   LR.chunk.beamsh = `
 uniform highp sampler2DShadow tBeam0, tBeam1; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF;
 int beamSlot(int i){ return i == int(uBeamIdx.x) ? 0 : i == int(uBeamIdx.y) ? 1 : -1; }
 float beamVis(int k, vec3 wp){
   vec4 c = uBeamMat[k] * vec4(wp, 1.0); if (c.w <= 0.0) return 1.0; vec2 q = c.xy / c.w; if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) return 1.0;${LR.q && LR.q('beamdbg') === '1' ? ' return 0.0;' : ''}      // (?beamdbg=1: everything the map covers in shadow — to see which lamps have one)
   float n = k == 0 ? uBeamNF.x : uBeamNF.z, f = k == 0 ? uBeamNF.y : uBeamNF.w, z = max(c.w - (0.15 + 0.01 * c.w), n * 1.001), ref = ${LR.q && LR.q('beamdbg') === '2' ? '0.99999' : 'f * (z - n) / (z * (f - n))'}, o = uBeamIdx.z * 1.25, s = 0.0;      // (?beamdbg=2: anything in the map shadows, however far)
-  if (k == 0) { s = texture(tBeam0, vec3(q + vec2(-o, -o), ref)) + texture(tBeam0, vec3(q + vec2(o, -o), ref)) + texture(tBeam0, vec3(q + vec2(-o, o), ref)) + texture(tBeam0, vec3(q + vec2(o, o), ref)); }
-  else { s = texture(tBeam1, vec3(q + vec2(-o, -o), ref)) + texture(tBeam1, vec3(q + vec2(o, -o), ref)) + texture(tBeam1, vec3(q + vec2(-o, o), ref)) + texture(tBeam1, vec3(q + vec2(o, o), ref)); }
+  if (k == 0) { s = textureGrad(tBeam0, vec3(q + vec2(-o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam0, vec3(q + vec2(o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam0, vec3(q + vec2(-o, o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam0, vec3(q + vec2(o, o), ref), vec2(0.0), vec2(0.0)); }
+  else { s = textureGrad(tBeam1, vec3(q + vec2(-o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam1, vec3(q + vec2(o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam1, vec3(q + vec2(-o, o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam1, vec3(q + vec2(o, o), ref), vec2(0.0), vec2(0.0)); }
   return s * 0.25;
 }
 `;
@@ -9718,6 +9716,16 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   const T = THREE;
   const P = (LR.player = { input: 'keys', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, vy: 0, air: false, eye: 1.68, radius: 0.34, walk: 2.5, run: 5.8, hop: 5.0, mantle: 0.4, view: 'first', zoom: { first: 1, third: 4.4, top: 13 }, torch: !LR.RENDER || LR.q('torch') === '1', scout: LR.q('scout') === '1', prep: 0, bob: 0, speed: 0, moving: false, running: false, surface: 'grass', touring: false, tourS: 0, idle: 0, keys: {}, look: { dx: 0, dy: 0 }, stick: { x: 0, y: 0, active: false }, pad: { x: 0, y: 0, run: false, hop: false }, locked: false, enabled: true });
   const W = LR.world; P.hooks = []; P.ride = null;
+  // ── the MMO camera (behind and above, live play): the eye circles the body on its own — P.orb.yaw, relative to the body's
+  // heading — so the walker can be seen from any side, from below and from above.  Moving goes where the eye looks plus the
+  // stick's (or W A S D's) angle, and the body turns to it in steps (its own feet: 48_mech_avatar).  Flying steers toward where
+  // the eye looks; looking up while pushing on climbs (beats), looking down dives, ▲ / Space beats, ▼ / X dives.  Inside the head
+  // and in a film the eye and the body stay one (orb 0), as they were.
+  P.orb = { yaw: 0 }; P.btn = { jump: false, down: false }; P.lookT = 9;
+  const mmo = () => P.view !== 'first' && !LR.RENDER && !P.cineHand && !(LR.cine && LR.cine.on);
+  P.mmo = mmo; P.camYaw = () => P.yaw + (mmo() ? P.orb.yaw : 0);
+  // turn the body toward the eye's heading plus the input's angle, keeping the eye where it is; → the heading to move along
+  const steer = (fwd, side, dt, rate) => { const mag = Math.min(1, Math.hypot(fwd, side)); if (mag < 0.01) return null; const h = P.camYaw() + Math.atan2(side, fwd), d = LR.clamp(LR.wrapPi(h - P.yaw) * (1 - Math.exp(-dt * rate)), -4.2 * dt, 4.2 * dt); P.yaw += d;      /* (at most a half turn in three quarters of a second: the feet step it round, they do not skate) */ P.orb.yaw -= d; return { h, mag }; };
   // ── wings (48_mech_wings): a double tap of Space (a pad's A twice, two taps of the looking thumb) opens them and the walker
   // flies; again closes them and it falls.  Flying: it glides, losing height slowly; Space held beats the wings and climbs, on
   // what charge they have (it comes back gliding, and fast in a storm near the sky machine: LR.wingCharge); W dives, S flares,
@@ -9776,7 +9784,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   // lens, otherwise the distance.  B puts the body's lamp on and off.
   const VIEWS = ['first', 'third', 'top'], ZR = { first: [1, 4], third: [1.8, 14], top: [7, 70] };
   const hasBody = () => !!(LR.mech && LR.mech.units && LR.mech.units.some((u) => u.avatar));      // (a realm without a body for the walker has only the first)
-  P.setView = (v) => { P.view = !hasBody() ? 'first' : VIEWS.includes(v) ? v : VIEWS[(VIEWS.indexOf(P.view) + 1) % 3]; P.boom = undefined; LR.emit('view', P.view); return P.view; };
+  P.setView = (v) => { const was = P.view; P.view = !hasBody() ? 'first' : VIEWS.includes(v) ? v : VIEWS[(VIEWS.indexOf(P.view) + 1) % 3]; if (P.view === 'first' && was !== 'first' && P.orb) { P.yaw += P.orb.yaw; P.orb.yaw = 0; } P.boom = undefined; LR.emit('view', P.view); return P.view; };
   P.zoomBy = (k) => { const r = ZR[P.view], z = P.zoom; z[P.view] = LR.clamp(z[P.view] * (P.view === 'first' ? 1 / k : k), r[0], r[1]); LR.emit('zoom', P.view, z[P.view]); };
   P.bind = (canvas) => {
     const K = P.keys, move = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'Space']);
@@ -9796,7 +9804,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     const tmove = (e) => { for (const t of e.changedTouches) { const s = touches.get(t.identifier); if (!s) continue; if (s.left) { const R = 56, dx = (t.clientX - s.x0) / R, dy = (t.clientY - s.y0) / R, l = Math.hypot(dx, dy); P.stick.x = l > 1 ? dx / l : dx; P.stick.y = l > 1 ? dy / l : dy; LR.emit('stick', P.stick); } else { const o = [...touches.values()].find((q) => q !== s && !q.left);      /* two fingers on the looking side: a pinch zooms */
         if (o) { const d0 = Math.hypot(s.x - o.x, s.y - o.y), d1 = Math.hypot(t.clientX - o.x, t.clientY - o.y); if (d0 > 8 && d1 > 8) P.zoomBy(d0 / d1); s.t0 = -1e9; o.t0 = -1e9; } else { P.look.dx += (t.clientX - s.x) * 2.4; P.look.dy += (t.clientY - s.y) * 2.4; P.stopTourLook(); } } s.x = t.clientX; s.y = t.clientY; } e.preventDefault(); };
     const tup = (e) => { for (const t of e.changedTouches) { const s = touches.get(t.identifier); if (s && s.left) { P.stick.active = false; P.stick.x = P.stick.y = 0; LR.emit('stick', P.stick); }
-        else if (s && performance.now() - s.t0 < 260 && Math.hypot(t.clientX - s.x0, t.clientY - s.y0) < 14) { P.tapHop = true; P.stopTour(); }      /* a tap of the looking thumb is a hop */ touches.delete(t.identifier); } e.preventDefault(); };
+        else if (s && !P.touchUI && performance.now() - s.t0 < 260 && Math.hypot(t.clientX - s.x0, t.clientY - s.y0) < 14) { P.tapHop = true; P.stopTour(); }      /* a tap of the looking thumb is a hop */ touches.delete(t.identifier); } e.preventDefault(); };
     canvas.addEventListener('touchstart', (e) => { P.input = 'touch'; tdown(e); }, { passive: false }); canvas.addEventListener('touchmove', tmove, { passive: false }); canvas.addEventListener('touchend', tup, { passive: false }); canvas.addEventListener('touchcancel', tup, { passive: false });
   };
   // looking about during the tour only pauses its own head movement; walking input ends it
@@ -9806,8 +9814,8 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   P.update = (dt, cam) => {
     const K = P.keys;
     // head
-    const sens = 0.0022; P.yaw += P.look.dx * sens; P.pitch = LR.clamp(P.pitch - P.look.dy * sens, -1.35, 1.35); P.look.dx = P.look.dy = 0;
-    const turn = (K.ArrowRight || K.KeyE ? 1 : 0) - (K.ArrowLeft || K.KeyQ ? 1 : 0); P.yaw += turn * 1.9 * dt;
+    const sens = 0.0022, orbit = mmo(); P.lookT = P.look.dx || P.look.dy ? 0 : P.lookT + dt; if (orbit) P.orb.yaw += P.look.dx * sens; else P.yaw += P.look.dx * sens; P.pitch = LR.clamp(P.pitch - P.look.dy * sens, -1.35, 1.35); P.look.dx = P.look.dy = 0;
+    const turn = (K.ArrowRight || K.KeyE ? 1 : 0) - (K.ArrowLeft || K.KeyQ ? 1 : 0); if (orbit) P.orb.yaw += turn * 1.9 * dt; else P.yaw += turn * 1.9 * dt; if (turn) P.lookT = 0;
     if (K.PageUp) P.pitch = Math.min(1.3, P.pitch + dt); if (K.PageDown) P.pitch = Math.max(-1.3, P.pitch - dt);
     // a gamepad, if one is plugged in: read each frame (the browser has no events for sticks).  Left stick walks, right
     // stick looks, either trigger or a pressed left stick runs, the bottom face button hops.
@@ -9818,7 +9826,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
         if (ax || ay || rx || ry || gp.buttons.some((q) => q.pressed)) P.input = 'pad';      /* (the HUD shows a pad's buttons from then on) */
         if (b(9) && !pad.s9) LR.emit('key', 'PadStart'); pad.s9 = b(9);
         if (ax || ay) { pad.x += ax; pad.y += ay; P.stopTour(); }
-        if (rx || ry) { P.yaw += rx * Math.abs(rx) * 2.6 * dt; P.pitch = LR.clamp(P.pitch - ry * Math.abs(ry) * 1.9 * dt, -1.35, 1.35); P.stopTourLook(); }
+        if (rx || ry) { P.lookT = 0; if (orbit) P.orb.yaw += rx * Math.abs(rx) * 2.6 * dt; else P.yaw += rx * Math.abs(rx) * 2.6 * dt; P.pitch = LR.clamp(P.pitch - ry * Math.abs(ry) * 1.9 * dt, -1.35, 1.35); P.stopTourLook(); }
         if (b(6) || b(7) || b(10)) pad.run = true; if (b(0)) { pad.hop = true; P.stopTour(); } if (b(2)) pad.use = true;
         if (b(3) && !pad.y3) P.setView(); pad.y3 = b(3); if (b(12)) P.zoomBy(Math.exp(-1.2 * dt)); if (b(13)) P.zoomBy(Math.exp(1.2 * dt)); } }
     if (P.lookHold > 0) P.lookHold -= dt;
@@ -9826,14 +9834,23 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     const useNow = !!(K.KeyR || pad.use); P.use = !!P.useKey || (useNow && !P.useWas); P.useWas = useNow; P.useKey = false;
     P.rideDelta = null;
     // the double tap: two presses of Space (or the pad's A, or two taps of the looking thumb) within a third of a second
-    { const now = performance.now() / 1000, down = !!(K.Space || P.pad.hop), tap = (down && !spaceWas) || P.tapHop; spaceWas = down;
-      if (tap && !P.cineHand) { if (now - lastTap < 0.34) { tapN = 0; lastTap = -9; if (P.flying) P.closeWings(); else if (P.body || !LR.mech) P.openWings(); P.tapHop = false; } else lastTap = now; } }
+    { const now = performance.now() / 1000, down = !!(K.Space || P.pad.hop || P.btn.jump), tap = (down && !spaceWas) || P.tapHop; spaceWas = down;
+      // (a jump pressed again while already in the air — off a hop, off a ledge — opens the wings too: the mobile games' way)
+      if (tap && !P.cineHand && mmo() && P.air && !P.flying && !P.ride && P.hopT === undefined && P.vy < 3.5 && (P.body || !LR.mech)) { if (P.y - P.groundAt(P.x, P.z, P.y).y < 3) { P.air = false; P.vy = 0; } P.openWings(); P.tapHop = false; lastTap = -9; }      /* (a hop's height is still a take-off: the launch's own spring, not a glide into the ground) */
+      else if (tap && !P.cineHand) { if (now - lastTap < 0.34) { tapN = 0; lastTap = -9; if (P.flying) P.closeWings(); else if (P.body || !LR.mech) P.openWings(); P.tapHop = false; } else lastTap = now; } if (P.flying) P.tapHop = false; }
     P.wings.tw += dt; P.wings.t += dt;
     if (P.flying && FL()) {
       const Kd = (k) => !!K[k]; let fwd = (Kd('KeyW') || Kd('ArrowUp') ? 1 : 0) - (Kd('KeyS') || Kd('ArrowDown') ? 1 : 0), side = (Kd('KeyD') ? 1 : 0) - (Kd('KeyA') ? 1 : 0);
       if (P.stick.active) { fwd += -P.stick.y; side += P.stick.x; } fwd += -pad.y; side += pad.x; side += P.flySide || 0; P.flySide = 0;      /* (a film's hand on the stick: set each frame, used once) */ fwd = LR.clamp(fwd, -1, 1); side = LR.clamp(side, -1, 1);
+      // the MMO way: the input says where to go, seen from the eye; the wings bank toward it, the eye's pitch climbs or dives
+      let flapX = false; const y0 = P.yaw, steering = mmo();
+      if (steering) { const mag = Math.min(1, Math.hypot(fwd, side)), want = mag > 0.15 ? P.camYaw() + Math.atan2(side, fwd) : null, pc = P.pitch;
+        side = want === null ? 0 : LR.clamp(LR.wrapPi(want - P.yaw) * 1.4, -1, 1);
+        fwd = Math.min(1, (P.btn.down || K.KeyX || K.ControlLeft ? 1 : 0) + (mag > 0.15 && pc < -0.3 ? (-pc - 0.3) * 2.2 * mag : 0)); flapX = mag > 0.15 && pc > 0.28;
+        P.steerWant = want; }
       const env = { ground: (x, z, y) => P.groundAt(x, z, y).y, pads: LR.pads, collide, radius: P.radius, wind: LR.wx && LR.wx.wind ? LR.wx.wind : [0, 0], charge: LR.wingCharge, beat: (P.body && P.body.K.spec.wings && P.body.K.spec.wings.beat) || 1.4, edge: Math.max(W.radius, (LR.land.half || 0) - 14) };
-      const r = FL().step(P, { fwd, side, flap: !!(K.Space || P.pad.hop || P.flapHold), tuck: !!(K.ShiftLeft || K.ShiftRight || pad.run) }, dt, env);
+      const r = FL().step(P, { fwd, side, flap: !!(K.Space || P.pad.hop || P.flapHold || P.btn.jump || flapX), tuck: !!(K.ShiftLeft || K.ShiftRight || pad.run) }, dt, env);
+      if (steering) { P.orb.yaw -= LR.wrapPi(P.yaw - y0); if (P.steerWant === null && P.lookT > 1.2) P.orb.yaw *= Math.exp(-dt * 1.4); }      /* (the eye holds its own heading while the body banks round; gliding on, it swings back behind) */
       P.speed = P.fs; P.moving = true; P.running = false; P.idle = 0; P.surface = P.air ? 'air' : P.surfaceAt(P.x, P.z);
       if (r === 'landed') land();
     }
@@ -9844,7 +9861,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       else { const hd = Math.atan2(F.x[2], F.x[0]); if (R.hd !== undefined) P.yaw += LR.wrapPi(hd - R.hd); R.hd = hd;
         let fwd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0), side = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0); if (P.stick.active) { fwd += -P.stick.y; side += P.stick.x; } fwd += -pad.y; side += pad.x;
         const mag = Math.min(1, Math.hypot(fwd, side)), top = P.walk * (R.slow || 0.75), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw); P.running = false;
-        let wx = 0, wz = 0; if (mag > 0.01) { const fx = (fwd / Math.max(mag, 1e-6)) * mag, sx = (side / Math.max(mag, 1e-6)) * mag; wx = (sy * fx + cy * sx) * top; wz = (-cy * fx + sy * sx) * top; }
+        let wx = 0, wz = 0; if (mmo()) { const st = steer(fwd, side, dt, 9); if (st) { wx = Math.sin(st.h) * top * st.mag; wz = -Math.cos(st.h) * top * st.mag; } } else if (mag > 0.01) { const fx = (fwd / Math.max(mag, 1e-6)) * mag, sx = (side / Math.max(mag, 1e-6)) * mag; wx = (sy * fx + cy * sx) * top; wz = (-cy * fx + sy * sx) * top; }
         P.runOut = Math.max(0, (P.runOut || 0) - dt); const accR = P.runOut > 0 ? 3 : 10; P.vx = LR.damp(P.vx, wx, accR, dt); P.vz = LR.damp(P.vz, wz, accR, dt);
         const ap = (v) => [F.p[0] + F.x[0] * v[0] + F.y[0] * v[1] + F.z[0] * v[2], F.p[1] + F.x[1] * v[0] + F.y[1] * v[1] + F.z[1] * v[2], F.p[2] + F.x[2] * v[0] + F.y[2] * v[1] + F.z[2] * v[2]];
         const was = ap(R.local); let lx = R.local[0] + (P.vx * F.x[0] + P.vz * F.x[2]) * dt, lz = R.local[2] + (P.vx * F.z[0] + P.vz * F.z[2]) * dt; if (R.clamp) [lx, lz] = R.clamp(lx, lz); R.local = [lx, R.local[1], lz];
@@ -9868,7 +9885,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       const mag = Math.min(1, Math.hypot(fwd, side)); P.running = !!(K.ShiftLeft || K.ShiftRight) || P.pad.run || (P.stick.active && Math.hypot(P.stick.x, P.stick.y) > 0.96);
       const g0 = P.groundAt(P.x, P.z, P.y), slow = g0.depth > 0.2 ? 0.55 : 1;
       const top = (P.running ? P.run : P.walk) * slow * (fwd < 0 ? 0.7 : 1), sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
-      let wx = 0, wz = 0; if (mag > 0.01) { const fx = fwd / Math.max(mag, 1e-6) * mag, sx = side / Math.max(mag, 1e-6) * mag; wx = (sy * fx + cy * sx) * top; wz = (-cy * fx + sy * sx) * top; }
+      let wx = 0, wz = 0; if (mmo()) { const st = steer(fwd, side, dt, 10), t2 = (P.running ? P.run : P.walk) * slow; if (st) { wx = Math.sin(st.h) * t2 * st.mag; wz = -Math.cos(st.h) * t2 * st.mag; } } else if (mag > 0.01) { const fx = fwd / Math.max(mag, 1e-6) * mag, sx = side / Math.max(mag, 1e-6) * mag; wx = (sy * fx + cy * sx) * top; wz = (-cy * fx + sy * sx) * top; }
       P.runOut = Math.max(0, (P.runOut || 0) - dt); const acc = P.runOut > 0 ? (mag > 0.01 ? 5 : 3) : mag > 0.01 ? 10 : 12; P.vx = LR.damp(P.vx, wx, acc, dt); P.vz = LR.damp(P.vz, wz, acc, dt);      /* (down from a flight or a fall, the speed runs out over a few steps) */
       let nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
       [nx, nz] = collide(nx, nz, P.radius);
@@ -9902,10 +9919,15 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       if (zf !== 1) { const w = (2 * Math.atan(Math.tan((P.fovBase * Math.PI) / 360) / zf) * 180) / Math.PI; if (Math.abs(cam.fov - w) > 0.01) { cam.fov = w; cam.updateProjectionMatrix(); } P.fovSet = true; } else if (P.fovSet) { cam.fov = P.fovBase; cam.updateProjectionMatrix(); P.fovSet = false; } }
     if (P.view === 'first') { cam.position.set(P.x, P.y + P.eye - (P.dip || 0) + Math.sin(P.bob * LR.TAU) * P.bobAmp, P.z); cam.rotation.set(P.pitch, -P.yaw, Math.cos(P.bob * Math.PI) * P.bobAmp * 0.12); }
     else { // behind it, or over it: the eye rides a boom from a point above the body; the boom shortens where the ground is in its way
-      P.flyK = LR.damp(P.flyK || 0, P.flying ? 1 : 0, 2.5, dt); const top = P.view === 'top', pitch = top ? -1.36 : LR.clamp(P.pitch - 0.14 - 0.06 * P.flyK, -1.25, 0.6), cp = Math.cos(pitch), sp2 = Math.sin(pitch), f = [Math.sin(P.yaw) * cp, sp2, -Math.cos(P.yaw) * cp], ty = P.y + (top ? 1.2 : 1.62), want = P.zoom[P.view] * (1 + 0.9 * (P.flyK || 0));
+      P.flyK = LR.damp(P.flyK || 0, P.flying ? 1 : 0, 2.5, dt); const top = P.view === 'top', cyw = P.camYaw(), pitch = top ? -1.36 : LR.clamp(P.pitch - 0.14 - 0.06 * P.flyK, -1.25, mmo() ? 1.1 : 0.6), cp = Math.cos(pitch), sp2 = Math.sin(pitch), f = [Math.sin(cyw) * cp, sp2, -Math.cos(cyw) * cp], ty = P.y + (top ? 1.2 : 1.62), want = P.zoom[P.view] * (1 + 0.9 * (P.flyK || 0));
       let d = want; if (!top) for (let k = 1; k <= 10; k++) { const q = (want * k) / 10, x = P.x - f[0] * q, z = P.z - f[2] * q, y = ty - f[1] * q; if (y < P.groundAt(x, z, y + 0.5).y + 0.3) { d = Math.max(0.6, (want * (k - 1)) / 10); break; } }
-      P.boom = P.boom === undefined ? d : d < P.boom ? d : LR.damp(P.boom, d, 4, dt); const b = P.boom, side = top ? 0 : 0.34 * LR.sm(1.2, 4, b), rx = Math.cos(P.yaw), rz = Math.sin(P.yaw);
-      cam.position.set(P.x - f[0] * b + rx * side, ty - f[1] * b - (P.dip || 0) * 0.5, P.z - f[2] * b + rz * side); cam.rotation.set(pitch, -P.yaw, 0); }
+      P.boom = P.boom === undefined ? d : d < P.boom ? d : LR.damp(P.boom, d, 4, dt); const b = P.boom, side = top ? 0 : 0.34 * LR.sm(1.2, 4, b), rx = Math.cos(cyw), rz = Math.sin(cyw);
+      cam.position.set(P.x - f[0] * b + rx * side, ty - f[1] * b - (P.dip || 0) * 0.5, P.z - f[2] * b + rz * side); cam.rotation.set(pitch, -cyw, 0); }
+    // the body's lamp follows the eye up and down as well as round (live play; a film's lamp is its head's): inside the head
+    // where the eye looks; behind, where the eye looks while it is more or less behind, the body's heading when it has come round
+    // to the front; from above, ahead and a little down
+    if (!LR.RENDER) { let ly = P.yaw, lp = -0.25; if (P.view === 'first') lp = P.pitch; else if (P.view === 'third') { const o = LR.wrapPi(P.orb.yaw); ly = P.yaw + o * LR.sm(1.9, 1.1, Math.abs(o)); lp = P.pitch - 0.02; }
+      lp = LR.clamp(lp, -0.95, 0.75); P.lampDir = [Math.sin(ly) * Math.cos(lp), Math.sin(lp), -Math.cos(ly) * Math.cos(lp)]; } else P.lampDir = null;
     // the scout's camera (N · ?scout=1): a wide lens on the walker's machine, carried, not on a rig — it sways when standing,
     // shakes with the steps, and jolts when the fault crackles (lib/63_glow's arcs); the picture is bowed, grainy and torn
     // for a frame by the fault in the last pass (75_post: uScout), and the HUD frames it (88_hud)
@@ -10412,14 +10434,14 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night', clear: 'Clear', rain: 'Rain', snow: 'Snow', auto: 'Cycle', walk: 'Tour', mist: 'Mist',
     wx: { clear: 'clear', rain: 'rain', snow: 'snow', winter: 'winter', overcast: 'overcast', mist: 'mist', autumn: 'autumn' },
     hint: 'Tab · the menu, the hour, the weather and every key',
-    hintTouch: 'left thumb walks · right thumb looks · ☰ menu',
+    hintTouch: 'left thumb moves · right thumb turns the camera · JUMP, and JUMP again in the air, to fly · ☰ menu',
     scans: 'Scans: Poly Haven · CC0',
     cam: 'Camera', zin: 'Nearer', zout: 'Further', torch: 'Lamp', scout: 'Scout camera', lens: 'Depth of field', views: { first: 'inside', third: 'behind', top: 'above' },
     quality: 'Quality', tiers: { auto: 'auto', low: 'low', medium: 'medium', high: 'high', ultra: 'ultra' }, sound: 'Sound', full: 'Full screen', stats: 'Stats', hide: 'Hide HUD',
     menu: 'Menu', close: 'Close', time: 'Time', weather: 'Weather', camera: 'Camera', system: 'System', controls: 'Controls', on: 'on', off: 'off',
     keyboard: 'Keyboard', gamepad: 'Gamepad', discovered: 'Discovered', fault: 'Fault', watching: 'is watching you', tap: 'Tap', noticed: 'has seen you', use: 'Use',
     legend: { move: 'Move', look: 'Look', run: 'Run', hop: 'Hop', view: 'Camera', lamp: 'Lamp', menu: 'Menu', wings: 'Wings', beat: 'Beat', dive: 'Dive · Flare', bank: 'Bank', fold: 'Fold' }, wingsLabel: 'Wings',
-    help: [['W A S D · ↑ ↓', 'walk', 'left stick'], ['Q E · ← →', 'turn', 'right stick'], ['mouse', 'look (click to capture, Esc to release)', 'right stick'], ['Shift', 'run', 'trigger'], ['Space', 'hop', 'A'], ['Space twice', 'open the wings (twice again folds them)', 'A twice'], ['Space, held, flying', 'beat the wings: climb, on their charge', 'A'], ['W S, flying', 'dive · flare', 'left stick'], ['Shift, flying', 'tuck into a stoop', 'trigger'],
+    help: [['W A S D · ↑ ↓', 'walk', 'left stick'], ['Q E · ← →', 'turn', 'right stick'], ['mouse', 'look (click to capture, Esc to release); behind and above, the camera circles the body', 'right stick'], ['Shift', 'run', 'trigger'], ['Space', 'hop', 'A'], ['Space twice', 'open the wings (twice again folds them); behind, Space in the air opens them too', 'A twice'], ['Space, held, flying', 'beat the wings: climb, on their charge', 'A'], ['W A S D, flying, behind', 'fly where the camera looks: look up to climb, down to dive', 'left stick'], ['X, flying', 'dive', ''], ['W S, flying, inside', 'dive · flare', 'left stick'], ['Shift, flying', 'tuck into a stoop', 'trigger'],
       ['R', 'use (when a prompt shows)', 'X'], ['V', 'camera: inside · behind · above', 'Y'], ['wheel · + −', 'nearer · further', 'd-pad ↑ ↓'], ['B', 'lamp', ''], ['N', 'scout camera (its own lens, its own faults)', ''], ['Tab', 'menu', 'Start'],
       ['1 2 3 4', 'dawn · day · dusk · night', ''], ['5 6 7 8', 'clear · rain · snow · mist', ''], ['T', 'cycle the hour and the weather', ''], ['C', 'camera tour', ''], ['L', 'depth of field while walking', ''],
       ['G', 'quality', ''], ['M', 'sound', ''], ['F', 'full screen', ''], ['P', 'fps · resolution · draw calls', ''], ['H', 'hide the HUD', '']],
@@ -10493,6 +10515,16 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
 #lr-menu table{width:100%;border-collapse:collapse;margin-top:6px} #lr-menu td{padding:5px 8px 5px 0;vertical-align:middle;font-size:12px;border-top:1px solid rgba(255,255,255,.06)} #lr-menu td:first-child,#lr-menu td:last-child{white-space:nowrap}
 #lr-menu th{text-align:left;font:600 10px/1 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);padding:0 8px 6px 0}
 #lr-menu .ctl{margin-top:20px}
+#lr-tb{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:1px;height:1px;display:none;pointer-events:none}
+#hud.touch #lr-tb{display:block}
+#lr-tb button{pointer-events:auto;position:absolute;border-radius:50%;border:1px solid rgba(241,237,228,.45);background:rgba(8,9,11,.34);color:#f1ede4;font-family:inherit;font-weight:600;font-size:9px;line-height:1.15;letter-spacing:.05em;text-transform:uppercase;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;padding:0}
+#lr-tb button.on{background:rgba(240,181,82,.35);border-color:var(--acc)}
+#lr-tb .jump{width:78px;height:78px;right:0;bottom:0;font-size:12px}
+#lr-tb .down{width:58px;height:58px;right:90px;bottom:8px;display:none}
+#lr-tb .fold{width:46px;height:46px;right:160px;bottom:14px;display:none}
+#lr-tb .cam{width:46px;height:46px;right:8px;bottom:92px}
+#lr-tb .lamp{width:42px;height:42px;right:66px;bottom:114px}
+#hud.flying #lr-tb .down,#hud.flying #lr-tb .fold{display:block}
 #lr-stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:1px solid rgba(241,237,228,.4);background:rgba(8,9,11,.22);display:none;pointer-events:none}
 #lr-stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(240,181,82,.35);border:1px solid var(--acc)}
 #lr-scout{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;font:600 11px/1.35 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:#f4f1ea;text-shadow:0 0 3px rgba(0,0,0,.9)}
@@ -10544,7 +10576,19 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       <div><h4>${esc(t.system)}</h4>${mb('gear', 'G', t.quality)}${mb('sound', 'M', t.sound)}${mb('full', 'F', t.full)}${mb('stats', 'P', t.stats)}${mb('hide', 'H', t.hide)}</div></div>
       <div class="ctl"><h4>${esc(t.controls)}</h4><table><tr><th>${esc(t.keyboard)}</th><th></th><th>${esc(t.gamepad)}</th></tr>${t.help.map((r) => `<tr><td><span class="k">${esc(r[0])}</span></td><td>${esc(r[1])}</td><td>${r[2] ? `<span class="k">${esc(r[2])}</span>` : ''}</td></tr>`).join('')}</table></div></div>`));
     E.scout = root.appendChild(el('div', { id: 'lr-scout' }, '<span class="cn c1"></span><span class="cn c2"></span><span class="cn c3"></span><span class="cn c4"></span><div class="tl"><div>SCOUT CAM v1.4</div><div class="un"></div></div><div class="tr"><div class="rec"><i></i>REC</div><div class="ts"></div><div class="ca"></div></div><div class="bl"><div class="bat"></div><div class="io"></div></div><div class="br"><div class="fv"></div><div class="flt"></div></div>'));
-    E.stick = root.appendChild(el('div', { id: 'lr-stick' }, '<i></i>')); E.flash = root.appendChild(el('div', { id: 'lr-flash' }));
+    E.stick = root.appendChild(el('div', { id: 'lr-stick' }, '<i></i>'));
+    // the thumb's buttons on a touch screen, a mobile game's: JUMP (in the air again: the wings; flying, held: beat and climb),
+    // DIVE and FOLD while flying, the camera (inside · behind · above) and the lamp.  The left thumb moves, the right one turns the camera.
+    E.tb = root.appendChild(el('div', { id: 'lr-tb' }, `<button type="button" class="jump">${esc(t.tbJump || 'Jump')}</button><button type="button" class="down">▼<br>${esc(t.tbDive || 'Dive')}</button><button type="button" class="fold">${esc(t.legend.fold)}</button><button type="button" class="cam">${esc(t.tbView || 'View')}</button><button type="button" class="lamp">${esc(t.legend.lamp)}</button>`));
+    { const btn = (c, on, off) => { const b = E.tb.querySelector('.' + c), up = () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); if (off) off(); };
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); P.input = 'touch'; try { b.setPointerCapture(e.pointerId); } catch (err) { /* fine without */ } b.classList.add('on'); on(); });
+        b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up); b.addEventListener('contextmenu', (e) => e.preventDefault()); };
+      btn('jump', () => { P.btn.jump = true; P.tapHop = true; P.stopTour(); }, () => { P.btn.jump = false; });
+      btn('down', () => { P.btn.down = true; }, () => { P.btn.down = false; });
+      btn('fold', () => { P.closeWings(); }, null);
+      btn('cam', () => { P.stopTour(); P.setView(); }, null);
+      btn('lamp', () => { P.torch = !P.torch; LR.emit('torch', P.torch); }, null);
+      if (LR.gpu.mobile) { P.touchUI = true; if (hasBody && P.view === 'first') P.setView('third'); } } E.flash = root.appendChild(el('div', { id: 'lr-flash' }));
     const TOD = { dawn: 6.2, day: 13.0, dusk: 19.7, night: 23.2 };
     const menu = (on) => { H.menu = on === undefined ? !H.menu : on; E.menu.classList.toggle('on', H.menu); if (H.menu) { for (const k in P.keys) P.keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); sync(); const f = E.menu.querySelector('button'); if (f) f.focus({ preventScroll: true }); } else document.getElementById('view').focus(); };
     H.openMenu = menu;
@@ -10594,7 +10638,8 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   H.frame = (time, dt) => {
     const E = H.els, P = LR.player, t = H.t; if (!E.unit || !H.show) return;
     const M = LR.mech, units = (M && M.units) || [], av = units.find((u) => u.avatar);
-    { const touch = LR.gpu.mobile || P.input === 'touch'; if (touch !== H.touch) { H.touch = touch; document.getElementById('hud').classList.toggle('touch', touch); promptKey = legendKey = ''; } }
+    { const touch = LR.gpu.mobile || P.input === 'touch'; if (touch !== H.touch) { H.touch = touch; P.touchUI = touch; document.getElementById('hud').classList.toggle('touch', touch); promptKey = legendKey = ''; } }
+    if (!!P.flying !== H.flyingCls) { H.flyingCls = !!P.flying; document.getElementById('hud').classList.toggle('flying', H.flyingCls); const j = E.tb && E.tb.querySelector('.jump'); if (j) j.innerHTML = H.flyingCls ? '▲<br>' + esc(t.legend.beat) : esc(t.tbJump || 'Jump'); }
     // the walker's machine: its name, the camera it is seen by, a power line with a cell gone dark — and when its fault
     // crackles (lib/63_glow's arcs), the line flickers blue with it
     E.unit.classList.toggle('nobody', !av);
