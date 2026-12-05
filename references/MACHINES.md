@@ -183,14 +183,24 @@ k.lamp('head', { at: [1.2, -0.3, 0], dir: [0.97, -0.24, 0], color: [0.72, 0.9, 1
   its work needs and a person's way round it: `k.pipe(pts, r, { joints })` (flanged hard lines) · `k.hose(pts, r)` ·
   `k.rivets(a, b, n, size, normal)` · `k.hatch(c, normal, w, h, { up })` · `k.grille(…)` · `k.tank(a, b, r)` ·
   `k.jbox(c, normal, w, h, d)` · `k.ladder(a, b, width, normal)` · `k.rail(pts, h)` · `k.fins(c, dir, n, w, h, pitch)` ·
-  `k.boot(…)` · `k.stripes(…)` · `k.gauge(…)` · `k.stack(a, b, r)` · `k.dish(c, dir, r)` · `k.along(p, dir, fn, up)` for
+  `k.boot(…)` · `k.stripes(…)` · `k.gauge(…)` · `k.stack(a, b, r)` · `k.dish(c, dir, r)` · `k.inset(c, normal, w, h)` (an access hatch let
+  into a casing: groove, hinges, latch, warning) · `k.chevrons(c, normal, w, h, n, { up })` · `k.warn(c, normal, size)` ·
+  `k.mud(r, y0, h)` (a ragged collar of mud round a foot) · `k.along(p, dir, fn, up)` for
   anything else laid along a direction. They thin out with the level of detail by themselves. Rules of thumb: a
   cylinder needs a line that reaches it; a tank needs a strap and a valve; anything a person serviced needs a rung, a
   rail or a hatch at a person's size (0.3 m rungs, 1.1 m rails) — that is also what tells the eye how big it is.
+- **Livery and wear.** Paint a machine in `works` (painted plate) and `oxide` (plate gone to rust): they carry no damage of
+  their own; the shader wears them by the panel coordinates the kit writes (lib/30_geo `edges`): chips at edges and corners,
+  rust lifting the paint beside them, streaks 0.5–2 m down from seams, grime at a face's foot. A tint is then a livery and
+  stays one. The example's family (src/25_machines.js `V.LIVERY`): oxide red structure, cream casings and shells, ochre
+  bands, chevrons where it bends, numbers in `k.digits` from `V.hulls` (one list, no repeats), the amber eye `V.eye`.
+  A casing leg (`style: 'casing'`) comes with inset hatches, louvres, chevrons under each joint and a hoof (cast hub, a round
+  sole ribbed with cleats, a bellows over the ankle, broad armoured toes, mud a hand high) — visual only: the foot's numbers
+  are the same.
 - `k.n(sides)` thins a count on the far builds; wrap small things in `if (k.fine)` (near only) or `if (k.mid)`.
 - A lamp with a `cone` throws a beam; without one it is a glowing lens with a halo. The passes carry the 12 lamps
   that matter most each frame — keep beams to one or two a machine.
-- Budget: ≤ ~120 k triangles on the near build (it is drawn only within a few body lengths), ≤ ~25 k on the middle one, ≤ 192 bones (a four-legged kind with cylinders uses about 66).
+- Budget (measure it: `node scripts/tris.mjs <realm> [kind]`, seconds, no browser): ≤ ~120 k triangles on the near build (it is drawn only within a few body lengths), ≤ ~25 k on the middle one, ≤ 192 bones (a four-legged kind with cylinders uses about 66).
 - `LR.mech.wreck(kind, { x, z, yaw, pose(cmd, q), moss })` builds a kind once into the world in a pose you write (the
   body on the ground, legs folded), its lenses dead and its tints gone to lichen.
 

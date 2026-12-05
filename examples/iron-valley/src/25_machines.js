@@ -4,12 +4,18 @@
 //   Ridge (ridge)     a 58 m eight-legged relic that keeps to the rim; from the valley only its lights show
 // A machine's numbers follow from its mass: heavier → a longer cycle, more of it on the ground, a lower lift, a deeper,
 // slower sink into each step.  references/MACHINES.md lists every key.
+// The old works' livery, one for every ground machine: faded oxide red on the structure, cream casings and shells, ochre bands,
+// black-and-yellow chevrons on whatever bends (the kit lays them on a casing leg), numbers stencilled in the one seven-stroke
+// face (k.digits), the same amber lamp-eye (V.eye).  All of it on `works` paint and `oxide` plate, which wear by their edges and
+// seams (lib/70_render), not by a noise.  Hull numbers come from V.hulls alone, so no two kinds carry the same one.
+V.LIVERY = { oxide: ['works', '#9b4c38'], oxideDark: ['works', '#6a3a2c'], cream: ['works', '#dccfae'], ochre: ['works', '#c8943e'], dark: ['works', '#3d3834'], joint: ['works', '#6f6862'], rust: ['oxide', '#e2d8ca'] };
+V.hulls = { plover: '01', crane: '03', ridge: '07', nimbus: '09', jara: '12', porter: '21', gajae: '34', gong: '46', kite: '58' };      /* (nimbus, the sky machine, and plover, the walker's own body, are kept for their owners) */
 V.machines = () => {
-  const M = LR.mech;
+  const M = LR.mech, LV = V.LIVERY;
   const CL = { kind: 'mammal', width: 0.7, drum: 0.76, ball: 0.44, toes: 3, toeLen: 1.5, act: [1, 1, 1], hipDrop: 0.35 };
   const craneLegs = [Object.assign({}, CL, { name: 'FL', at: [3.2, -1.0, -1.5], segs: [6.4, 5.7, 3.4], knee: 1, gamma: 11, home: [4.4, -2.9] }), Object.assign({}, CL, { name: 'RL', at: [-3.5, -1.0, -1.7], segs: [6.4, 5.7, 3.4], knee: -1, gamma: 11, home: [-4.9, -3.2] })];
   M.define('crane', { title: 'Crane', age: 0.6, tonnes: 86, ride: 15.6, belly: [4.6, 1.9, 1.2], aware: 60, build: (k) => V.parts.crane(k),
-    palette: { shell: ['ceramic', '#dfe0dc'], dark: ['paintmetal', '#2a2e31'], frame: ['paintmetal', '#566068'], accent: ['paintmetal', '#4f8f96'] },
+    palette: { shell: LV.cream, dark: LV.dark, frame: LV.oxide, accent: LV.ochre, joint: LV.joint, rust: LV.rust },
     limbs: [...craneLegs, ...craneLegs.map(M.mirror)],
     neck: { at: [5.0, 0.4, 0], links: [[2.5, 68], [2.4, 60], [2.2, 48], [2.0, 34], [1.7, 20]] }, head: { len: 3.0 },
     extras: [{ name: 'mast', type: 'lag', parent: 'body', at: [-5.6, 1.2, 0], dir: [-0.35, 1, 0], len: 5.2, lag: 0.5, gain: 1.4, maxDeg: 14 },
@@ -28,7 +34,7 @@ V.machines = () => {
   const PL = { kind: 'insect', width: 0.56, drum: 0.5, ball: 0.3, toes: 4, toeLen: 0.8, act: [1, 1], coxa: 1.2, style: 'casing' };
   const porterLegs = [[3.6, 4.4, 'F'], [0, 0, 'M'], [-3.6, -4.4, 'R']].map(([x, hx, n]) => Object.assign({}, PL, { name: n + 'L', at: [x, -0.3, -1.5], segs: [4.4, 5.6], knee: 1, home: [hx, n === 'M' ? -5.0 : -4.6] }));
   M.define('porter', { title: 'Porter', age: 0.8, tonnes: 38, ride: 4.9, belly: [3.6, 0.9, 1.0], aware: 26, lensGain: 18, build: (k) => V.parts.porter(k),
-    palette: { frame: ['paintmetal', '#8f9468'], rust: ['rustplate', '#cfc6b6'], dark: ['paintmetal', '#33362f'], casing: ['paintmetal', '#b7ad84'], paint: ['paintmetal', '#c79a2c'] },
+    palette: { frame: LV.oxide, rust: LV.rust, dark: LV.dark, casing: LV.cream, paint: LV.ochre, joint: LV.joint },
     limbs: [...porterLegs, ...porterLegs.map(M.mirror)], head: { len: 1.4 }, neck: { at: [4.3, 0.35, 0], links: [[0.9, 12]] },
     extras: [{ name: 'radar', type: 'spin', parent: 'body', at: [-2.6, 5.3, 0.6], dir: [0, 1, 0], axis: [0, 1, 0], xdir: [1, 0, 0], rate: 34, len: 0.6 },
       { name: 'chain_L', type: 'lag', parent: 'body', at: [-1.2, -0.6, -1.0], dir: [0, -1, 0], len: 1.8, lag: 0.35, gain: 1.6, maxDeg: 30 }, { name: 'chain_R', type: 'lag', parent: 'body', at: [1.6, -0.6, 1.0], dir: [0, -1, 0], len: 1.4, lag: 0.3, gain: 1.6, maxDeg: 30 }],
@@ -41,7 +47,7 @@ V.machines = () => {
   const TL = { kind: 'mammal', width: 3.6, drum: 3.0, bar: 0.5, ball: 1.6, toes: 4, toeLen: 5.0, act: [1, 1], hipDrop: 1.5, style: 'casing', actLat: 1.5 };
   const titanLegs = [[18, 2.5, 1, 'A'], [6, 1.5, 1, 'B'], [-6, -1.5, -1, 'C'], [-18, -2.5, -1, 'D']].map(([x, dx, knee, n]) => Object.assign({}, TL, { name: n + 'L', at: [x, -2, -9], segs: [17, 18.5], knee, home: [x + dx, -12.5] }));
   M.define('ridge', { title: 'Ridge', age: 1, tonnes: 5200, ride: 34, belly: [20, 4, 7], aware: 110, lookMax: 48, glance: [14, 10], lensGain: 22, build: (k) => V.parts.ridge(k),
-    palette: { frame: ['paintmetal', '#8f8c7e'], rust: ['rustplate', '#d9cfbf'], dark: ['paintmetal', '#3a3d3b'], shell: ['concrete', '#c9c6be'], casing: ['paintmetal', '#cbc5b0'], paint: ['paintmetal', '#c99f2e'] },      /* grey works paint gone to rust, cream casings, the yellow of what moves or may be stepped off */
+    palette: { frame: LV.oxide, rust: LV.rust, dark: LV.dark, shell: ['concrete', '#c9c6be'], casing: LV.cream, paint: LV.ochre, joint: LV.joint },      /* the works' livery: oxide red gone to rust, cream casings, the ochre of what moves or may be stepped off */
     limbs: [...titanLegs, ...titanLegs.map(M.mirror)], neck: { at: [24, -3.5, 0], links: [[3.2, -62]] }, head: { len: 6 },
     extras: [{ name: 'mast', type: 'lag', parent: 'body', at: [-14, 16, 2], dir: [0, 1, 0], len: 22, lag: 0.9, gain: 1.2, maxDeg: 5 }, { name: 'cable_1', type: 'lag', parent: 'body', at: [10, -4.5, -5], dir: [0, -1, 0], len: 13, lag: 1.1, gain: 1.4, maxDeg: 16 }, { name: 'cable_2', type: 'lag', parent: 'body', at: [-9, -4.5, 4], dir: [0, -1, 0], len: 17, lag: 1.3, gain: 1.4, maxDeg: 16 }, { name: 'cable_3', type: 'lag', parent: 'body', at: [-2, -4.5, -6], dir: [0, -1, 0], len: 9, lag: 0.9, gain: 1.4, maxDeg: 16 },
       // the lift: a cage on four ropes from a headframe over a hatch in the bow deck; put away, it stands in the hatch with its
@@ -60,7 +66,7 @@ V.machines = () => {
   // Kite: a kite — it has no legs to speak of.  Two-part wings on a keel, a fan of a tail, one eye that looks down into the mist.
   // 0.9 t on a 9 m span: 14 m/s, a beat every 1.15 s in bouts of nine seconds, banked by what each turn asks.
   M.define('kite', { title: 'Kite', age: 0.45, tonnes: 0.9, ride: 1.2, tall: 2, aware: 80, lensGain: 30, lodK: 5, cry: [47, 560, 0.8, 0.5], build: (k) => V.parts.kite(k),
-    palette: { shell: ['ceramic', '#dcdedb'], dark: ['paintmetal', '#262a2d'], frame: ['paintmetal', '#4d565c'], accent: ['paintmetal', '#4f8f96'] },
+    palette: { shell: LV.cream, dark: LV.dark, frame: LV.oxide, accent: LV.ochre, joint: LV.joint, rust: LV.rust },
     limbs: [], neck: { at: [1.25, 0.12, 0], links: [[0.5, 8]] }, head: { len: 0.9 },
     extras: [{ name: 'wing_L1', type: 'spin', parent: 'body', at: [0.25, 0.22, -0.42], dir: [0, 0, -1], axis: [1, 0, 0], xdir: [1, 0, 0], len: 2.1 }, { name: 'wing_L2', type: 'spin', parent: 'wing_L1', at: [0, 2.1, 0], dir: [0, 1, 0], axis: [1, 0, 0], xdir: [1, 0, 0], len: 2.3 },
       { name: 'wing_R1', type: 'spin', parent: 'body', at: [0.25, 0.22, 0.42], dir: [0, 0, 1], axis: [-1, 0, 0], xdir: [1, 0, 0], len: 2.1 }, { name: 'wing_R2', type: 'spin', parent: 'wing_R1', at: [0, 2.1, 0], dir: [0, 1, 0], axis: [-1, 0, 0], xdir: [1, 0, 0], len: 2.3 },
@@ -72,7 +78,7 @@ V.machines = () => {
   const JL = { kind: 'insect', width: 0.72, drum: 0.56, bar: 0.11, ball: 0.42, toes: 4, toeLen: 0.9, act: [1, 1], coxa: 1.4, style: 'casing' };
   const jaraLegs = [[3.4, 4.3, 'F'], [-3.4, -4.3, 'R']].map(([x, hx, n]) => Object.assign({}, JL, { name: n + 'L', at: [x, -0.4, -2.7], segs: [3.5, 4.3], knee: 1, home: [hx, -6.5] }));
   M.define('jara', { title: 'Turtle', age: 1, tonnes: 150, ride: 3.0, belly: [4.4, 1.7, 2.4], aware: 34, lensGain: 20, build: (k) => V.parts.jara(k),
-    palette: { shell: ['ceramic', '#b9bfae'], rust: ['rustplate', '#c4b8a2'], frame: ['paintmetal', '#5f6a58'], dark: ['paintmetal', '#2c302b'], casing: ['paintmetal', '#a9ae96'], paint: ['paintmetal', '#b58a30'] },
+    palette: { shell: LV.oxide, rust: LV.rust, frame: LV.oxideDark, dark: LV.dark, casing: LV.cream, paint: LV.ochre, joint: LV.joint },
     limbs: [...jaraLegs, ...jaraLegs.map(M.mirror)], neck: { at: [5.3, -0.2, 0], links: [[1.5, 10], [1.3, 3]] }, head: { len: 2.2 },
     extras: [{ name: 'tail', type: 'lag', parent: 'body', at: [-5.5, -0.4, 0], dir: [-1, -0.2, 0], len: 2.2, lag: 0.5, gain: 1.2, maxDeg: 18 }],
     gait: { cycle: 7.0, duty: 0.8, stride: 2.5, lift: 0.65, pattern: 'lateral', crouch: 0.1, dip: 0.14, dipTime: 1.0, sway: 0.3, roll: 1.4, nod: 0.6, yaw: 1.2, footPitch: 8, toeCurl: 14, neckRock: 1.5, neckSway: 5, follow: [0.7, 0.5], smooth: 0.6, footTilt: 26, settle: 0.3, settleTime: 1.6, gather: 3, gatherDip: 0.3, gatherBack: 0.3, wade: 1.8, reachMax: 0.93 },
@@ -85,7 +91,7 @@ V.machines = () => {
   const GL = { kind: 'insect', width: 0.5, drum: 0.42, ball: 0.26, toes: 2, toeLen: 0.9, act: [1, 1], coxa: 0.9, style: 'casing' };
   const gajaeLegs = [[3.3, 4.6, -4.6, 'A'], [1.4, 1.9, -5.0, 'B'], [-0.5, -0.9, -5.0, 'C'], [-2.4, -3.6, -4.6, 'D']].map(([x, hx, hz, n]) => Object.assign({}, GL, { name: n + 'L', at: [x, -0.35, -1.5], segs: [3.2, 4.0], knee: 1, home: [hx, hz] }));
   M.define('gajae', { title: 'Crayfish', age: 0.9, tonnes: 64, ride: 3.4, belly: [3.6, 1.35, 1.2], aware: 46, lensGain: 30, build: (k) => V.parts.gajae(k),
-    palette: { shell: ['paintmetal', '#8a4032'], rust: ['rustplate', '#b59f8c'], frame: ['paintmetal', '#4a4441'], dark: ['paintmetal', '#242223'], accent: ['paintmetal', '#b0452e'], casing: ['paintmetal', '#7b3a2e'], paint: ['paintmetal', '#b0452e'] },
+    palette: { shell: LV.oxide, rust: LV.rust, frame: LV.oxideDark, dark: LV.dark, accent: LV.ochre, casing: LV.cream, paint: LV.ochre, joint: LV.joint },
     limbs: [...gajaeLegs, ...gajaeLegs.map(M.mirror)], neck: { at: [4.5, 0.5, 0], links: [[0.8, 24]] }, head: { len: 1.2 },
     extras: [{ name: 'claw_L', type: 'lag', parent: 'body', at: [4.0, -0.3, -1.8], dir: [1, -0.14, -0.4], len: 4.4, lag: 0.35, gain: 0.8, maxDeg: 12 }, { name: 'claw_R', type: 'lag', parent: 'body', at: [4.0, -0.3, 1.8], dir: [1, -0.14, 0.4], len: 4.4, lag: 0.4, gain: 0.8, maxDeg: 12 },
       { name: 'feeler_L', type: 'lag', parent: 'head', at: [0.7, 0.2, -0.3], dir: [0.8, 0.45, -0.4], len: 3.6, lag: 0.3, gain: 1.2, maxDeg: 26 }, { name: 'feeler_R', type: 'lag', parent: 'head', at: [0.7, 0.2, 0.3], dir: [0.8, 0.45, 0.4], len: 3.6, lag: 0.34, gain: 1.2, maxDeg: 26 },
@@ -100,7 +106,7 @@ V.machines = () => {
   const BL = { kind: 'insect', width: 0.1, drum: 0.11, bar: 0.014, ball: 0.07, toes: 2, toeLen: 0.2, act: [1, 1], coxa: 0.22, style: 'girder' };
   const gongLegs = [[0.85, 1.05, 'F'], [0, 0, 'M'], [-0.85, -1.05, 'R']].map(([x, hx, n]) => Object.assign({}, BL, { name: n + 'L', at: [x, -0.08, -0.42], segs: [0.7, 0.86], knee: 1, home: [hx, n === 'M' ? -1.12 : -1.02] }));
   M.define('gong', { title: 'Woodlouse', age: 0.85, tonnes: 1.6, ride: 0.95, belly: [0.9, 0.22, 0.3], aware: 12, lensGain: 16, lodK: 2.2, build: (k) => V.parts.gong(k),
-    palette: { shell: ['ceramic', '#cfd1c8'], rust: ['rustplate', '#c9bca8'], frame: ['paintmetal', '#6b7468'], dark: ['paintmetal', '#2b2e2c'] },
+    palette: { shell: LV.cream, rust: LV.rust, frame: LV.oxide, dark: LV.dark, joint: LV.joint },
     limbs: [...gongLegs, ...gongLegs.map(M.mirror)], neck: { at: [1.2, 0.06, 0], links: [[0.22, 6]] }, head: { len: 0.4 },
     extras: [{ name: 'feeler_L', type: 'lag', parent: 'head', at: [0.3, 0.05, -0.12], dir: [0.8, 0.4, -0.45], len: 0.8, lag: 0.16, gain: 1.4, maxDeg: 30 }, { name: 'feeler_R', type: 'lag', parent: 'head', at: [0.3, 0.05, 0.12], dir: [0.8, 0.4, 0.45], len: 0.8, lag: 0.19, gain: 1.4, maxDeg: 30 }],
     gait: { cycle: 1.25, duty: 0.62, stride: 0.75, lift: 0.16, pattern: 'tripod', crouch: 0.02, dip: 0.012, dipTime: 0.35, sway: 0.03, roll: 1.2, nod: 1.0, yaw: 1.4, footPitch: 10, toeCurl: 16, neckSway: 6, follow: [0.8, 0.6], smooth: 0.4, footTilt: 28, settle: 0.05, settleTime: 0.5, gather: 0.9, gatherDip: 0.05, gatherBack: 0.05, reachMax: 0.93, print: 0.01, clear: 0.04 },      // (clear: the default swing clearance is a quarter of a metre — a quarter of this thing's height)
@@ -113,12 +119,12 @@ V.machines = () => {
   const PV = { kind: 'mammal', width: 0.09, drum: 0.09, ball: 0.07, toes: 3, toeLen: 0.22, act: [0, 1, 1], hipDrop: 0.06, style: 'shell', bar: 0.012 };      // (the hip turns on a drive inside its drum: it swings through a right angle, more than a cylinder follows)
   const ploverLeg = Object.assign({}, PV, { name: 'L', at: [0, -0.06, -0.25], segs: [0.5, 0.48, 0.3], knee: 1, gamma: 12, home: [0.05, -0.23] });
   // its wings: folded along its back until a double tap of Space opens them (48_mech_wings) — a span of about four metres, nine
-  // primaries a hand, seven secondaries, three tertials, steel vanes painted at the tips
-  const ploverWings = { at: [0.02, 0.21, 0.16], arm: [0.42, 0.5, 0.36], feathers: { tert: 3, sec: 7, prim: 9 }, len: { tert: 0.42, sec: 0.6, prim: [0.62, 0.88] }, chord: 0.21, dihedral: 7 };
+  // primaries a hand, seven secondaries, three tertials, vanes of brushed, tempered steel (blued at the root, straw at the tip) with amber ends
+  const ploverWings = { at: [0.02, 0.21, 0.16], arm: [0.42, 0.5, 0.36], feathers: { tert: 3, sec: 7, prim: 9 }, len: { tert: 0.42, sec: 0.6, prim: [0.62, 0.88] }, chord: 0.24, dihedral: 7 };
   M.define('plover', { title: 'Plover', age: 0.5, tonnes: 0.3, ride: 1.3, belly: [0.36, 0.16, 0.2], aware: 0, lensGain: 22, lodK: 2.5, build: (k) => V.parts.plover(k), wings: ploverWings,
-    palette: { shell: ['ceramic', '#dfe0dc'], dark: ['paintmetal', '#2a2e31'], frame: ['paintmetal', '#566068'], accent: ['paintmetal', '#b8742a'], vane: ['ceramic', '#e4e5e2'], vaneDark: ['ceramic', '#9aa3aa'] },
+    palette: { shell: ['ceramic', '#dfe0dc'], dark: ['paintmetal', '#2a2e31'], frame: ['paintmetal', '#566068'], accent: ['paintmetal', '#b8742a'], rod: ['chrome', '#c98a3c'], vane: ['vanesteel', '#c4c0b8'], vaneDark: ['vanesteel', '#6c6e70'], vaneEdge: ['vanesteel', '#454a50'], covert: ['vanesteel', '#9ea3a8'], spar: ['paintmetal', '#8e9296'] },      // (its cylinder rods brass-amber, not sky-blue chrome: the eye is its one cool lamp)
     limbs: [ploverLeg, M.mirror(ploverLeg)], neck: { at: [0.34, 0.24, 0], links: [[0.2, 62]] }, head: { len: 0.34 },
-    extras: [{ name: 'whip', type: 'lag', parent: 'body', at: [-0.42, 0.3, 0.1], dir: [-0.3, 1, 0], len: 0.9, lag: 0.22, gain: 1.3, maxDeg: 24 }, ...M.wingExtras(ploverWings)],
+    extras: [{ name: 'whip', type: 'joint', parent: 'body', at: [-0.42, 0.3, 0.1], axis: [0, 1, 0] }, ...M.wingExtras(ploverWings)],
     avatar: { stepWalk: 0.8, stepRun: 1.45, reach: 0.32, lift: [0.09, 0.12], swingGamma: 12, lean: [4, 12], gather: 0.1, tuck: 0.1 } });
   for (const k in V.ways) M.route(k, V.ways[k], { width: { rim: 38, round: 15, bank: 13, brook: 13, east: 14, shelf: 3.4 }[k] || 13, grade: k === 'rim' ? 0.12 : 0.2 });
   M.spawn('crane', { name: 'Crane 1', route: 'round', offset: 0, halts: [{ at: 0.179, hold: 18, move: 'survey' }, { at: 0.62, hold: 12 }] });

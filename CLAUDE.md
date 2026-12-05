@@ -40,8 +40,12 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
 - Never put MP4s (or other large media) in `docs/`. The share image (`docs/og.jpg`: the README's picture, the link
   preview and GitHub's social preview) is 1280×640, ≤ 200 KB.
 - Before finishing any site change, run `node scripts/site-check.mjs` (it serves `docs/` and checks the page at 1280 px and
-  390 px: no console errors or 404s, the walk and `?film=1` load, `demo/iron-valley/` forwards; `--shots <dir>` to look).
-- A film for social media is `node scripts/cut.mjs <realm> --ranges <cut.json>` (checks, parallel render, silent join with
+  390 px: no console errors or 404s, the walk and `?film=1` load, `demo/iron-valley/` forwards, the medium and low tiers are lit; `--shots <dir>` to look).
+- **Nothing visual goes to the owner unaudited** (`references/FILM-QA.md`): `node scripts/film-audit.mjs <realm> [--shots …]`
+  draws a second of each shot at 1440×810 and `scripts/frame-audit.py` fails what flickers between frames; then look at three
+  consecutive frames at 100 % where FILM-QA says, and at the medium and low tiers. Contact sheets are for composition only.
+  Every fault the owner finds goes into FILM-QA.md and, where it can, into a check.
+- A film for social media is `node scripts/cut.mjs <realm> --ranges <cut.json>` (checks, parallel render, a frame audit of every shot, silent join with
   the card only at the end, an MP4 under X's 2:20 and 512 MB). A camera on a moving giant is written in its own frame
   with `node scripts/shot-at.mjs` and drawn with `render.mjs`; `?fault=4` shows every machine's faults often, live.
 - Every link a piece of work was made from is its source: keep `references/SOURCE.md` and the README in step (Poly Haven; AnyMachine as a reference; the three motion-skills skills it grew from).

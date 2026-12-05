@@ -179,6 +179,53 @@ was learned putting scans into it (scanned-realm), then the engine's own list (l
   and on a card at both ends. `title.repo` in the realm's film; the page shows it (a card before the first shot, a mark
   at the bottom right, the card again at the end) and `--join` draws the same on the MP4. `--mute` for a silent copy.
 
+- **The art director's pass (2026-11-28): rust read as camouflage.** → Two causes, both noise with no reason in it: the
+  `paintmetal` scan (`rusty_metal_02`) carries its own big rust blotches and tiles them across a 60 m machine, and the kit's
+  age patches (`weather()`) were thresholded from a low-frequency noise into rust, grime and moss. Neither knew where an edge,
+  a seam or a drip would be. → The kit's geometry writer now carries, per vertex, where it lies on its panel (`edges(k)`,
+  lib/30_geo: `(a, A, b, B)` in centimetres, b up the panel when it stands; boxes and polygons exactly, lofts by their ends,
+  open rims and squared corners, tubes and lathes by their ends, not their poles). The machine shader reads the distance to
+  the nearest edge and how far under the top edge it is: paint chips at edges and corners, rust lifts the paint beside them,
+  streaks run 0.5–2 m down from every seam, grime lies along a face's foot. New materials `works` (paint) and `oxide` (old
+  rust) carry no rust of their own (`wear` in their definition turns the shader on) and the age left in the vertex is even.
+  The old names keep their old look: the sky machine and the walker still use them. *Rules:* a weathering pattern must have
+  a cause you can point at (an edge, a seam, gravity, where water stands); a scan with baked damage is never a livery's base;
+  8 bytes a vertex is the price, and a cap only gets a centre vertex when it is big enough to have a middle (≥ 15 cm) — the
+  first try put one in every rivet and added 12 k triangles to the plover, which is another agent's.
+- **Sky blue on a yellow leg was a mirror, not a paint.** → The "blue stickers" on Ridge's legs were the casing style's
+  inspection hatch in the `joint` role: forged steel, metal 1, roughness 0.4, floating 0.6 m in front of the casing (its
+  place was worked out for the shell style's bulge) — a flat mirror of the sky. The round "blue" hip caps were the same
+  steel. → A casing leg has its own fittings: an access hatch let into the plate (`k.inset`: a dark groove, the cover flush
+  in the casing's paint, hinges, a latch, a stencilled warning), louvres in the back, chevrons on the band under each
+  joint, and joint housings in painted `works`. *Rule:* a metal surface that faces the sky shows the sky — paint what is
+  painted; and a fitting placed by another style's numbers must be checked from a metre away on the close sheet.
+- **A colossus has ~120 k triangles near and they go fast.** → The first pass of hatches, chevrons, cleats, bellows and
+  rivets down every casing corner took Ridge from 108 k to 144 k near and 32 k to 46 k middle. `scripts/tris.mjs` builds
+  every kind's three levels in Node in seconds: run it after adding fittings, before any render. Rivets are 20 triangles
+  each — the first thing to drop; hinges, latches, cleats and armour plates are near-build only.
+- **Far hills tiled in a grid of dark blotches.** → The engine's noise texture repeats every 1/f metres: at the far
+  canopy's 0.031 that is a 32 m grid, and on a hillside a kilometre away 32 m is a few pixels — a regular pattern of dark
+  dots. → Every far lookup is read twice, the second copy turned (a rotation matrix) and at a scale that does not divide the
+  first, re-stretched for contrast; stands of dark conifer and lighter broadleaf come from a third, slower field; scree runs
+  on steep far slopes. That was not all of it: the same frame after the fix still showed the grid. The rest was the land
+  itself — the country beyond the walk was one band of noise (hills all ~220 m across), its biome chose forest or rock by
+  slope, read once per far vertex (8 and 64 m apart), so every hill was a dark wooded back and a pale steep face, all the
+  same size, in rows. → The far hills are domain-warped and given a second, slower octave (only beyond 300 m: the gym's
+  numbers did not move), the slope limit wanders with a noise, a far vertex's biome is the mean of four reads round it,
+  and the shader roughens the edge between wood and rock. *Rules:* any `texture(uNoise, xz * f)` that can be seen from far
+  away needs a second, rotated octave; a pattern that survives a fix to the texture is in the geometry — look at a
+  crop at 3× before changing the shader again.
+- **A far wood was a carpet of white specks against a low sun.** → The billboards were given full albedo, a gloss of 0.5
+  and translucency 0.6: each card caught the sun as a speck. → Far cards −30 % albedo, roughness 0.8–0.9, translucency 0.3;
+  near leaves no glossier than 0.62 and 70 % of their translucency. The lime of the stock birch was a quarter too saturated
+  and a quarter too bright for this valley (overridden in the realm, not the stock).
+- **The rim way was a raw heightfield.** → The way's pressing (cut and fill, a skirt, a dirt print 5 m across for every one
+  of Ridge's footfalls) painted the whole corridor and its banks bare `mud_forest`. Ridge passes a place once a lap. →
+  After the press, the realm paints the corridor back: litter everywhere, grass where it is level, ferns on the banks and
+  thickest in the hollows at their foot, the prints left at a third; and strews stones, boulders, logs and branches (not
+  solid). *Rule:* what a machine's way does to the ground depends on how often it passes — paint the cover back for a
+  giant that comes once in ten minutes.
+
 ## Scans in the engine (scanned-realm)
 ## Scans
 
@@ -781,6 +828,139 @@ after a run of slow frames, and none in safe mode; a desktop picture is at most 
 full-screen pass has an absolute pixel budget, never only a share of the screen; test the largest screen a visitor may
 bring (a 5K iMac, a 4K monitor at 2×), not only the CPU renderer's 1280.
 
+**The post pass: a milky picture, lightning that turned the world up, rain like warp speed** (a reviewer's numbers on the
+film, 2026-11-28: night frames between luma 38 and 100, a flash taking the median from 50 to 229).
+- *A lift added before the display gamma.* The grade's lift (0.004–0.034 linear, after AgX) looked like nothing in the
+  code and was 8–40 grey levels on screen: 0.004 linear is 0.08 after the 1/2.2 power. *Fix:* the lift a tenth of that,
+  night's coolness put into the mids (the split tone), a soft black point (c²/(c+bp)), grain faded out of the blacks.
+  *Rule:* any offset added in linear light is judged in display values; measure p1 of a night frame, not the code.
+- *Bloom that adds a veil.* The upsample chain added every level at full weight, so the bloom of a flat field was six
+  times the field, and `mix(c, bloom, k)` laid a wide grey glow over everything near anything bright. *Fix:* the levels
+  weighted toward the wide ones and summing to one, and bloom *moves* light: what a pixel gave to the blur is taken off it
+  (c + (bloom − prefilter(c)) · k), so a uniform field is left alone and only what stands out of its surround spreads.
+- *Lightning as a number every pass added.* The flash (uWx2.w) was added undirected to the sky (×2.5), to every air step
+  (×6) and to every surface (×5, under roofs too) — a white frame with the cloud darker than the sky. *Fix:* the flash
+  has a place (the strongest of the bolt, the deck flash and the sky's own strikes, gathered in `R.gatherFlash` after every
+  frame hook has run), surfaces take it by N·L with the sky they see (canopy, the lane's share of sky, a walk over the
+  height map of built things toward it), the air by a forward phase, the sky only where the deck is cloud. Its gains are
+  a tenth of the old ones: a real flash is a hundred times the night sky; the picture wants about ten. And between two
+  strokes the light falls to ~5 %, never a plateau.
+- *Rain a frame's exposure long.* Streaks of 0.5–0.9 m at 0.36 alpha are a starburst when the camera looks up. *Fix:* a
+  drop travels speed/48 s in a 180° frame (0.3–0.4 m), alpha ~0.16 falling with distance, streaks seen end on faded out,
+  lit by the lamps they pass (forward scatter), far rain as sheets on cylinders round the eye; splashes are 2–4 cm crowns.
+- *Camera motion blur blurs what the camera follows.* With no per-object velocities a shutter smears a body the camera
+  tracks. *Fix:* the blur fades out nearer than ~10 m and a sharp thing in front is not gathered into the blur behind it;
+  films only (`?mblur=1` to force), at most 24 px of a 960 px frame, taps capped by a pixel budget.
+
+**The walker flew like a sign on a string: no take-off, no landing, a fan for wings** (an animator's and an art director's
+review of the wing shots, 2026-11-28; `lib/48_mech_wings.js`, `lib/48_mech_avatar.js`, `lib/80_player.js`).
+- *A cut hid a landing that was never animated.* The camera switched on the frame `P.flying` went false: the legs teleported
+  from the trailing pose to both feet planted, the body pitched 40° in a fifth of a second, the speed went from 12 to 3.5 m/s in
+  one frame. *Fix:* the flight is one pure function (`M.flight`) that the page and the gym both fly; the gym flies the walker
+  through run, launch, climb, glide, banks, dive, flare and landing (`M.flightExercise`) and judges every frame at 24 fps —
+  feet against the body, soles, body pitch, wing joints, slip in the run-out, gather, give, legs reached at touchdown.
+  *Rule:* if a motion is only ever seen across a cut, it is not there; make the gym watch it.
+- *A flare that adds lift is a hover.* `vyT += brake·2.2` held the body a metre up for two seconds while the speed bled to
+  the stall. *Fix:* a flare softens the sink (×0.65) and the speed (−7 m/s²) and is damped in slowly; it starts from the time
+  to contact, never beats inside it, and the legs reach once and keep reaching.
+- *The feet must meet the ground the frame it is met.* `P.y` is where the feet are, the body rides `ride` above it: with the
+  legs reaching forward and down, they were 0.3 m short at contact. *Fix:* while reaching, the body rides down to where the
+  reaching feet touch (`hang`); touchdown plants them where they are.
+- *Flight poses broke the cylinders.* Trailing legs need the ankle folded to 110° and the knee open to 40°; the fit had only
+  seen the walk (24° of ankle) and the gym measured a rod out of its barrel only in the walk. *Fix:* the poses are searched
+  against the hinge ranges, blended round the hip (a straight blend from trailing to reaching folds the leg up half way), and
+  the avatar's lap holds the flight so the cylinders are fitted to both. A knee range of 91° had no anchor pair; 75° had.
+- *A cast sheet that overrides one part lies about the rest.* `?wings=beat` put the beat on every row, the walk included: the
+  reviewer read a crest standing off the back from the walk tiles. The real fold lay low but drooped down the flanks 0.3–0.6 m.
+  *Fix:* the fold was searched numerically (tips 3–8 cm over the back, vanes within 14° of it, the last primary over the tail),
+  the gym fails a vane tip more than 0.15 m over the back or 15° off it, and the flight rows hold one pose across their views.
+- *The vanes read as tiled paper.* The ceramic recipe draws panel seams at every tile edge, and each `mat()` call moved the
+  UV offset, so every segment of a vane started a new tile. *Fix:* a brushed-steel recipe (`vanesteel`, grain along the
+  feather), one UV offset per vane, the temper colours in the vertex tint.
+- *Soles snapped at 24 fps in the walker's own exercise*, which never measured them: a leap's air pose turned the sole 24° in
+  a frame on take-off and back on landing, and a running swing of 0.2 s turned it 26°. *Fix:* the sole eases flat over three
+  frames after a landing, a swing's toe angle is capped by its time (48°/s), and the avatar's audit measures `footTurn`.
+- *A cut list's numbers can be impossible.* WU-a's camera at 9 m with fov 38 cannot hold the walker and Ridge's head (26 m
+  higher, 26 m further): check the geometry before the render (it needs 20 m and a 46° lens, tilted up 11°).
+- *Two names, one key.* The avatar's audit already had `flight` (the share of a run in the air); a flight audit flagged with
+  `flight: true` sent the walker's audit down the wrong judge. Flags that pick a judge are unique (`flightEx`).
+
+**Nimbus's cloud, second pass: from "smoke" to cloud** (2026-11-28, the owner: "구름은 더 고퀄리티 부피감있는 … 안에 거대한 기계
+있다는 느낌도 안 드네").
+- *Wisps everywhere read as smoke.* A curl distortion and inverted Worley detail strong enough to make the base wispy, applied
+  up the whole height, turned the bank into swirls. *Fix:* wisps only in the bottom tenth, the curl a third as strong above,
+  and the coverage-cut density pushed up (`sat(d × 2.2)`, less in a storm) so erosion carves billows out of a solid, not a haze.
+- *Narrow columns read as flames.* A weather map at 1/590 m gave towers a few tens of metres across that tapered to spikes.
+  *Fix:* a broader map (1/900 m) and a softer top taper. *Rule:* a tower is wider than it is tall above the base layer.
+- *A detail that hides what it should show.* Propeller-wash tunnels behind the engine cars sat exactly at the gondola's height
+  and opened the storm round it. *Fix:* weaker, shorter, and not in a storm. Judge every density cut by what it uncovers.
+- *A ship hidden is not a ship felt.* A storm dense enough to hide the hull also swallowed every reveal. *Fix:* the storm's
+  base rises just under the envelope (the gondola town hangs out of it), the reveal flashes walk along the hull 60–120 m
+  behind it as seen, and on their frames the hull's own shadow mesh is drawn into a depth map from the flash so its real
+  outline casts shafts through the lit cloud.
+- *Paint on pillowed cloth.* Once each envelope panel bulged 0.36 m, the hull number's 1 × 2-quad letters cut through the
+  pillows and vanished in places. *Fix:* paint and patches subdivided to about half a metre.
+- *Rings in clear sky were a NaN.* `remap(base, 1 − scud × 0.55, 1, 0, 0.7)` divides by `scud × 0.55`; with no scud (clear
+  weather) it was 0 / 0, and the NaN came out as hollow loops and smoke rings wherever the march met it. *Fix:* only remap
+  when `scud > 0.001`. *Rule:* every `remap` whose low edge is a weather number is guarded, and a strange shape in the
+  cloud is first checked for NaN (paint `isnan(d)` red) before any noise is retuned.
+- *Eroding Worley cells leaves walls.* Wispy (non-inverted) erosion through the whole height ate the cell centres and left
+  their borders standing: honeycomb ribs, not billows. *Fix:* puffy (inverted Worley) erosion everywhere, wispy only in
+  the bottom 15 %, the curl there only (a third as strong), and the cut steepened after the erosion, not before, so the
+  bank is a solid with crisp rounded lobes. Judge from the floor at midday and from flight height.
+- *A storm from the side needs dark between strokes.* At night the hull's warm glow and its red beacons lit the cloud
+  round it like lamps, so the silhouette never went black between the flashes. *Fix:* glows a few hundredths, the
+  storm's march box no wider than 1.25 × its radii and its long steps capped at 25 m (fewer smeared blocks at 450 m).
+
+**The giants' beams cut pale shapes round their own legs** (N1, the owner, 2026-11-29). Ridge's eye beams in mist glowed
+behind its front legs, and the legs read as hard flat cut-outs of the glow. *What it was:* a depth map from each eye
+(`?beamdbg=2` makes everything in a map cast) showed the legs are mostly *not* in the beams (2–28 % of a map covered): the
+camera sees lit air behind the legs that the lamp sees freely. What made them cut-outs was that a leg standing beside a
+bright shaft got no light from it at all — black against glowing mist. *Fix:* both — the one or two brightest machine
+beams get a 384–512² depth map a frame (75_post `R.beamShadows`: a perspective camera down the beam, the machines skinned
+with a material that leaves out a clear radius round the lamp, since the head and hood fill the map otherwise), asked by
+the air at every step and by the light pass; and a soft fill from the beam's axis by the air's density for what stands
+beside it. *Traps:* the map's field of view must cover the cone's soft edge (acos(0.97·cos cone)), not the cone; and
+`readRenderTargetPixels` on a one-channel target returned nonsense in a probe — read an RGBA target when measuring a map.
+
+## A black world on the lower tiers, and no error to say so (2026-11-29)
+
+The beam shadow maps were bound to the light pass on every tier, but drawn (and so set up) only on high and ultra. On medium
+and low the light pass sampled a shadow sampler bound to a depth texture that had never been allocated: every draw of that
+pass was invalid and the world came out black under a lit sky — with nothing in the console, and every check green, because
+the checks ran on the high tier. Set a render target up when it is made (render a clear into it), not when it is first
+drawn; and `site-check.mjs` now opens the medium and low tiers too and fails a picture that is not lit.
+
+## The giant's legs "sizzling": the bounce light, not the paint (2026-11-29)
+
+At night, under its own eye lamps, Ridge's legs and body crawled with pale and orange blocks that changed every frame. It was
+not the new wear, the moss or aliasing (supersampling only made the blocks smaller): with `?off=gi` they were gone. The
+screen-space bounce (`giFS`) gathers last frame's picture along four rays a pixel at half size; a ray that met a lamp's own
+lens, or the patch right under a lamp, brought back light tens of times a wall's and splashed it as a block that moved with
+the noise. What glows (G-buffer emission) now sends no bounce — its light is the lamp's, already counted — and what a ray
+brings back is held to a sunlit wall's. To find a flicker, switch passes off one at a time (`?off=gi`, `ao`, `lamps`,
+`beamsh=0`) and compare consecutive frames at 100 %.
+
+## Why faults reached the owner: what we looked at could not show them (2026-11-29)
+
+The giant's sizzling legs, the beam cut-outs, the grainy storm cloud, the sizzling forest and the black lower tiers were all
+in previews that had been "checked": key frames, 2 fps contact sheets at 320 px, the high tier. A flicker lives between two
+consecutive frames at a pixel's size; a contact sheet samples one frame in twelve at a quarter of the size, so it cannot show
+one. An agent's report and its sheets are the same kind of evidence. Since then: `frame-audit.py` reads consecutive frames
+at the film's size and marks what goes and comes back; `film-audit.mjs` draws a second of every shot for it; `cut.mjs` will
+not join a cut that fails it; `site-check.mjs` opens the medium and low tiers; `references/FILM-QA.md` lists every fault
+found, how it showed and what catches it. Look at the evidence at the size and rate the viewer will.
+
+## The audit that cried flicker: motion is not flicker (2026-12-02)
+
+`frame-audit.py` first compared each pixel with itself across three frames. On a flying shot over the forest it reported
+440 ‰ — and nothing changed it: wind off, shadows off or at 4096, GI and AO off, motion blur off, 2× supersampling, sub-frames.
+The camera moved fine leaves up to four pixels a frame; a pixel saw leaf after leaf, values that jump up and down by chance.
+Each 16 px block is now matched in the frames before and after (±10 px) before it is compared: the flight comes to 3 ‰ (the
+walker's own wing beat), while the real fault it was built for (the giant's GI blocks) still reads 22 ‰ against 0.2 ‰ fixed.
+A check is calibrated on a known fault and a known clean shot before its number is trusted; when nothing moves the number, doubt
+the measure.
+
 ## A card that loses its context even in safe mode cannot be guessed at from here (2026-12-02)
 
 The owner's 2019 iMac (Radeon Pro 580X, Chrome on Windows through Direct3D 11) lost the WebGL context on the live page in
@@ -789,3 +969,80 @@ the site ("context loss and was blocked"; only quitting Chrome fully clears it).
 render. So the page can now find out on the machine itself: `?diag=1` walks a ladder of ten steps, from nothing optional at a
 megapixel up to the high tier, twelve seconds each, writing which lived; a step that loses the context is written down and the
 next one opened; the table at the end is what to send. A loss in safe mode now also falls back once more, to `?safe=2`.
+
+## The bank "smeared brown blobs": four causes, none of them the step count (2026-12-02)
+
+- *A Worley fbm lives in a narrow band.* The erosion's thresholds came from `m.g·0.55 + m.b·0.3 + m.a·0.15` (and the
+  detail volume likewise): about 0.5 ± 0.13 everywhere, so every edge was eroded by the same amount — a shrink, not a
+  carving. *Fix:* stretch it to the full range first (`sat((f − 0.5)·3 + 0.5)`). *Rule:* before tuning an erosion,
+  paint its threshold as the colour (`L = vec3(f)`) and look: if it is a flat grey, nothing will be carved.
+- *An outline the erosion cannot reach.* `remap(base, 1 − cov, 1, 0, 1)` divides by the coverage; where the outline's
+  coverage runs out it is a cliff from 0 to 1 a metre wide, and erosion only moves a cliff. *Fix (film):* a margin of
+  fixed depth, `sat((base − (1 − cov)) / 0.24)`. The hull's core (a smooth egg) is lobed by the noise's own cells too.
+- *A forward-peaked phase function seen side-on gives nothing.* HG(0.82) at 90° is about 0.01: the sun added almost
+  nothing and the sky's light made the bank one flat grey. *Fix (film):* half of each octave isotropic (a thick cloud
+  scatters many times), the octaves falling off faster, the scattered light weighted by its in-scatter probability
+  (Nubis: thin edges and the base darker), the sky's light weaker in the folds.
+- *A fixed dither must be white.* Interleaved gradient noise held still in a film frame (no history to average it) drew a
+  diagonal moiré over the whole bank; one light-march jitter per pixel lit whole pixels lighter or darker. *Fix:* a white
+  hash for the march's start, the light's jitter changing step by step.
+- *A test that did not test.* `trailer.mjs` draws the page as last built; it does not build. Three debug renders
+  "proved" the bank unchanged by edits that were never in the page. *Rule:* build before every trailer render
+  (`cloud-crops.mjs` and `film-audit.mjs` do), or run a probe that does.
+- *A flash lights the thinnest cloud.* In a rod strike the clearing round the hull leaves thin cloud lit hot, and one
+  march a pixel speckled it white and black. *Fix:* three marches a pixel on a flash's frames only (film).
+- *Two more blurs in WC that are not the cloud:* the lens (the shot focuses on the walker; the sky is at infinity) and
+  the camera's motion blur. Judge a cloud with `?off=dof` once, so its own softness is not hidden behind the lens's.
+
+## The first frame of every shot was smeared, and no audit looked there (2026-12-03)
+
+Trap: `C.begin` warmed the TAA history and the shutter's previous camera with `cam(0)` before the shot's first `act` ran. A
+shot whose `act` moves something at s = 0 (WP boards the walker on the ship's deck; the camera looks at the walker) then drew
+its frame 0 with the blur of a swing that never happened — WP and WA smeared corner to corner, WS lit by a stale flash. It
+had been there in every render; contact sheets and the flicker audit sample the middle of a shot, so nothing looked at a cut.
+Fix: warm on the shot's first drawn frame, inside `step`, after `act` and `aim`. Guard: `film-audit.mjs` checks each shot's
+cut-in with `frame-audit.py --cut` (frame 0→1 change against the median after it; SMEAR above 1.5×).
+The same night: three shots cut inside themselves (WU, WR, WL) and WU's cut frame was smeared the same way, and a render that
+went on after a stop stepped where it began (4 frames of lead for a history that keeps 0.9 a frame). The engine now treats an
+eye leap as a cut, `trailer.mjs` leads by 24 frames, and `--cut` reads every frame pair of a shot for a step.
+
+## WebGPU works here, with one set of flags (2026-12-04)
+
+The owner asked whether a WebGPU page (akella's codevember 24 "nest", three.js WebGPU) could be rendered in this GPU-less
+container at all. It can. `node scripts/webgpu-probe.mjs` proves it in a minute: an adapter (google / swiftshader), a
+compute pass with correct results, and a canvas the screenshot sees. The traps, in the order they cost time:
+
+- `navigator.gpu` is missing on `about:blank` (not a secure context): probe from a page on localhost.
+- Only the full Chromium (`channel: 'chromium'`) with `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan
+  --use-vulkan=swiftshader --use-webgpu-adapter=swiftshader` gets past the first canvas. Without `--use-angle=vulkan` the
+  device is lost there ("A valid external Instance reference no longer exists"), in the headless shell too.
+- `--disable-vulkan-surface` renders but never presents: the screenshots came out the page's own grey for an hour of
+  rendering. A probe that only checks "no error" passes; read a pixel back, as the probe does.
+
+The nest page then drew its wood here (two frames at 540×960, about four minutes apart at `nice 19` beside a four-browser
+film render: not a measure of its speed). The look gap with it is not WebGL 2 against WebGPU: its main page is fragment
+work WebGL 2 can do. Measured the same way, its frames have a 2nd-percentile luminance of 0.00, mids of 0.06–0.13 and a
+third to a half of the picture under 0.06; our day shots 0.12–0.15, 0.32–0.41 and none: lifted blacks and flat mids, from
+front light, mist and fill where it shoots into the sun, and a weak grade (theirs: AgX, contrast 1.5, black crush 0.025,
+teal shadows and warm lights, vignette 0.35). What only WebGPU affords is compute: many real lights (its fireflies, ReSTIR over a BVH), GPU-built data, more
+draws for the CPU's time.
+
+## The iMac's lost context was one vertex shader Direct3D cannot compile, not its size or its passes (2026-12-05)
+
+The owner's 2019 iMac (Radeon Pro 580X, 5K, Windows through Boot Camp; Chrome draws WebGL with ANGLE on Direct3D 11) lost
+the context on the live page at every tier and size — high, medium, low at 3.7 MP, safe mode — and each loss made Chrome
+block WebGL for the site until it was restarted. Guesses (the screen's 8.3 million pixels, the medium tier's passes) were
+wrong; `chrome://gpu`'s **Log Messages** had the answer: `error X4532: cannot map expression to vs_5_0 instruction set` →
+`Error compiling dynamic vertex executable` → `GPU_EXIT_ON_CONTEXT_LOST`. The motes (and the dust, sparks and rain's
+`sunAt`) ask the sun's shadow in their *vertex* shader; `shadowTap` sampled the shadow map with `textureLod(…, 0.0)`, which
+ANGLE writes as `SampleCmp` — a pixel-stage instruction (the same span drew "gradient instruction used in a loop" warnings in
+the pixel shaders). The vertex compiler refuses it and the context is lost at the first draw. Nothing here could see it:
+ANGLE on Linux and macOS runs on GL or Metal, where the same GLSL compiles.
+
+*Fix:* `LR.sh(src, true)` defines `SH_VS` in every vertex shader, and under it `shadowTap` uses plain `texture()` — level 0 by
+definition in a vertex shader, which ANGLE writes as `SampleCmpLevelZero`. *Guard:* `check.mjs` reads every vertex shader the
+page made (`LR.shVS`) and fails `textureLod` / `textureGrad` on a shadow sampler, or a derivative, there. *Tools:* a
+hand-typed `?diag=N` now opens step N as the ladder would (it opened the full page); a loss inside the ladder is written down
+at once (it detoured through safe mode, which a blocked Chrome turned into NOGL); the browser's own reason and the screen's
+size go in the table and on the trouble card; 2 MP and 3.7 MP steps sit between a megapixel and the screen. *Rule:* when a
+Windows machine loses the context, ask for `chrome://gpu`'s Log Messages before guessing — Direct3D names the shader line.

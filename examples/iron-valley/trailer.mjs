@@ -59,8 +59,18 @@ if (sound) {
   if (wav.none) console.log('no sound:', wav.none, wav.events); else { const pcm = Buffer.from(wav.b64, 'base64'), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(wav.sr, 24); h.writeUInt32LE(wav.sr * 4, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40); writeFileSync(out + '/cine.wav', Buffer.concat([h, pcm])); console.log(out + '/cine.wav', (wav.n / wav.sr).toFixed(1) + ' s', JSON.stringify(wav.kinds), 'peak', wav.peak.toFixed(2)); }
   await browser.close(); process.exit(0); }
 for (const n of only) { const N = await page.evaluate((n) => window.cine.frames(n), n);
-  if (dry) { await page.evaluate((n) => window.cine.begin(n, false), n); for (let k = 0; k < N; k++) { const r = await page.evaluate(() => window.cine.tick(false)); if (k % 12 === 0 || k === N - 1) console.log(n, JSON.stringify(r)); } continue; }
+  if (dry) { await page.evaluate((n) => window.cine.begin(n, false), n); let near = null; const [d0, d1] = RANGE[n] || [0, N];
+    for (let k = 0; k < N; k++) { const r = await page.evaluate(() => window.cine.tick(false)); if (r.leap) console.log(n, 'LEAP at frame ' + k);
+      if (r.lens && k >= d0 && k < d1) { const d = parseFloat(r.lens.split(' ').slice(-2)[0]); if (!near || d < near.d) near = { d, k, what: r.lens.split(' ')[0] }; near.n = (near.n || 0) + 1; }
+      if (k % 12 === 0 || k === N - 1) console.log(n, JSON.stringify(r)); }
+    // (the camera nearer than 0.4 m to a placed object's box, within the frames the cut keeps: LENS — under 0.15 m the object's
+    // surface or its cut by the near plane fills a corner of the picture; read those frames)
+    if (near) console.log(n, `LENS ${near.d < 0.15 ? 'NEAR' : 'ok  '} nearest ${near.what} ${near.d.toFixed(2)} m at frame ${near.k} (${near.n} frames under 0.4 m)`); continue; }
   if (keys) { const want = (opt('at') ? opt('at').split(',').map(Number) : [0.12, 0.55, 0.95]).map((q) => Math.round(q * (N - 1))); await page.evaluate((n) => window.cine.begin(n, true), n); for (let k = 0; k < N; k++) { const near = want.some((w) => k >= w - 3 && k <= w); const r = await page.evaluate((d) => window.cine.tick(d), near); if (want.includes(k)) { const f = `${out}/key-${n}-${want.indexOf(k) + 1}.jpg`; await save(f); console.log(f, JSON.stringify(r)); } } continue; }
   const sd = `${out}/${n}`; mkdirSync(sd, { recursive: true }); const t0 = Date.now(); await page.evaluate((n) => window.cine.begin(n, true), n);
-  const [r0, r1] = RANGE[n] || [0, N]; for (let k = 0; k < Math.min(N, r1); k++) { const f = `${sd}/f_${String(k).padStart(5, '0')}.jpg`, skip = k < r0, have = skip || existsSync(f), soon = k >= r0 - 4 && !existsSync(`${sd}/f_${String(Math.min(N - 1, k + 4)).padStart(5, '0')}.jpg`); await page.evaluate((d) => window.cine.tick(d), !have || soon); if (!have) await save(f); if (k % 24 === 0) console.log(n, k, '/', N, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } }
+  // (the frames before the first one saved — a cut that starts mid-shot, a render that goes on — are drawn but not kept, LEAD
+  // of them: the film's history keeps 0.9 of itself a frame, so after 4 two thirds of it was still stale and the picture
+  // stepped where the saved frames began (WA, 2026-12-03: 1.7× the change of its neighbours); after 24, under a tenth)
+  const LEAD = 24;
+  const [r0, r1] = RANGE[n] || [0, N]; for (let k = 0; k < Math.min(N, r1); k++) { const f = `${sd}/f_${String(k).padStart(5, '0')}.jpg`, skip = k < r0, have = skip || existsSync(f), soon = k >= r0 - LEAD && !existsSync(`${sd}/f_${String(Math.min(N - 1, k + LEAD)).padStart(5, '0')}.jpg`); await page.evaluate((d) => window.cine.tick(d), !have || soon); if (!have) await save(f); if (k % 24 === 0) console.log(n, k, '/', N, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } }
 await browser.close(); console.log('done', only.join(','));

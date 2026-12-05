@@ -68,6 +68,19 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   out of the base, a glimpse where the cloud thins), with something small nearby to give it scale.
 - **The page runs on an ordinary Mac** (2026-11-28, a 2019 iMac 5K lost its WebGL context and Chrome blocked the site):
   every full-screen pass has a pixel budget, whatever the screen; a slow GPU gets a cheaper tier, never a lost context.
+- **Everything is old: nothing shines** (2026-11-29, on the walker's steel wings: "낡은 기계니까 광택은 잃었을것같아 페인트가
+  벗겨지고 녹이슬엇을거잖아"): paint gone matte and chipped to dull steel, rust in the chips and running from the rivets — the
+  wings and the walker included. A new material starts matte and worn, never mirror or chrome.
+- **Look at frames up close, frame by frame, at the film's resolution** (2026-11-29, "프레임 주변같이 찍어서봐 … 다리도
+  자글자글한무언가있어 / 구름도 프레임단위로"): grain, blocks, flicker and cut-outs (a lamp's beam with no shadow, a cloud at
+  half resolution) are found at 100 % crop over consecutive frames, not on a contact sheet.
+- **A fault the owner has found never comes back** (2026-11-29, "그동안 나왔던 문제점은 다음에는 발생하지않도록 해줘 /
+  프레임을 보면서도 이렇게 이상한것들을 못찾는 이유는 뭔지 개선하고 다음부터는 새세션이나 컴팩트후에도 그렇지않도록"): every
+  fault goes into `references/FILM-QA.md` (how it showed, the cause, what catches it, the fix) and, where a machine can see
+  it, into a check (`frame-audit.py`, `site-check.mjs`, gym or check). Nothing goes to the owner before
+  `node scripts/film-audit.mjs <realm>` (or `cut.mjs`, which audits every shot) passes and the FILM-QA pass is done. The
+  reason faults were missed: frames were judged on contact sheets (2 a second, 320 px) and on the high tier only — a flicker
+  lives between two frames at a pixel's size, and a broken lower tier only shows on that tier.
 - **Films look sharp**: the soft look of a CPU render is the engine's to fix (render size, sharpening, no haze), not an
   excuse ("영상은 좀 뿌옇다").
 
@@ -108,6 +121,13 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   address on every frame (people repost others' work as their own); © and no-reuse line on the card (MEDIA-LICENSE.md).
 - **Show the range of what was made**: morning mist to night, weathers, far giants passing, a camera that flies with a
   bird and comes down to the walker, like a game's trailer ("영화연출 트레일러 영상들처럼 게임소개하듯").
+- **No composition twice; everything made, once, at its best** (2026-12-05, on the 3:26 YouTube cut: "비슷한 구성을 두번
+  반복해서 늘린것 같아보여. 비슷한구도와 그런게 너무 많아", then "만들어진것들을 최대한 다양하게 잘 보여주도록 구성해줘"). A
+  film is written as a scenario first (`examples/<realm>/SCENARIO.md`): every machine kind, place, weather and light,
+  camera and engine feature the realm has gets one shot that shows it best, and a kind of shot is used once — one golden
+  hour, one boarding of a giant by lift and one landing on a deck, one low shot through grass, one walker-beside-a-machine.
+  The clock in the film only runs forward (a second golden hour after dusk read as the day played twice). Show the owner the
+  shot list with stills (an artifact) before the long render; long is fine for YouTube when nothing repeats.
 - **Post copy**: one text for every platform; current, not dated ("3d 세계라니 … 구닥다리"): research what is posted on
   X now, here and abroad, before writing; "made with AI" is the hook, not a technical breakdown.
 

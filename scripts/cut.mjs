@@ -7,6 +7,7 @@
 //   2. splits the shots into --groups lists of about equal frame counts and draws each list in its own browser, at once (a
 //      stopped render goes on: frames already drawn are kept; each list is tried three times)
 //   3. writes the cut's order and ranges into out/<name>/cut.json (the parallel renders each wrote their own part of it)
+//   3. audits every shot's frames for flicker (scripts/frame-audit.py, references/FILM-QA.md); a failing shot stops it
 //   4. joins it silent (trailer.mjs --join --nohead --mute: the title card only at the end, the repository at the foot of
 //      every frame), enlarged to --w, and encodes out/<name>-1080p.mp4 for X, Threads and Facebook (H.264 high, yuv420p,
 //      faststart, crf 21: about 15 Mb/s); --sheet adds out/<name>-sheet.jpg, a still every 5 s, to look over before posting
@@ -50,6 +51,17 @@ const draw = (list) => new Promise((done) => { let tries = 0; const go = () => {
 console.log(lists.map((l, i) => `  list ${i + 1}: ${l.shots.join(',')} (${l.n} frames)`).join('\n'));
 const codes = await Promise.all(lists.map(draw)); if (codes.some((c) => c)) { console.error('a list did not finish: run again (drawn frames are kept)'); process.exit(1); }
 console.log(`drawn · ${clock()}`);
+
+// 2b. frame audit (references/FILM-QA.md): every shot's frames, three at a time, for what flickers between them — a fault a
+// contact sheet cannot show.  A shot that fails stops the cut before it is joined (--no-audit skips it; the report and the
+// marked frames are in out/<name>/audit/)
+if (!has('no-audit')) { const r = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), ...order.map((n) => join(realm, 'out', name, n)), '--out', join(realm, 'out', name, 'audit'), '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' });
+  if (r.status) { console.error(`frame audit failed: open out/${name}/audit/*-flicker.jpg, fix the source (FILM-QA.md), draw those shots again`); process.exit(1); }
+  // and the cuts and steps: a smeared first frame, a frame that jumps (a camera that jerks as the walker lands or boards — WR
+  // and LIFT1 in the long cut, 2026-12-04 — or a render that went on). FILM-QA asked for it before every join; now it is run
+  const c = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), '--cut', ...order.map((n) => join(realm, 'out', name, n)), '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' });
+  if (c.status) { console.error('cut audit failed: a SMEAR or a STEP above — open those frames at 100 % (FILM-QA.md), fix the source, draw those shots again'); process.exit(1); }
+  console.log(`audit OK · ${clock()}`); }
 
 // 3. the cut, whole
 const cutFile = join(realm, 'out', name, 'cut.json'), cut = existsSync(cutFile) ? JSON.parse(readFileSync(cutFile, 'utf8')) : {}; cut.order = order; cut.range = ranges; writeFileSync(cutFile, JSON.stringify(cut));

@@ -3,7 +3,7 @@
 LR.start({
   // scans (assets.json → fetch-assets.mjs): each surface takes the place of the recipe of the same name at its real size
   materials: async (LR) => { const P = LR.mat.photo, MD = LR.models;
-    P('litter', 'forest_leaves_03', { tile: 2.3 }); P('dirt', 'mud_forest', { tile: 2.4 }); P('gravel', 'river_small_rocks'); P('rock', 'mossy_rock', { gain: 0.9 }); P('barkpine', 'pine_bark', { tile: 1.6 }); P('bark', 'pine_bark', { tile: 1.4 });
+    P('litter', 'forest_leaves_03', { tile: 2.3 }); P('dirt', 'mud_forest', { tile: 2.4, gain: 0.85, tint: [0.92, 0.94, 0.92] });      /* (a little less chocolate: bare earth under a forest is grey-brown) */ P('gravel', 'river_small_rocks'); P('rock', 'mossy_rock', { gain: 0.9 }); P('barkpine', 'pine_bark', { tile: 1.6 }); P('bark', 'pine_bark', { tile: 1.4 });
     P('cobble', 'asphalt_02', { pom: 0.006, moss: 0.6 }); P('asphalt', 'asphalt_02'); P('concrete', 'dirty_concrete', { gain: 0.92 }); P('slab', 'cracked_concrete', { like: 'concrete', gain: 0.85, pom: 0.008 });
     P('paintmetal', 'rusty_metal_02', { gain: 0.9 }); P('rustplate', 'rust_coarse_01'); P('corrugated', 'corrugated_iron_02', { like: 'rustplate', moss: 0.5 });
     await MD.load(['covered_car', 'concrete_road_barrier_02', 'old_tyre', 'rusted_wheel_rim_01', { id: 'barrel_03', metal: 0.5 }, 'old_military_crate', { id: 'metal_jerrycan', metal: 0.5 }, 'portable_generator', 'utility_box_01',

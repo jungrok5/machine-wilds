@@ -101,3 +101,29 @@ When you add a skill, these go in alongside the body checks in `CONTRIBUTING.md`
 6. **`references/LESSONS.md`**: what looked like slop, why, and what fixed it — one or two lines each.
 7. **Per frame, at the film's rate**: a value that jumps between two frames (a foot's angle, its speed at lift-off or touchdown)
    reads as a snap whatever the curve means; measure at 24 fps (`gym.mjs` fails a foot turning > 15° in a frame).
+
+## Flight (the walker's wings, from an animator's review, 2026-11-28)
+
+What a flying machine needs, as rules (`lib/48_mech_wings.js` flies it — `M.flight` — for the page and the gym alike;
+`gym.mjs` judges the wing exercise and the walker's flight exercise):
+
+1. **A take-off is anticipated.** On the ground the wings open while the body gathers (0.2 s, 16 cm down, a little nose up),
+   the arm is most of the way out by lift-off, the legs push (feet planted 0.06 s while they straighten), then the knees fold
+   and the legs trail. The first stroke starts at the top and its downstroke lifts (`launchGather`).
+2. **A landing is animated, never hidden by a cut.** Time to contact under 0.8 s: the legs reach forward and down, the wings
+   spread and brake; the flare softens the sink, it does not hover; touchdown plants the feet where they reached, the knees
+   give (`landGive`), the body pitches with its momentum (up, then forward, then its stance), the speed runs out in steps,
+   the wings stay open 0.3 s, raised and balancing, then fold. No speed or pitch cut in one frame (`bodyTurn` 8°/frame).
+3. **A beat has power.** The body heaves with each downstroke and the lift pulses with it; the downstroke is under half the
+   beat; the upstroke leaves the bottom briskly and eases into the top; elbow and wrist lag the shoulder a little (not seven
+   frames).
+4. **A glide is alive.** Each wing takes its own gusts (the body rolls with the difference), a wave runs out the primaries,
+   the tips flutter, and every few seconds it trims (a half-beat or a ruffle).
+5. **Banking leads the turn.** The bank follows the stick, the turn follows the bank (a level turn); the outer wing lifts
+   into it a moment ahead.
+6. **The fold lies flat.** Folded vanes within 15° of the back, tips no more than 0.15 m over it, primaries crossing over the
+   tail (`foldHigh`, `foldTilt`); a folded wing bounces with the body and rattles at each step.
+7. **The opening is a snap, the arm a hard stop.** Arm bones ease out into a stop with a steel shiver; only the feathers ride
+   springs. Closing runs elbow, wrist, shoulder, and no feather folds before the bone it is on.
+8. **Legs in flight stay inside what their cylinders follow.** Trail, tuck and reach poses are searched against the
+   cylinders' ranges, and the cylinders are fitted to the flight as well as the walk (the avatar's lap holds both).
