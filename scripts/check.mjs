@@ -36,6 +36,15 @@ if (!args.includes('--walk')) for (const course of [false, true]) { let res; try
       for (let t = 0; t < span; t += fa || fb ? 0.5 : 1) { const p = res.LR.mech.cmd(a, t).body.p, q = res.LR.mech.cmd(b, t).body.p; let d = fa && fb ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) : Math.hypot(p[0] - q[0], p[2] - q[2]); if (fa !== fb) { const fl = fa ? p : q, wk = fa ? b : a, top = res.LR.mech.cmd(wk, t).ground - wk.K.spec.ride + tall(wk); if (fl[1] > top + 6) d = 1e9; } if (d < near) { near = d; at = t; } } if (near < need) fail.push(`machines · ${a.name} and ${b.name} come within ${near.toFixed(1)} m of each other at t = ${at} s (their legs need ${need.toFixed(1)} m): space their offsets or part their ways`); } } }
 let ctx; try { ctx = await open(); } catch (e) { console.error('FAIL:', e.message); process.exit(1); }
 const { browser, page } = ctx;
+// Direct3D 11's vertex stage (Chrome on Windows) has no pixel-stage instructions: ANGLE turns textureLod / textureGrad on a
+// shadow sampler, and any derivative, into ones it refuses ("X4532: cannot map expression to vs_5_0"), and the page loses its
+// context at the first draw — invisible here, where ANGLE runs on GL (LESSONS 2026-12-05). Read every vertex shader for them.
+for (const bad of await page.evaluate(() => { const out = [];
+  for (const src0 of window.realm.LR.shVS || []) { const src = src0.replace(/#ifdef SH_VS[\s\S]*?#else[\s\S]*?#endif/g, '').replace(/#ifndef SH_VS[\s\S]*?#endif/g, '').replace(/\/\/.*$/gm, '');
+    const sh = [...src.matchAll(/sampler2DShadow\s+([\w\s,]+);/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
+    for (const n of sh) if (new RegExp(`texture(Lod|Grad)\\s*\\(\\s*${n}\\b`).test(src)) out.push(`a vertex shader samples the shadow map ${n} with textureLod / textureGrad (use texture() under #ifdef SH_VS): ${src.split('\n').find((l) => /void main/.test(l)) || ''}`.slice(0, 220));
+    if (/\b(dFdx|dFdy|fwidth)\s*\(/.test(src)) out.push('a vertex shader takes a derivative (dFdx / dFdy / fwidth): Direct3D cannot compile it');
+  } return [...new Set(out)]; })) fail.push('shaders · ' + bad);
 const rules = await page.evaluate(() => {
   const LR = window.realm.LR, W = LR.world, P = LR.player, fail = [], warn = [], info = [];
   const stuck = (x, z) => { const [nx, nz] = P.collide(x, z, P.radius); return Math.hypot(nx - x, nz - z); };

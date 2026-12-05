@@ -805,7 +805,9 @@ const LR = { VERSION: '1.0', THREE };
 // resolves `//#include name` lines.  All shaders are GLSL ES 3.00 (RawShaderMaterial, glslVersion GLSL3).
 {
   const C = (LR.chunk = {});
-  LR.sh = (src) => { for (let i = 0; i < 6 && src.includes('//#include'); i++) src = src.replace(/^[ \t]*\/\/#include +(\w+)[ \t]*$/gm, (m, n) => { if (!(n in C)) throw new Error('shader chunk not found: ' + n); return C[n]; }); return src; };
+  // vs: a vertex shader — it gets SH_VS defined, so the chunks can take the one road Direct3D's vertex stage allows
+  LR.sh = (src, vs) => { if (vs) src = '#define SH_VS\n' + src; for (let i = 0; i < 6 && src.includes('//#include'); i++) src = src.replace(/^[ \t]*\/\/#include +(\w+)[ \t]*$/gm, (m, n) => { if (!(n in C)) throw new Error('shader chunk not found: ' + n); return C[n]; }); if (vs) LR.shVS.add(src); return src; };
+  LR.shVS = new Set();      // every vertex shader made (check.mjs reads them for what Direct3D's vertex stage cannot compile)
 
   // one object per uniform, shared by reference by every material that names it
   const v = (value) => ({ value });
@@ -963,8 +965,16 @@ float applyWeather(inout vec3 albedo, inout vec3 N, inout float rough, inout flo
   C.shadow = `
 uniform highp sampler2DShadow uShadowMap; uniform mat4 uShadowMat[3]; uniform vec4 uShadowInfo; uniform vec3 uShadowTexel;
 const vec2 SH_DISC[8] = vec2[8](vec2(-0.613, 0.354), vec2(0.221, -0.722), vec2(0.787, 0.290), vec2(-0.274, -0.268), vec2(-0.090, 0.887), vec2(0.596, -0.386), vec2(-0.880, -0.343), vec2(0.176, 0.213));
-// explicit level 0: a compare with implicit derivatives inside the cascade / tap / fog-march loops makes Direct3D unroll them
+// explicit level 0: a compare with implicit derivatives inside the cascade / tap / fog-march loops makes Direct3D unroll them.
+// In a vertex shader (motes, dust, sparks, rain ask the sun's shadow there) plain texture(): ANGLE turns textureLod on a
+// shadow sampler into SampleCmp, a pixel-stage instruction, and Direct3D 11's vertex compiler refuses it ("X4532: cannot
+// map expression to vs_5_0"); the context is lost at the first draw — the 2019 iMac under Boot Camp, LESSONS 2026-12-05.
+// A vertex shader's texture() is level 0 by definition, and ANGLE gives it SampleCmpLevelZero.
+#ifdef SH_VS
+float shadowTap(vec3 sc, float ci){ return texture(uShadowMap, vec3((sc.x + ci) / uShadowInfo.x, sc.y, sc.z)); }
+#else
 float shadowTap(vec3 sc, float ci){ return textureLod(uShadowMap, vec3((sc.x + ci) / uShadowInfo.x, sc.y, sc.z), 0.0); }
+#endif
 #ifdef PCSS
 uniform highp sampler2D uShadowZ;
 float shadowZ(vec2 uv, float ci){ vec2 t = texelFetch(uShadowZ, ivec2(vec2((uv.x + ci) / uShadowInfo.x, uv.y) * vec2(textureSize(uShadowZ, 0))), 0).rg; return t.r + t.g / 255.0; }
@@ -1071,10 +1081,9 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     G.maxAniso = renderer.capabilities.getMaxAnisotropy();
     // tier: ?q= wins, then a guess from the device
     const want = LR.q('q', '');
-    // integrated and old or small discrete chips start on `medium` (a Mac's Radeon Pro 5xx too: the 2019 iMac's 580X, under
-    // Boot Camp's old driver, crashed at the high tier's size — LESSONS 2026-12-05) (the G button raises it); only what is plainly a current
+    // integrated and old or small discrete chips start on `medium` (the G button raises it); only what is plainly a current
     // discrete card starts on `high`.  A wrong guess downward costs a press; a wrong guess upward can cost the page.
-    const small = /Intel|Iris|UHD|HD Graphics|Mali|Adreno|PowerVR/i.test(G.name) && !/Arc/i.test(G.name), weak = /Radeon(\(TM\))? (Graphics|R\d|HD|Vega)|Radeon Pro (\d{3}X?|Vega)\b|Vega \d|GeForce (GT |MX|\d{3}M|[6-9]\d{2}\b|GTX (6|7|9)\d{2}\b|GTX 10[0-5]0\b)|Quadro (K|M|P[4-6]\d{2}\b)|FirePro|Microsoft Basic|llvmpipe/i.test(G.name);
+    const small = /Intel|Iris|UHD|HD Graphics|Mali|Adreno|PowerVR/i.test(G.name) && !/Arc/i.test(G.name), weak = /Radeon(\(TM\))? (Graphics|R\d|HD|Vega)|Vega \d|GeForce (GT |MX|\d{3}M|[6-9]\d{2}\b|GTX (6|7|9)\d{2}\b|GTX 10[0-5]0\b)|Quadro (K|M|P[4-6]\d{2}\b)|FirePro|Microsoft Basic|llvmpipe/i.test(G.name);
     const guess = G.mobile ? 'low' : G.software ? 'medium' : small || weak ? 'medium' : 'high';
     // ?safe=1: the lowest tier with every optional pass off — the smallest shaders and buffers the engine has.  The page
     // reopens itself this way once if the graphics context is lost while it starts (LR.trouble)
@@ -1108,7 +1117,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
   LR.triGeo = tri;
   LR.passes = [];                                                                    // every full-screen pass made, so their programs can be prepared before the first frame (LR.warm)
   LR.pass = (frag, uniforms = {}, o = {}) => {
-    const p = { glslVersion: T.GLSL3, vertexShader: LR.sh(o.vert || LR.chunk.fsvs), fragmentShader: LR.sh(frag), uniforms, defines: o.defines || {}, depthTest: false, depthWrite: false, blending: o.blending || T.NoBlending, transparent: !!o.blending };
+    const p = { glslVersion: T.GLSL3, vertexShader: LR.sh(o.vert || LR.chunk.fsvs, true), fragmentShader: LR.sh(frag), uniforms, defines: o.defines || {}, depthTest: false, depthWrite: false, blending: o.blending || T.NoBlending, transparent: !!o.blending };
     for (const k of ['blendSrc', 'blendDst', 'blendEquation', 'blendSrcAlpha', 'blendDstAlpha']) if (o[k] !== undefined) p[k] = o[k];
     const m = new T.RawShaderMaterial(p); LR.passes.push(m); m.addEventListener('dispose', () => { const k = LR.passes.indexOf(m); if (k >= 0) LR.passes.splice(k, 1); }); return m;
   };
@@ -1133,7 +1142,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
   LR.settle = (free) => { const gl = LR.gpu.renderer.getContext(); if (LR.RENDER) { gl.finish(); if (free) free(); } else { gl.flush(); if (free) setTimeout(free, 1500); } };
   LR.blit = (mat, target, layer) => { const r = LR.gpu.renderer; fsMesh.material = mat; if (layer === undefined) r.setRenderTarget(target || null); else r.setRenderTarget(target, layer); r.render(fsScene, fsCam); };
   // world material helper (RawShaderMaterial, GLSL3)
-  LR.material = (o) => new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3 }, o, { vertexShader: LR.sh(o.vertexShader), fragmentShader: LR.sh(o.fragmentShader) }));
+  LR.material = (o) => new T.RawShaderMaterial(Object.assign({ glslVersion: T.GLSL3 }, o, { vertexShader: LR.sh(o.vertexShader, true), fragmentShader: LR.sh(o.fragmentShader) }));
 
   // a small tileable RGBA noise (four independent value-noise fields, 3 octaves each) for runtime detail, clouds, puddles
   LR.makeNoise = (size = 256) => {
@@ -10772,7 +10781,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       // has three; at one and a half, stretched, the page looked out of focus) and 2.4 M pixels at most (a tablet at two is
       // over 5 M); one that holds full scale with frames to spare is given two and a half (G.dprUp, set by the governor).
       // ?dpr= pins it.
-      const size = () => { if (LR.RENDER) return [LR.qn('w', 1280), LR.qn('h', 720)]; let d = Math.min(window.devicePixelRatio || 1, LR.qn('dpr', 0) || (G.mobile ? Math.max(2, G.tier.dprCap) * (G.dprUp || 1) : G.tier.dprCap)); const px = window.innerWidth * window.innerHeight * d * d, lim = LR.qn('px', 0) ? LR.qn('px', 0) * 1e6 : G.safe2 ? 1e6 : G.mobile ? 2.4e6 : G.safe || !/high|ultra/.test(G.tierName) ? 3.7e6 : 8.3e6;      /* (?px=1: at most a megapixel — the diagnostic ladder and safe=2) */      /* (a desktop at most a 4K picture: a 5K display at 2× is 14.7 million pixels a pass; below the high tier, and in safe mode, at most 2560×1440 — the 580X under Boot Camp lived through everything at a megapixel and died at its screen's size) */ if (lim && px > lim) d *= Math.sqrt(lim / px); return [Math.round(window.innerWidth * d), Math.round(window.innerHeight * d)]; };
+      const size = () => { if (LR.RENDER) return [LR.qn('w', 1280), LR.qn('h', 720)]; let d = Math.min(window.devicePixelRatio || 1, LR.qn('dpr', 0) || (G.mobile ? Math.max(2, G.tier.dprCap) * (G.dprUp || 1) : G.tier.dprCap)); const px = window.innerWidth * window.innerHeight * d * d, lim = LR.qn('px', 0) ? LR.qn('px', 0) * 1e6 : G.safe2 ? 1e6 : G.mobile ? 2.4e6 : 8.3e6;      /* (?px=1: at most a megapixel — the diagnostic ladder and safe=2) */      /* (a desktop at most a 4K picture: a 5K display at 2× is 14.7 million pixels a pass) */ if (lim && px > lim) d *= Math.sqrt(lim / px); return [Math.round(window.innerWidth * d), Math.round(window.innerHeight * d)]; };
       // a page shown inside another page (a samples site's frame), on a phone, or with data saving on does not pull tens
       // of megabytes of scans unasked: it waits for a press, and says how much.  Elsewhere it starts at once.  ?go=1 skips the wait.
       if (!LR.RENDER && LR.ASSETS && LR.q('scan') !== '0' && !LR.q('go') && (window.self !== window.top || G.mobile || (navigator.connection && navigator.connection.saveData))) await new Promise((go) => {
@@ -10905,7 +10914,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     ['+ dust, sparks, rain', { q: 'low', dpr: '1', px: '1', off: 'mblur,dof,gi,ao,cloud,mirror,ssr,pcss,shafts,contact,skyshare,beamshadow,search' }],
     ['low tier, everything, 2 MP', { q: 'low', px: '2' }],
     ['low tier, everything, 3.7 MP', { q: 'low', px: '3.7' }],
-    ['safe mode, the screen\'s own size (at most 3.7 MP)', { safe: '1' }],
+    ['safe mode, the screen\'s own size', { safe: '1' }],
     ['low tier, everything', { q: 'low' }],
     ['medium tier', { q: 'medium' }],
     ['high tier (the sky machine\'s cloud)', { q: 'high' }],
