@@ -1049,3 +1049,11 @@ hand-typed `?diag=N` now opens step N as the ladder would (it opened the full pa
 at once (it detoured through safe mode, which a blocked Chrome turned into NOGL); the browser's own reason and the screen's
 size go in the table and on the trouble card; 2 MP and 3.7 MP steps sit between a megapixel and the screen. *Rule:* when a
 Windows machine loses the context, ask for `chrome://gpu`'s Log Messages before guessing — Direct3D names the shader line.
+
+**Film sound from VARCO Sound on the engine's events (2026-12-09).** *Trap:* the realm's ear script failed with "V is not
+defined" (the realm's `V` lives inside the bundle) and nobody saw it, because the console listener was attached after the
+script was injected — the lift's winch and clank were simply missing. *Fix:* listen first, then inject, and pass
+`window.realm.V`. *Traps in the mixer:* Python's `hash()` changes per run (bed offsets moved between mixes; use `zlib.crc32`),
+and a near-silent take broke the loop cutter (skip takes under −64 dBFS RMS). *Rule:* every lightning flash in the drawn
+frames gets its thunder `d/343` s later (`flashes` in the plan); check sync by reading the brightness jumps against the
+audio's rise, not by ear alone.

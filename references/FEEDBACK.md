@@ -33,9 +33,16 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **X posts are read through the mirror** (`api.fxtwitter.com/2/thread/<id>`, the clip from `video.twimg.com`), as
   motion-skills' CONTRIBUTING.md says; do not give up on an X link ("미러사이트로 접근해").
 - **Varco 3D has 100,000 points a month, refilled monthly: use it freely where it helps** (2026-11-28, "필요하면
-  마음껏써"). Varco has no sound tool (text, image, mesh, remesh, PBR, rig, animate only).
+  마음껏써"). Varco 3D has no sound tool (text, image, mesh, remesh, PBR, rig, animate only); **VARCO Sound** (a separate
+  connector, added later) does.
 - **No sound for now** (2026-11-28, after hearing the engine's own sound on the X cut: "사운드는 계속 별로다 만들지말고"):
   films are silent; do not make or add sound (engine, ElevenLabs or any other) until the owner asks for it again.
+- **A film's sound is made with VARCO Sound: music and every missing effect** (2026-12-09, "바르코 사운드로 배경음악 이나
+  기타 빠진 효과음들 싹넣어줘" — this lifts "no sound for now" for that). Recorded-style effects and two music tracks from
+  VARCO Sound, laid by `scripts/score.py` on the events the engine's ear gives (`scripts/sound-events.mjs`: every foot,
+  call, fault, strike, wing and the lift, on its frame, by its distance); not the engine's synthesized voices, which the
+  owner turned down. The library and the music stay out of the repository (`out/sound/varco/`); the plan is
+  `<realm>/<name>-sound.json` (references/SOUND.md).
 - **ElevenLabs only after the owner says yes for that request** (CLAUDE.md). For the YouTube film the owner chose the
   **engine's own sound** (footfalls, wings, machines, weather, drawn by `trailer.mjs --sound`), not ElevenLabs (2026-11-28).
 - **A file too big to send goes to a GitHub release** of the repository (an MP4 is never committed); give the owner
