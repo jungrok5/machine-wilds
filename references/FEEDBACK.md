@@ -98,6 +98,13 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **Interactions with the giants**: the biggest one lets down a lift (or a ladder) the walker rides up ("엘레베이터나
   사다리가 내려와서 내가 올라타거나"). What carries the walker has to fit what it passes through: the cage comes up
   through a real hatch and stops flush with the deck ("구멍이 … 엘베가 딱 거기에 맞아야").
+- **Controls like a mobile MMO, on the ground and in the air** (2026-12-05, from a phone: "비행조작이 있는 모바일 mmo처럼
+  조작방식을 바꿔죠 … 땅에서도 다니고 하늘로도 다니는", "캐릭터도 둘러보고 싶은데 일반적인 mmo 게임처럼", "내 정면도 보고 …
+  아래에서도 보고 위에서도보고", "카메라 시점 변경하는 버튼 넣어주고", "자유롭게 비행을 다니고 싶은데 어떻게 해야되는지 모르겠네"):
+  behind and above, the camera circles the body freely (its front, from below, from above); the stick moves where the camera
+  looks and the body turns to it; JUMP, and JUMP again in the air, takes off; flying goes where the camera looks (look up to
+  climb, down to dive), ▲ beats, ▼ dives, FOLD drops; a VIEW button and a LAMP button on the screen. The body's lamp follows
+  the camera up and down, not only round ("위아래는 조명이 안따라오네").
 - **A cut has a reason**: a shot never ends on the walker bumping a wall before the next scene ("벽에 부딪히고
   다음씬넘어가는건 뭐야 의도가머야").
 
