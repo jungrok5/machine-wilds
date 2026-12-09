@@ -1,0 +1,160 @@
+{
+ "_": "The YouTube film's sound plan (scripts/score.py): each shot's beds (the hour, the weather, the place) and the music's pieces. The sounds themselves are made with VARCO Sound and kept out of the repository (out/sound/varco/<kind>_<n>.wav; music as named here). Times in s of the film; offset is where in its take a piece starts.",
+ "card": 4,
+ "musicDb": -8,
+ "duckDb": 5,
+ "beds": {
+  "DAWN": {
+   "dawn": 1.0,
+   "day": 0.25
+  },
+  "V1": {
+   "dawn": 0.7,
+   "day": 0.5
+  },
+  "K": {
+   "highwind": 0.45,
+   "day": 0.35
+  },
+  "V3": {
+   "day": 0.8
+  },
+  "WRECK": {
+   "day": 1.0
+  },
+  "TW": {
+   "day": 0.6,
+   "brook": 1.0
+  },
+  "G": {
+   "day": 1.0
+  },
+  "PW": {
+   "day": 0.8,
+   "brook": 0.45
+  },
+  "CLOSE": {
+   "day": 0.9
+  },
+  "E1": {
+   "rain": 1.0
+  },
+  "JUMP": {
+   "rain": 1.0
+  },
+  "DROP": {
+   "rain": 1.0
+  },
+  "SNOW": {
+   "snow": 1.0,
+   "fire": 0.7
+  },
+  "H1": {
+   "day": 0.6
+  },
+  "R1": {
+   "day": 0.6
+  },
+  "LIFT1": {
+   "day": 0.55
+  },
+  "LIFT2": {
+   "highwind": 0.35,
+   "day": 0.3
+  },
+  "TOP": {
+   "highwind": 0.7
+  },
+  "OFF": {
+   "highwind": 0.6
+  },
+  "WG": {
+   "highwind": 0.8
+  },
+  "WC": {
+   "highwind": 1.0
+  },
+  "WA": {
+   "highwind": 0.8
+  },
+  "WL": {
+   "highwind": 0.6
+  },
+  "WP": {
+   "highwind": 0.7
+  },
+  "C": {
+   "mist": 1.0,
+   "night": 0.3
+  },
+  "N1": {
+   "night": 1.0
+  },
+  "WS": {
+   "storm": 1.0,
+   "highwind": 0.5
+  },
+  "DV": {
+   "rain": 1.0
+  },
+  "DW": {
+   "roofrain": 1.0,
+   "rain": 0.3,
+   "tube": 0.3
+  },
+  "DF": {
+   "roofrain": 0.8,
+   "tube": 1.0
+  },
+  "DS": {
+   "rain": 1.0,
+   "night": 0.2
+  }
+ },
+ "music": [
+  {
+   "_": "dawn to the relic's deck: the morning theme, quiet at first, building by noon",
+   "file": "musicA_2.mp3",
+   "from": 0,
+   "to": 86.5,
+   "offset": 0,
+   "fadeIn": 2.0,
+   "fadeOut": 3.5
+  },
+  {
+   "_": "off the rail and the flight to the sky machine: the soaring theme, its rise on the wings' opening",
+   "file": "musicB_1.mp3",
+   "from": 83.0,
+   "to": 124.0,
+   "offset": 19.5,
+   "fadeIn": 1.5,
+   "fadeOut": 2.5
+  },
+  {
+   "_": "mist, the relic at night, the storm: the theme's quiet break, then its full weight on the strike",
+   "file": "musicB_1.mp3",
+   "from": 121.5,
+   "to": 146.0,
+   "offset": 140.0,
+   "fadeIn": 2.5,
+   "fadeOut": 3.0
+  },
+  {
+   "_": "the depot in the rain and the card: the other take's last bars",
+   "file": "musicB_2.mp3",
+   "from": 143.0,
+   "to": 165.5,
+   "offset": 166.5,
+   "fadeIn": 3.0,
+   "fadeOut": 3.0
+  }
+ ],
+ "bedsDb": 6,
+ "flashes": {
+  "_": "shots whose own strikes the ear does not hear: a thunder on each flash of the drawn frames, d metres away",
+  "WS": {
+   "d": 300,
+   "side": 0.1
+  }
+ }
+}
