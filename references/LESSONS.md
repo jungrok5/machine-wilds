@@ -1069,6 +1069,10 @@ debug readback of the first byte of a half-float means nothing (decode the forma
 back on WebGL as RGBA spreads one value over four channels — multiply back before calling the two different; (5) a
 sixteenth-texture limit per stage: two beam-shadow maps became one atlas; (6) a texture the shader declares but never
 reaches must not be bound (it can be the pass's own target); (7) chunks shared with fragment shaders read `gl_FragCoord`
-— in a compute shader it is a plain variable. *Rule:* nothing new is drawn on WebGPU until the two backends match
+— in a compute shader it is a plain variable; (8) an effect that turns itself off on a failure (the froxel air, the GPU
+rain) hides its own bug: the rain's storage buffer was bound as `record.buf` of what was already the GPUBuffer, the bind
+group threw, the rain switched off on its first frame, and every still looked "fine" (byte-identical with and without the
+change being tested — the tell). A failure is now a console error, and `site-check.mjs --webgpu` opens a night-rain page that
+fails unless both are still running. *Rule:* nothing new is drawn on WebGPU until the two backends match
 (mean difference under 1/255) on day, night rain, snow, medium and low tiers, and scans on.
 
