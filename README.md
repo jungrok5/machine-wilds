@@ -73,6 +73,12 @@ its own roughness, marches the reflected ray through the depth buffer, and takes
 frame; neighbours of like depth, normal and roughness then share their hits and the result is carried from frame to
 frame, so wet concrete gets a blurred reflection and a puddle a sharp one (the WebGL mirror reaches only the smooth
 ones).
+Light that has met the land once comes from probes (`lib/79_probes.js`): a grid of 32 × 6 × 32 laid over the ground
+round the eye, 2.5 m apart, each keeping six directions of light (an ambient cube, as the probe fields of baked
+games do). Every frame each direction sends a few rays that stop on the ground or on anything the sun sees (read
+from the shadow map as a height field) and bring back that face's colour in the sun, plus what the probes near it
+held last frame, so light goes round more than once: a sunlit floor warms the underside of a roof, and the roof the
+floor in its shade. The screen's own bounce stays where it sees; the probes fill what it cannot.
 
 ### A film the page plays
 
