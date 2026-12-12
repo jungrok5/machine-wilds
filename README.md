@@ -64,7 +64,10 @@ frame to frame) with mist banks drifting through it from 12 m out, and the rain 
 drops, each stopped where it meets the land, a roof or anything in the depth buffer, leaving a splash there. On summer
 nights by the water and in the woods, about two thousand fireflies are each a real light: a compute pass moves them and
 writes a light list, another sorts the lights into 16-pixel tiles, and a third lights the G-buffer with the few that
-reach each tile (`lib/76_lights.js`), so grass, bark and water glow round each one.
+reach each tile (`lib/76_lights.js`), so grass, bark and water glow round each one. Autumn leaves and snowflakes are
+carried from frame to frame the same way (`lib/77_particles.js`): each one comes down on whatever it meets — the land,
+a roof, a machine's back — and lies there, falls again if that surface walks away, and is thrown up when a foot lands
+near it.
 
 ### A film the page plays
 
