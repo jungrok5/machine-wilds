@@ -1121,3 +1121,17 @@ so there is one reflection, not two. What it taught: (1) it changes little under
 there, by design — so judge it on open paving in rain; (2) a luminance cap on what a rough ray may bring back (24 for a
 mirror, 6 for rough) keeps a single lamp in a rough floor from turning into fireflies of its own.
 
+
+**Light from probes, after the Afterlight pool (2026-12-12).** The screen's bounce (`giFS`) sees only what is on screen
+and within about eight metres, so the underside of the depot's roof got nothing from the sunlit floor beyond the
+frame. Baked games keep a field of probes for this; here the probes are lit live, by compute (`lib/79_probes.js`):
+32 × 6 × 32 round the eye, 2.5 m apart, layers following the land, six directions each, four rays a direction a frame,
+88 % of last frame kept. What a ray meets is found without any scene on the GPU: the land's height map for the ground,
+and the shadow map read as a height field from the sun for everything else — a point that has *just* slipped under
+its surface (by less than the step) has met a sunlit face, whose normal comes from the neighbouring texels. Traps:
+(1) "under the shadow map's surface" is everything in shade too — under a crown, every point is under it — so only a
+thin layer counts as a hit, or the forest floor glows with its canopy's sunlit top; (2) a face met from behind (a roof
+from below) is not lit by the sun, but it is by what came up from the floor: every hit also adds what the probes near
+it held last frame, times its albedo, and that second bounce is what lifted the floor in the roof's shade (depot at
+15 h: near-black 60 % → 53 % with one bounce, → 50 % with more); (3) the screen's bounce and the probes see the same
+sunlit floor where both reach it — the gather keeps the larger of the two per channel instead of adding them.
