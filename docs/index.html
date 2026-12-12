@@ -724,6 +724,7 @@ var MeshoptSimplifier = (function () {
 })();
 
 
+const NAGA_WASM="naga.wasm";
 
 // ── lib/00_core.js ──
 // machine-wilds · 00_core — the namespace, numbers, seeded randomness, CPU noise, tracks, hooks, URL options.
@@ -1037,6 +1038,279 @@ float fogDepth(vec3 ro, vec3 rd, float t){
 }
 
 
+// ── lib/09_naga.js ──
+// machine-wilds · 09_naga — naga (the wgpu project's shader translator, vendor/naga.wasm) in the page: Vulkan-style GLSL
+// from 09_wgsl → WGSL.  LR.naga.load(bytes) once; then LR.naga.wgsl(glsl, 'vert' | 'frag' | 'comp') returns WGSL or throws
+// naga's message.
+(() => {
+  const E = typeof LR !== 'undefined' ? LR : (globalThis.LR = globalThis.LR || {});      // the engine's LR in the page; a fresh one in node
+  let X = null; const enc = new TextEncoder(), dec = new TextDecoder();
+  const load = async (bytes) => { const { instance } = await WebAssembly.instantiate(bytes, {}); X = instance.exports; return X; };
+  const wgsl = (src, stage) => {
+    if (!X) throw new Error('naga is not loaded');
+    const b = enc.encode(src), p = X.alloc(b.length);
+    new Uint8Array(X.memory.buffer, p, b.length).set(b);
+    const ok = X.translate(p, b.length, stage === 'vert' ? 0 : stage === 'frag' ? 1 : 2);
+    X.dealloc(p, b.length);
+    const out = dec.decode(new Uint8Array(X.memory.buffer, X.result_ptr(), X.result_len()).slice());
+    if (!ok) throw new Error(out);
+    // GLSL lets a texture be sampled with implicit derivatives inside branches that differ per pixel; so does WGSL, once told
+    return stage === 'frag' ? 'diagnostic(off, derivative_uniformity);\n' + out : out;
+  };
+  E.naga = { load, wgsl, get ready() { return !!X; } };
+  if (typeof module !== 'undefined') module.exports = E.naga;
+})();
+
+
+// ── lib/09_wgsl.js ──
+// machine-wilds · 09_wgsl — the engine's GLSL ES 3.00 shaders, made readable for WebGPU.  Every program the engine has is
+// written once, in GLSL; on WebGPU each pair (vertex + fragment, as three.js assembles it) is run through a small C
+// preprocessor and rewritten into Vulkan-style GLSL 4.50 — loose uniforms gathered into one std140 block, each combined
+// sampler split into a texture and a sampler, a location on every in and out (the vertex shader's outs decide the
+// fragment shader's ins) — which naga (vendor/naga, compiled to WebAssembly) turns into WGSL.  What it returns also says
+// where each uniform sits in the block, so the renderer can fill it.  Pure functions: the build's tests run it in node.
+(() => {
+  const E = typeof LR !== 'undefined' ? LR : (globalThis.LR = globalThis.LR || {});      // the engine's LR in the page; a fresh one in node
+
+  // ── a C preprocessor, as much of one as GLSL needs ──────────────────────────────────
+  const ID = /[A-Za-z_]\w*/y;
+  const preprocess = (src, predefined = {}) => {
+    const defs = new Map(Object.entries(predefined).map(([k, v]) => [k, { body: String(v) }]));
+    const lines = src.replace(/\\\r?\n/g, ' ').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).split('\n');
+    const out = [], stack = [];                       // stack of { live, taken, parentLive }
+    const live = () => stack.every((s) => s.live);
+    const expand = (text, guard = new Set()) => {
+      let r = '', i = 0;
+      while (i < text.length) {
+        const c = text[i];
+        if (/[A-Za-z_]/.test(c) && (i === 0 || !/[\w.]/.test(text[i - 1]) || text[i - 1] === '.' && false)) {
+          ID.lastIndex = i; const name = ID.exec(text)[0]; i += name.length;
+          const d = defs.get(name);
+          if (!d || guard.has(name)) { r += name; continue; }
+          if (d.params) {
+            let j = i; while (/\s/.test(text[j] || '')) j++;
+            if (text[j] !== '(') { r += name; continue; }
+            let depth = 0, k = j, args = [], cur = '';
+            for (; k < text.length; k++) {
+              const ch = text[k];
+              if (ch === '(') { if (depth++ > 0) cur += ch; continue; }
+              if (ch === ')') { if (--depth === 0) break; cur += ch; continue; }
+              if (ch === ',' && depth === 1) { args.push(cur); cur = ''; continue; }
+              cur += ch;
+            }
+            args.push(cur); i = k + 1;
+            if (d.params.length === 0 && args.length === 1 && args[0].trim() === '') args = [];
+            const ea = args.map((a) => expand(a.trim(), guard));
+            let body = d.body.replace(/[A-Za-z_]\w*/g, (w) => { const p = d.params.indexOf(w); return p >= 0 ? ea[p] : w; });
+            const g2 = new Set(guard); g2.add(name); r += expand(body, g2);
+          } else { const g2 = new Set(guard); g2.add(name); r += expand(d.body, g2); }
+          continue;
+        }
+        if (/[0-9.]/.test(c)) { let j = i; while (j < text.length && /[\w.]/.test(text[j])) j++; r += text.slice(i, j); i = j; continue; }
+        if (c === '/' && text[i + 1] === '/') { r += text.slice(i); break; }
+        r += c; i++;
+      }
+      return r;
+    };
+    const evalIf = (expr) => {
+      expr = expr.replace(/defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)/g, (m, a, b) => (defs.has(a || b) ? ' 1 ' : ' 0 '));
+      expr = expand(expr).replace(/\/\/.*$/, '').replace(/[A-Za-z_]\w*/g, '0').replace(/(\d+(\.\d+)?)[uUfF]\b/g, '$1');
+      // eslint-disable-next-line no-new-func
+      try { return !!Function(`return (${expr || 0});`)(); } catch (e) { throw new Error('#if ' + expr); }
+    };
+    for (const raw0 of lines) {
+      const raw = raw0.replace(/\/\/.*$/, '');
+      const m = raw.match(/^\s*#\s*(\w+)\s*(.*)$/);
+      if (m) {
+        const [, dir, rest] = m;
+        if (dir === 'ifdef' || dir === 'ifndef') { const on = defs.has(rest.trim().split(/\s/)[0]) === (dir === 'ifdef'); stack.push({ live: live() && on, taken: on, outer: live() }); out.push(''); continue; }
+        if (dir === 'if') { const on = live() ? evalIf(rest) : false; stack.push({ live: live() && on, taken: on, outer: live() }); out.push(''); continue; }
+        if (dir === 'elif') { const s = stack[stack.length - 1]; if (s.taken || !s.outer) s.live = false; else { s.live = evalIf(rest); s.taken = s.live; } out.push(''); continue; }
+        if (dir === 'else') { const s = stack[stack.length - 1]; s.live = s.outer && !s.taken; s.taken = true; out.push(''); continue; }
+        if (dir === 'endif') { stack.pop(); out.push(''); continue; }
+        if (!live()) { out.push(''); continue; }
+        if (dir === 'define') {
+          const dm = rest.match(/^(\w+)(\(([^)]*)\))?\s*(.*)$/);
+          const params = dm[2] !== undefined ? dm[3].split(',').map((s) => s.trim()).filter(Boolean) : null;
+          defs.set(dm[1], { params, body: dm[4].replace(/\/\/.*$/, '').trim() }); out.push(''); continue;
+        }
+        if (dir === 'undef') { defs.delete(rest.trim()); out.push(''); continue; }
+        if (dir === 'version' || dir === 'extension' || dir === 'pragma') { out.push(''); continue; }
+        out.push(''); continue;
+      }
+      out.push(live() ? expand(raw.replace(/\/\/.*$/, '')) : '');
+    }
+    return out.join('\n');
+  };
+
+  // ── splitting the top level into statements ─────────────────────────────────────────
+  // returns [{ text, start, end, top }] — top: a declaration at brace depth 0 that ends in ';'
+  const topStatements = (s) => {
+    const res = []; let depth = 0, start = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '/' && s[i + 1] === '/') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue; }
+      if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) { res.push({ start, end: i + 1, top: false }); start = i + 1; } }
+      else if (c === ';' && depth === 0) { res.push({ start, end: i + 1, top: true }); start = i + 1; }
+    }
+    if (start < s.length) res.push({ start, end: s.length, top: false });
+    for (const r of res) r.text = s.slice(r.start, r.end);
+    return res;
+  };
+
+  const SAMP = {
+    sampler2D: ['texture2D', 'sampler', 'f32', '2d'], sampler2DShadow: ['texture2D', 'samplerShadow', 'depth', '2d'],
+    sampler2DArray: ['texture2DArray', 'sampler', 'f32', '2d-array'], sampler3D: ['texture3D', 'sampler', 'f32', '3d'],
+    samplerCube: ['textureCube', 'sampler', 'f32', 'cube'], isampler2D: ['itexture2D', 'sampler', 'sint', '2d'], usampler2D: ['utexture2D', 'sampler', 'uint', '2d'],
+  };
+  const STD140 = { float: [4, 4], int: [4, 4], uint: [4, 4], bool: [4, 4], vec2: [8, 8], ivec2: [8, 8], vec3: [16, 12], ivec3: [16, 12], vec4: [16, 16], ivec4: [16, 16], mat3: [16, 48], mat4: [16, 64], mat2: [16, 32] };
+
+  // lay a list of { type, name, count } out by std140: offset of each, the block's size
+  const layout140 = (members) => {
+    let off = 0;
+    for (const m of members) {
+      const [al, sz] = STD140[m.type] || [16, 16];
+      if (m.count) { const stride = Math.max(16, Math.ceil(sz / 16) * 16); off = Math.ceil(off / 16) * 16; m.offset = off; m.stride = stride; off += stride * m.count; off = Math.ceil(off / 16) * 16; }
+      else { off = Math.ceil(off / al) * al; m.offset = off; off += sz; }
+    }
+    return Math.max(16, Math.ceil(off / 16) * 16);
+  };
+
+  // one shader stage → Vulkan GLSL.  io: for a fragment shader, the vertex stage's outs (name → location)
+  const toVk = (src, stage, io = null, bindBase = 1, sharedBlock = null) => {
+    let s = preprocess(src);
+    s = s.replace(/\bprecision\s+\w+\s+\w+\s*;/g, '').replace(/\b(highp|mediump|lowp)\s+/g, '');
+    const block = sharedBlock || [], tex = [], ins = [], outs = [];
+    let b = bindBase;
+    // a compute shader's storage images: layout(rgba16f) uniform writeonly image3D uOut; → a binding of their own
+    const images = [];
+    if (stage === 'comp') s = s.replace(/layout\s*\(\s*(rgba16f|rgba32f|r32f|rgba8|rg16f|r16f)\s*\)\s*uniform\s+((?:readonly|writeonly)\s+)?(image2D|image3D)\s+(\w+)\s*;/g, (m0, fmt, acc, ty, n) => {
+      images.push({ name: n, fmt, dim: ty === 'image3D' ? '3d' : '2d', access: acc && /readonly/.test(acc) ? 'read-only' : acc && /writeonly/.test(acc) ? 'write-only' : 'read-write', binding: b });
+      return `layout(set=0, binding=${b++}, ${fmt}) uniform ${acc || ''}${ty} ${n};`; });
+    // and its storage buffers: layout(std430) buffer Drops { vec4 drop[]; }; → bound; the uniform named as the block holds a
+    // buffer attribute (an InstancedBufferAttribute the draws read as vertices too)
+    const buffers = [];
+    if (stage === 'comp') s = s.replace(/layout\s*\(\s*std430\s*\)\s*((?:readonly|writeonly)\s+)?buffer\s+(\w+)\s*\{/g, (m0, acc, n) => {
+      buffers.push({ name: n, binding: b, readonly: !!(acc && /readonly/.test(acc)) });
+      return `layout(set=0, binding=${b++}, std430) ${acc || ''}buffer ${n} {`; });
+    const parts = topStatements(s);
+    let blockAt = -1, text = '';
+    const declRe = /^(\s*)(?:layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*)?((?:flat|smooth|centroid)\s+)?(in|out|uniform)\s+(\w+)\s+([^;]+);\s*$/;
+    for (const p of parts) {
+      const m = p.top && p.text.match(declRe);
+      if (!m) { text += p.text; continue; }
+      const [, lead, loc, interp, q, type, namesRaw] = m;
+      const names = namesRaw.split(',').map((x) => x.trim()).filter(Boolean);
+      if (q === 'uniform') {
+        if (SAMP[type]) {
+          for (const n of names) { const [tt, st, sampleType, dim] = SAMP[type]; tex.push({ name: n, type, binding: b, sampleType, dim, compare: type === 'sampler2DShadow' });
+            text += `${lead}layout(set=0, binding=${b}) uniform ${tt} ${n}_t; layout(set=0, binding=${b + 1}) uniform ${st} ${n}_s;`; b += 2; }
+        } else {
+          for (const n of names) { const am = n.match(/^(\w+)\s*(?:\[\s*(\d+)\s*\])?$/); if (!block.find((x) => x.name === am[1])) block.push({ type, name: am[1], count: am[2] ? +am[2] : 0 }); }
+          if (blockAt < 0) { blockAt = text.length; }
+          text += lead;
+        }
+        continue;
+      }
+      for (const n of names) {
+        const am = n.match(/^(\w+)\s*(\[\s*\d+\s*\])?$/);
+        const isInt = /^(int|uint|ivec|uvec)/.test(type);
+        const flat = interp && /flat/.test(interp) || isInt ? 'flat ' : '';
+        if (q === 'out' && stage === 'frag') { outs.push({ name: am[1], type, location: loc !== undefined ? +loc : outs.length }); text += `${lead}layout(location=${outs[outs.length - 1].location}) out ${type} ${n};`; continue; }
+        if (q === 'out') { const l = outs.length; outs.push({ name: am[1], type, location: l, flat: !!flat }); text += `${lead}layout(location=${l}) ${flat}out ${type} ${n};`; continue; }
+        if (stage === 'vert') { const l = ins.length; ins.push({ name: am[1], type, location: l }); text += `${lead}layout(location=${l}) in ${type} ${n};`; continue; }
+        // a fragment input: the vertex shader's location; one the vertex shader does not write is a constant zero
+        const v = io && io.get(am[1]);
+        if (!v) { text += `${lead}const ${type} ${am[1]} = ${type}(0);`; continue; }
+        ins.push({ name: am[1], type, location: v.location }); text += `${lead}layout(location=${v.location}) ${v.flat ? 'flat ' : ''}in ${type} ${n};`;
+      }
+    }
+    // combined samplers: uses of a sampler uniform → sampler2D(t, s); a user function that takes one gets the pair
+    for (const t of tex) text = text.replace(new RegExp(`\\b${t.name}\\b(?!_[ts]\\b)`, 'g'), `${t.type}(${t.name}_t, ${t.name}_s)`);
+    const fnSamp = new Set();                       // functions that take a sampler: its parameter becomes a texture and a sampler
+    const COMB = { texture2D: 'sampler2D', texture2DArray: 'sampler2DArray', texture3D: 'sampler3D' };
+    const sigRe = /\b(\w+)\s+(\w+)\s*\(([^()]*\b(?:sampler2D|sampler2DShadow|sampler2DArray|sampler3D)\b[^()]*)\)\s*\{/g;
+    let mm, built = '', last = 0;
+    while ((mm = sigRe.exec(text))) {
+      const [all, ret, fname, params] = mm; let d = 1, j = mm.index + all.length;
+      for (; j < text.length && d > 0; j++) { if (text[j] === '{') d++; else if (text[j] === '}') d--; }
+      let body = text.slice(mm.index + all.length, j - 1);
+      const np = params.split(',').map((p) => {
+        const pm = p.trim().match(/^(?:in\s+)?(sampler2D|sampler2DShadow|sampler2DArray|sampler3D)\s+(\w+)$/); if (!pm) return p;
+        const [tt, st] = SAMP[pm[1]];
+        body = body.replace(new RegExp(`\\b${pm[2]}\\b`, 'g'), `${pm[1]}(${pm[2]}_t, ${pm[2]}_s)`);
+        return ` ${tt} ${pm[2]}_t, ${st} ${pm[2]}_s`;
+      });
+      fnSamp.add(fname);
+      built += text.slice(last, mm.index) + `${ret} ${fname}(${np.join(',')}) {` + body + '}'; last = j; sigRe.lastIndex = j;
+    }
+    text = built + text.slice(last);
+    if (fnSamp.size) {
+      // calls: a combined argument in a sampler position becomes the pair
+      text = text.replace(/\b(sampler2D|sampler2DShadow|sampler2DArray|sampler3D)\((\w+)_t, \2_s\)(?=\s*[,)])/g, (m, t, n, off, str) => {
+        let d = 0, k = off - 1; for (; k >= 0; k--) { if (str[k] === ')') d++; else if (str[k] === '(') { if (d === 0) break; d--; } }
+        const fm = str.slice(Math.max(0, k - 64), k).match(/(\w+)\s*$/);
+        return fm && fnSamp.has(fm[1]) ? `${n}_t, ${n}_s` : m;
+      });
+    }
+    // a vertex or compute shader cannot pick a mip level by screen derivatives: texture() there is level 0
+    if (stage === 'vert' || stage === 'comp') {
+      let r = '', i = 0; const re = /\btexture\s*\(/g; let m2;
+      while ((m2 = re.exec(text))) {
+        let d = 1, j = m2.index + m2[0].length;
+        for (; j < text.length && d > 0; j++) { if (text[j] === '(') d++; else if (text[j] === ')') d--; }
+        r += text.slice(i, m2.index) + 'textureLod(' + text.slice(m2.index + m2[0].length, j - 1) + ', 0.0)'; i = j; re.lastIndex = j;
+      }
+      text = r + text.slice(i);
+    }
+    // naga reads `a[i] += x` on an array as the array plus x: spell compound assignments to an element out
+    text = text.replace(/(\b\w+\[[^\[\]]+\](?:\.[xyzwrgba]+)?)\s*([-+*\/])=\s*([^;]+);/g, '$1 = $1 $2 ($3);');
+    // shared chunks that read the pixel's place (dither seeds) compile in a compute shader too: there it is a variable the
+    // shader may set (froxels set it to the cell)
+    if (stage === 'comp' && /\bgl_FragCoord\b/.test(text)) text = text.replace(/\bgl_FragCoord\b/g, 'wg_FragCoord');
+    if (stage === 'comp' && /\bwg_FragCoord\b/.test(text)) text = 'vec4 wg_FragCoord = vec4(0.0);\n' + text;
+    text = text.replace(/\bgl_InstanceID\b/g, 'int(gl_InstanceIndex)').replace(/\bgl_VertexID\b/g, 'int(gl_VertexIndex)');
+    // the vertex stage ends as WebGL's would, then: y turned over (every target keeps WebGL's rows, bottom row first, so
+    // texture coordinates, gl_FragCoord and viewports mean what they did; only the last copy to the canvas turns it back)
+    // and depth from WebGL's −1…1 to WebGPU's 0…1
+    if (stage === 'vert') text = text.replace(/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/, 'void wg_main()') +
+      '\nvoid main(){ wg_main(); gl_Position.y = -gl_Position.y; gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5; }\n';
+    let code = '#version 450\n' + text;
+    return { code, block, tex, ins, outs, images, buffers, blockAt, nextBinding: b };
+  };
+
+  // a compute shader → Vulkan GLSL: its uniforms in a block at binding 0, its samplers as pairs, its storage images bound
+  const compToVk = (cs) => {
+    const block = [], c = toVk(cs, 'comp', null, 1, block), size = layout140(block);
+    const decl = block.length ? 'layout(set=0, binding=0, std140) uniform UBlock { ' + block.map((m) => `${m.type} ${m.name}${m.count ? `[${m.count}]` : ''};`).join(' ') + ' };\n' : '';
+    const code = block.length ? c.code.replace('#version 450\n', '#version 450\n' + decl) : c.code;
+    const tex = c.tex.map((t) => ({ ...t, vert: false, frag: false, comp: true }));
+    return { comp: code, block, blockSize: size, tex, images: c.images, buffers: c.buffers };
+  };
+
+  // a vertex + fragment pair → both in Vulkan GLSL, one uniform block shared by the two
+  const pairToVk = (vs, fs) => {
+    const block = [];
+    const v = toVk(vs, 'vert', null, 1, block);
+    const io = new Map(v.outs.map((o) => [o.name, o]));
+    const f = toVk(fs, 'frag', io, v.nextBinding, block);
+    // the two stages share binding numbers: a texture both use keeps the vertex stage's
+    for (const t of f.tex) { const vt = v.tex.find((x) => x.name === t.name); if (vt) { f.code = f.code.replace(`binding=${t.binding}) uniform`, `binding=${vt.binding}) uniform`).replace(`binding=${t.binding + 1}) uniform`, `binding=${vt.binding + 1}) uniform`); t.binding = vt.binding; } }
+    const size = layout140(block);
+    const decl = block.length ? 'layout(set=0, binding=0, std140) uniform UBlock { ' + block.map((m) => `${m.type} ${m.name}${m.count ? `[${m.count}]` : ''};`).join(' ') + ' };\n' : '';
+    const place = (r) => (r.blockAt >= 0 || block.length ? r.code.replace('#version 450\n', '#version 450\n' + decl) : r.code);
+    // which stages read each texture (a binding is visible only there: each stage has its own limit of sixteen)
+    const used = (code, n) => new RegExp(`\\b${n}_t\\b`).test(code.replace(/layout\(set=0[^;]*;/g, ''));
+    const tex = [...v.tex, ...f.tex.filter((t) => !v.tex.find((x) => x.name === t.name))].map((t) => ({ ...t, vert: used(v.code, t.name), frag: used(f.code, t.name) }));
+    return { vert: place(v), frag: place(f), block, blockSize: size, tex, attribs: v.ins, targets: f.outs };
+  };
+
+  E.wgsl = { preprocess, toVk, pairToVk, compToVk, layout140 };
+  if (typeof module !== 'undefined') module.exports = E.wgsl;
+})();
+
+
 // ── lib/10_gpu.js ──
 // machine-wilds · 10_gpu — the renderer, render targets, full-screen passes, quality tiers, the runtime noise texture.
 {
@@ -1058,7 +1332,29 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     ultra:  { name: 'ultra',  mat: 1024, aniso: 16, shadow: 4096, cascades: 3, shadowDist: 170, shadowTaps: 8, ao: 3, vol: 24, scaleMin: 0.75, scaleMax: 1.0,  dprCap: 2,    grass: 1.4, grassDist: 85, treeNear: 48, treeMid: 150, fx: 1.25, bloom: 6, pom: 1, gi: 5, contact: 12, ssr: 26, mirror: 24, lights: 24, topo: 2048, env: 256, taaSharp: 0.4 },
   };
 
-  LR.initGPU = (canvas) => {
+  // WebGPU when the browser has it and the page is asked to (?gpu=webgpu); else, or when it fails to start, WebGL 2 as before
+  LR.initGPU = async (canvas) => {
+    if (LR.wantWebGPU()) {
+      try { return await LR.initGPUWebGPU(canvas); }
+      catch (e) { console.warn('WebGPU did not start, WebGL instead:', e && e.message); if (canvas.__wgCtx) { const c2 = canvas.cloneNode(false); canvas.replaceWith(c2); canvas = c2; } }
+    }
+    const G = LR.initGPUWebGL(canvas); G.canvas = canvas; return G;
+  };
+  LR.initGPUWebGPU = async (canvas) => {
+    // three's render targets remember the target their textures belong to (a texture bound before its target is drawn)
+    for (const k of ['WebGLRenderTarget', 'WebGLArrayRenderTarget', 'WebGL3DRenderTarget']) { const C = T[k]; if (C.__wg) continue;
+      T[k] = class extends C { constructor(...a) { super(...a); for (const t of this.textures || [this.texture]) t._wgRT = this; if (this.depthTexture) this.depthTexture._wgRT = this; } }; T[k].__wg = true; }
+    const renderer = await LR.initWebGPU(canvas); canvas.__wgCtx = true;
+    const G = (LR.gpu = { renderer, gl: renderer.getContext(), name: renderer.adapterName, webgpu: true });
+    G.software = /swiftshader|llvmpipe|software|cpu/i.test(G.name);
+    G.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    G.halfFloat = true; G.timer = null; G.maxAniso = 16;
+    renderer.autoClear = false; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.debug.checkShaderErrors = true;
+    renderer.onLost = (i) => { console.error('WebGPU device lost:', i && i.message); if (LR.trouble) LR.trouble('lost', LR.cfg || {}); };
+    LR.pickTier(G);
+    return G;
+  };
+  LR.initGPUWebGL = (canvas) => {
     // no context (hardware acceleration off, a blocked driver, or the browser has shut WebGL after a graphics crash): say
     // that, not a stack trace — LR.trouble() shows what to do
     // (the browser's own reason, when it gives one — "Web page caused context loss and was blocked", "GPU process was unable to
@@ -1076,6 +1372,10 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     G.halfFloat = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     G.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     G.maxAniso = renderer.capabilities.getMaxAnisotropy();
+    LR.pickTier(G);
+    return G;
+  };
+  LR.pickTier = (G) => {
     // tier: ?q= wins, then a guess from the device
     const want = LR.q('q', '');
     // integrated and old or small discrete chips start on `medium` (the G button raises it); only what is plainly a current
@@ -1094,7 +1394,6 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     // ?tierx=shadow:1024,cascades:2 — single numbers of the tier, overridden (a film on a machine without a GPU: what costs most, cut alone)
     for (const kv of (LR.q('tierx', '') || '').split(',')) { const [k, v] = kv.split(':'); if (k in G.tier && v !== undefined && !isNaN(+v)) G.tier[k] = +v; }
     G.hdrType = G.halfFloat ? T.HalfFloatType : T.UnsignedByteType;
-    return G;
   };
 
   // render target helper
@@ -1169,6 +1468,903 @@ float fogDepth(vec3 ro, vec3 rd, float t){
 
   // halton jitter
   LR.halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+}
+
+
+// ── lib/11_webgpu.js ──
+// machine-wilds · 11_webgpu — a WebGPU renderer in the place of three.js's WebGLRenderer.  The engine draws through a small
+// part of three's renderer (render a scene into a target, clear, viewport, prepare programs) with its own GLSL in
+// RawShaderMaterials; this renders the same scenes, the same materials and the same render targets on WebGPU.  Each
+// program is translated once (09_wgsl → naga → WGSL).  Every target keeps WebGL's rows (bottom row first): the vertex
+// stage turns y over, and only the last copy to the canvas turns it back — so texture coordinates, gl_FragCoord and
+// viewports mean in the engine's shaders exactly what they meant on WebGL.  three's scene graph, geometry, cameras and
+// textures are used as they are.
+{
+  const T = THREE;
+  const GU = typeof GPUBufferUsage !== 'undefined' ? GPUBufferUsage : {}, TU = typeof GPUTextureUsage !== 'undefined' ? GPUTextureUsage : {};
+  const SS = typeof GPUShaderStage !== 'undefined' ? GPUShaderStage : {};
+
+  // ── formats ─────────────────────────────────────────────────────────────────────────────
+  const texFormat = (format, type, internal) => {
+    if (internal) { const m = { R8: 'r8unorm', R16F: 'r16float', R32F: 'r32float', RG8: 'rg8unorm', RG16F: 'rg16float', RGBA8: 'rgba8unorm', RGBA16F: 'rgba16float', RGBA32F: 'rgba32float', R11F_G11F_B10F: 'rg11b10ufloat' }[internal]; if (m) return m; }
+    const f = format === T.RedFormat ? 'r' : format === T.RGFormat ? 'rg' : 'rgba';
+    if (type === T.HalfFloatType) return f + '16float';
+    if (type === T.FloatType) return f + '32float';
+    return f + '8unorm';
+  };
+  const bytesPer = (fmt) => ({ r8unorm: 1, rg8unorm: 2, rgba8unorm: 4, r16float: 2, rg16float: 4, rgba16float: 8, r32float: 4, rg32float: 8, rgba32float: 16 }[fmt] || 4);
+  const unfilterable = (fmt, dev) => /32float/.test(fmt) && !dev.features.has('float32-filterable');
+  const WRAP = (w) => (w === T.RepeatWrapping ? 'repeat' : w === T.MirroredRepeatWrapping ? 'mirror-repeat' : 'clamp-to-edge');
+  const FIL = (f) => (f === T.NearestFilter || f === T.NearestMipmapNearestFilter || f === T.NearestMipmapLinearFilter ? 'nearest' : 'linear');
+  const MIPF = (f) => (f === T.NearestMipmapNearestFilter || f === T.LinearMipmapNearestFilter ? 'nearest' : 'linear');
+  const hasMipFilter = (f) => f === T.LinearMipmapLinearFilter || f === T.LinearMipmapNearestFilter || f === T.NearestMipmapLinearFilter || f === T.NearestMipmapNearestFilter;
+  const BF = {
+    [T.ZeroFactor]: 'zero', [T.OneFactor]: 'one', [T.SrcColorFactor]: 'src', [T.OneMinusSrcColorFactor]: 'one-minus-src', [T.SrcAlphaFactor]: 'src-alpha',
+    [T.OneMinusSrcAlphaFactor]: 'one-minus-src-alpha', [T.DstAlphaFactor]: 'dst-alpha', [T.OneMinusDstAlphaFactor]: 'one-minus-dst-alpha',
+    [T.DstColorFactor]: 'dst', [T.OneMinusDstColorFactor]: 'one-minus-dst', [T.SrcAlphaSaturateFactor]: 'src-alpha-saturated',
+  };
+  const BE = { [T.AddEquation]: 'add', [T.SubtractEquation]: 'subtract', [T.ReverseSubtractEquation]: 'reverse-subtract', [T.MinEquation]: 'min', [T.MaxEquation]: 'max' };
+  const blendOf = (m) => {
+    if (!m.transparent && m.blending === T.NormalBlending) return undefined;
+    switch (m.blending) {
+      case T.NoBlending: return undefined;
+      case T.NormalBlending: return { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' } };
+      case T.AdditiveBlending: return { color: { srcFactor: 'src-alpha', dstFactor: 'one', operation: 'add' }, alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' } };
+      case T.MultiplyBlending: return { color: { srcFactor: 'dst', dstFactor: 'one-minus-src-alpha', operation: 'add' }, alpha: { srcFactor: 'zero', dstFactor: 'one', operation: 'add' } };
+      case T.CustomBlending: {
+        const c = { srcFactor: BF[m.blendSrc], dstFactor: BF[m.blendDst], operation: BE[m.blendEquation] };
+        const a = { srcFactor: BF[m.blendSrcAlpha ?? m.blendSrc], dstFactor: BF[m.blendDstAlpha ?? m.blendDst], operation: BE[m.blendEquationAlpha ?? m.blendEquation] };
+        if (c.operation === 'min' || c.operation === 'max') { c.srcFactor = c.dstFactor = 'one'; }
+        if (a.operation === 'min' || a.operation === 'max') { a.srcFactor = a.dstFactor = 'one'; }
+        return { color: c, alpha: a };
+      }
+    }
+    return undefined;
+  };
+  const DEPTHF = { [T.NeverDepth]: 'never', [T.AlwaysDepth]: 'always', [T.LessDepth]: 'less', [T.LessEqualDepth]: 'less-equal', [T.EqualDepth]: 'equal', [T.GreaterEqualDepth]: 'greater-equal', [T.GreaterDepth]: 'greater', [T.NotEqualDepth]: 'not-equal' };
+  const CMP = { [T.LessEqualCompare]: 'less-equal', [T.LessCompare]: 'less', [T.GreaterCompare]: 'greater', [T.GreaterEqualCompare]: 'greater-equal', [T.AlwaysCompare]: 'always', [T.NeverCompare]: 'never', [T.EqualCompare]: 'equal', [T.NotEqualCompare]: 'not-equal' };
+
+  // a vertex attribute's GPU format; what WebGPU has no format for (three 8- or 16-bit components) is widened to four
+  const vtxFormat = (arr, size, norm, wantInt) => {
+    const k = arr instanceof Float32Array ? 'float32' : arr instanceof Uint8Array || arr instanceof Uint8ClampedArray ? (norm ? 'unorm8' : 'uint8') : arr instanceof Int8Array ? (norm ? 'snorm8' : 'sint8')
+      : arr instanceof Uint16Array ? (norm ? 'unorm16' : 'uint16') : arr instanceof Int16Array ? (norm ? 'snorm16' : 'sint16') : arr instanceof Uint32Array ? 'uint32' : arr instanceof Int32Array ? 'sint32' : 'float32';
+    if (k === 'float32' || k === 'uint32' || k === 'sint32') return { fmt: size === 1 ? k : `${k}x${size}`, widen: 0 };
+    const n = size === 1 || size === 3 ? 4 : size;
+    if (!norm && !wantInt) {
+      // an integer array read as float without normalising: WebGL converts; WebGPU will not — widen to float32
+      return { fmt: size === 1 ? 'float32' : `float32x${size}`, widen: -1 };
+    }
+    return { fmt: `${k}x${n}`, widen: n !== size ? n : 0 };
+  };
+
+  // the names a WGSL module's entry point reaches (through the functions it calls): a texture the shader declares but never
+  // reads is left out of its bindings — bound, it would count as used in the pass (WebGL drops such a sampler unseen)
+  const reached = (code) => {
+    const fns = new Map(); const re = /\bfn\s+(\w+)\s*\(/g; let m;
+    const starts = []; while ((m = re.exec(code))) starts.push([m[1], m.index]);
+    for (let i = 0; i < starts.length; i++) fns.set(starts[i][0], code.slice(starts[i][1], i + 1 < starts.length ? starts[i + 1][1] : code.length));
+    const seen = new Set(), todo = ['main'], ids = new Set();
+    while (todo.length) { const f = todo.pop(); if (seen.has(f) || !fns.has(f)) continue; seen.add(f);
+      for (const w of fns.get(f).match(/\b\w+\b/g) || []) { ids.add(w); if (fns.has(w) && !seen.has(w)) todo.push(w); } }
+    return ids;
+  };
+
+  class WGPURenderer {
+    constructor(canvas, device, adapter) {
+      this.domElement = canvas; this.device = device; this.adapter = adapter;
+      this.ctx = canvas.getContext('webgpu');
+      this.canvasFormat = navigator.gpu.getPreferredCanvasFormat();
+      this.ctx.configure({ device, format: this.canvasFormat, alphaMode: 'opaque', usage: TU.RENDER_ATTACHMENT | TU.COPY_SRC });
+      this.isWebGPU = true; this.autoClear = true; this.outputColorSpace = T.LinearSRGBColorSpace;
+      this.debug = { checkShaderErrors: true };
+      this.info = { render: { calls: 0, triangles: 0, frame: 0 }, memory: { textures: 0, geometries: 0 }, programs: [], autoReset: false, reset() { this.render.calls = 0; this.render.triangles = 0; } };
+      this.capabilities = { isWebGL2: true, getMaxAnisotropy: () => 16, maxTextures: 16, maxVertexTextures: 16, maxSamples: 4, precision: 'highp', maxTextureSize: device.limits.maxTextureDimension2D, max3DTextureSize: device.limits.maxTextureDimension3D };
+      this._w = canvas.width || 1; this._h = canvas.height || 1; this._pr = 1;
+      this._target = null; this._layer = 0; this._mip = 0;
+      this._clearColor = new T.Color(0, 0, 0); this._clearAlpha = 1;
+      this._viewport = null; this._scissor = null; this._scissorTest = false;
+      this._pending = new Map();                       // target key → { color, depth, colors[] } clears not yet carried out
+      this._attClear = [];                              // per-attachment clear colours (gl.clearBufferfv)
+      this._enc = null; this._flushQueued = false;
+      this._tex = new WeakMap(); this._bufs = new WeakMap(); this._rts = new WeakMap(); this._progs = new Map(); this._pipes = new Map();
+      this._samplers = new Map(); this._layouts = new Map(); this._bgs = new WeakMap(); this._dummy = {};
+      this._ring = { size: 16 << 20, buf: null, cpu: null, f32: null, i32: null, at: 0, written: 0 };
+      this._ring.buf = device.createBuffer({ size: this._ring.size, usage: GU.UNIFORM | GU.COPY_DST });
+      this._ring.cpu = new ArrayBuffer(this._ring.size); this._ring.f32 = new Float32Array(this._ring.cpu); this._ring.i32 = new Int32Array(this._ring.cpu);
+      this._frustum = new T.Frustum(); this._pv = new T.Matrix4(); this._mv = new T.Matrix4(); this._nm = new T.Matrix3(); this._v3 = new T.Vector3();
+      this._proxy = null;                               // the canvas in WebGL's rows, copied to the screen turned over
+      this._gl = this._glShim();
+      this._mipper = null; this._flipper = null; this._depthCopier = null;
+      this._lost = false; this._subNo = 1;
+      device.lost.then((i) => { this._lost = true; if (this.onLost) this.onLost(i); });
+      // validation errors would otherwise pass without a word: the first few of each kind go to the console
+      this._errSeen = new Map(); device.addEventListener('uncapturederror', (e) => { const m = String(e.error && e.error.message || e.error); const k = m.slice(0, 120), n = (this._errSeen.get(k) || 0) + 1; this._errSeen.set(k, n); if (n <= 3) console.error('WebGPU: ' + m); });
+    }
+
+    // ── three's renderer API ─────────────────────────────────────────────────────────────
+    getContext() { return this._gl; }
+    setPixelRatio(r) { this._pr = r; }
+    getPixelRatio() { return this._pr; }
+    setSize(w, h, style = true) { this._w = Math.max(1, Math.floor(w * this._pr)); this._h = Math.max(1, Math.floor(h * this._pr)); this.domElement.width = this._w; this.domElement.height = this._h; if (style) { this.domElement.style.width = w + 'px'; this.domElement.style.height = h + 'px'; } }
+    setDrawingBufferSize(w, h, pr) { this._pr = pr; this.setSize(w, h, false); }
+    getSize(v) { return v.set(this._w / this._pr, this._h / this._pr); }
+    getDrawingBufferSize(v) { return v.set(this._w, this._h); }
+    setRenderTarget(rt, layer = 0, mip = 0) {
+      this._target = rt || null; this._layer = layer; this._mip = mip; this._viewport = null; this._scissor = null; this._scissorTest = false;
+      // a target's own viewport and scissor, as three keeps them (rt.viewport: the whole target unless set)
+      if (rt && rt.viewport && (rt.viewport.x || rt.viewport.y || rt.viewport.z !== rt.width || rt.viewport.w !== rt.height)) this._viewport = [rt.viewport.x, rt.viewport.y, rt.viewport.z, rt.viewport.w];
+      if (rt && rt.scissorTest) { this._scissorTest = true; this._scissor = [rt.scissor.x, rt.scissor.y, rt.scissor.z, rt.scissor.w]; }
+    }
+    getRenderTarget() { return this._target; }
+    getActiveCubeFace() { return this._layer; }
+    getActiveMipmapLevel() { return this._mip; }
+    setClearColor(c, a) { this._clearColor.set(c); if (a !== undefined) this._clearAlpha = a; }
+    getClearColor(t) { return t.copy(this._clearColor); }
+    setClearAlpha(a) { this._clearAlpha = a; }
+    getClearAlpha() { return this._clearAlpha; }
+    setViewport(x, y, w, h) { if (x && x.isVector4) this._viewport = [x.x, x.y, x.z, x.w]; else this._viewport = [x, y, w, h]; }
+    setScissor(x, y, w, h) { if (x && x.isVector4) this._scissor = [x.x, x.y, x.z, x.w]; else this._scissor = [x, y, w, h]; }
+    setScissorTest(on) { this._scissorTest = !!on; }
+    clear(color = true, depth = true) {
+      // with the scissor on and narrower than the target, WebGL clears only inside it (the shadow atlas clears one cascade
+      // and keeps the others): a draw inside the scissor, not the pass's clear
+      if (this._scissorTest && this._scissor) { const tg = this._passTarget(), [x, y, w, h] = this._scissor; if (x > 0 || y > 0 || w < tg.w || h < tg.h) { this._scissorClear(tg, color, depth); return; } }
+      const key = this._targetKey(); const p = this._pending.get(key) || { color: null, depth: false, target: this._target, layer: this._layer, mip: this._mip, atts: null };
+      if (color) { p.color = [this._clearColor.r, this._clearColor.g, this._clearColor.b, this._clearAlpha]; p.atts = this._attClear.length ? this._attClear.slice() : null; }
+      if (depth) p.depth = true;
+      this._attClear = []; this._pending.set(key, p);
+    }
+    clearColor() { this.clear(true, false); }
+    clearDepth() { this.clear(false, true); }
+    dispose() { for (const v of [this._ring.buf]) v.destroy(); }
+    resetState() {}
+    forceContextLoss() { this.device.destroy(); }
+    initTexture(t) { this._gpuTex(t); }
+    async compileAsync(scene, camera) {
+      const list = []; scene.traverse((o) => { if (o.isMesh && o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) list.push(m); });
+      for (const m of list) { try { this._program(m); } catch (e) { console.error(e); } }
+      await Promise.resolve();
+    }
+    compile(scene, camera) { return this.compileAsync(scene, camera); }
+
+    // ── a WebGL context's few calls the engine makes ───────────────────────────────────────
+    _glShim() {
+      const r = this;
+      return {
+        COLOR: 0x1800, getExtension: () => null, getParameter: () => 0, isContextLost: () => r._lost,
+        clearBufferfv(kind, i, v) { r._attClear[i] = [v[0], v[1], v[2], v[3]]; },
+        finish() { r.flush(); }, flush() { r.flush(); },
+        drawingBufferWidth: 0, drawingBufferHeight: 0,
+      };
+    }
+
+    // ── resources ──────────────────────────────────────────────────────────────────────────
+    _targetKey() { return this._target ? this._target.uuid + ':' + this._layer + ':' + this._mip : 'canvas'; }
+
+    _texInfo(t) {
+      // what kind of GPU texture a three texture wants
+      if (t.isDepthTexture) return { dim: '2d', fmt: 'depth32float', depth: true };
+      if (t.isData3DTexture) return { dim: '3d', fmt: texFormat(t.format, t.type, t.internalFormat) };
+      if (t.isDataArrayTexture) return { dim: '2d-array', fmt: texFormat(t.format, t.type, t.internalFormat) };
+      return { dim: '2d', fmt: texFormat(t.format, t.type, t.internalFormat) };
+    }
+
+    _mipCount(w, h, t) { return t.generateMipmaps && hasMipFilter(t.minFilter) ? Math.floor(Math.log2(Math.max(w, h))) + 1 : (t.mipmaps && t.mipmaps.length) || 1; }
+
+    // the GPU texture behind a three texture (made or updated when it says needsUpdate)
+    _gpuTex(t) {
+      if (!t) return null;
+      let g = this._tex.get(t);
+      if (t.isRenderTargetTexture || t._wgRT) { const rt = t._wgRT; if (rt) this._rtRes(rt); g = this._tex.get(t); return g; }
+      if (t.isDepthTexture) return g;
+      const img = t.image; if (!img) return null;
+      const w = img.width || 1, h = img.height || 1, d = img.depth || 1;
+      const info = this._texInfo(t);
+      if (!g || g.w !== w || g.h !== h || g.d !== d || g.fmt !== info.fmt) {
+        if (g) g.tex.destroy();
+        const mips = this._mipCount(w, h, t);
+        const tex = this.device.createTexture({ size: [w, h, info.dim === '2d' ? 1 : d], dimension: info.dim === '3d' ? '3d' : '2d', format: info.fmt, mipLevelCount: info.dim === '3d' ? 1 : mips,
+          usage: TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT | TU.COPY_SRC });
+        g = { tex, w, h, d, fmt: info.fmt, dim: info.dim, mips: info.dim === '3d' ? 1 : mips, version: -1, views: new Map(), used: 0 };
+        this._tex.set(t, g); this.info.memory.textures++;
+        t.addEventListener('dispose', () => { const q = this._tex.get(t); if (q) { this._tex.delete(t); this._later(() => q.tex.destroy()); this.info.memory.textures--; } });
+      }
+      if (g.version !== t.version) { this._upload(t, g); g.version = t.version; }
+      return g;
+    }
+
+    _upload(t, g) {
+      if (g.used === this._subNo && this._enc) this.flush();
+      const img = t.image, q = this.device.queue;
+      if (img.data || t.isDataTexture || t.isDataArrayTexture || t.isData3DTexture) {
+        const bpp = bytesPer(g.fmt), data = img.data;
+        if (data) {
+          const layers = g.dim === '2d' ? 1 : g.d;
+          q.writeTexture({ texture: g.tex }, data.buffer ? new Uint8Array(data.buffer, data.byteOffset, Math.min(data.byteLength, g.w * g.h * layers * bpp)) : data, { bytesPerRow: g.w * bpp, rowsPerImage: g.h }, [g.w, g.h, layers]);
+        }
+        if (t.mipmaps && t.mipmaps.length > 1 && !t.generateMipmaps) {
+          for (let l = 1; l < Math.min(t.mipmaps.length, g.mips); l++) { const m = t.mipmaps[l]; q.writeTexture({ texture: g.tex, mipLevel: l }, m.data, { bytesPerRow: m.width * bpp, rowsPerImage: m.height }, [m.width, m.height, 1]); }
+        } else if (g.mips > 1) this._genMips(g);
+      } else {
+        // an image, a bitmap or a canvas: three turns it over (flipY) by default — the bottom row of the picture is row 0
+        try { q.copyExternalImageToTexture({ source: img, flipY: t.flipY !== false }, { texture: g.tex }, [g.w, g.h]); }
+        catch (e) { console.warn('texture upload', e); }
+        if (g.mips > 1) this._genMips(g);
+      }
+    }
+
+    _view(g, o = {}) {
+      const key = `${o.dim || ''}|${o.base || 0}|${o.count || ''}|${o.layer ?? ''}|${o.aspect || ''}`;
+      let v = g.views.get(key);
+      if (!v) {
+        const d = { dimension: o.dim || g.dim };
+        if (o.base !== undefined) { d.baseMipLevel = o.base; d.mipLevelCount = o.count || 1; }
+        if (o.layer !== undefined) { d.baseArrayLayer = o.layer; d.arrayLayerCount = 1; d.dimension = '2d'; }
+        if (o.aspect) d.aspect = o.aspect;
+        v = g.tex.createView(d); g.views.set(key, v);
+      }
+      return v;
+    }
+
+    // a render target's textures: colour (one per attachment) and depth
+    _rtRes(rt) {
+      let r = this._rts.get(rt);
+      const w = Math.max(1, rt.width | 0), h = Math.max(1, rt.height | 0), d = rt.depth || 1;
+      const texs = rt.textures || [rt.texture];
+      if (r && r.w === w && r.h === h && r.d === d) return r;
+      if (r) { for (const c of r.colors) c.tex.destroy(); if (r.depth && !r.depthShared) r.depth.tex.destroy(); }
+      const colors = texs.map((t) => {
+        t._wgRT = rt;
+        const dim = rt.isWebGL3DRenderTarget ? '3d' : rt.isWebGLArrayRenderTarget ? '2d-array' : '2d';
+        const fmt = texFormat(t.format, t.type, t.internalFormat);
+        const mips = dim === '3d' ? 1 : (rt.texture.generateMipmaps || t.generateMipmaps) && hasMipFilter(t.minFilter) ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1;
+        const tex = this.device.createTexture({ size: [w, h, dim === '2d' ? 1 : d], dimension: dim === '3d' ? '3d' : '2d', format: fmt, mipLevelCount: mips, usage: TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT | TU.COPY_SRC | TU.COPY_DST | (rt._wgStorage ? TU.STORAGE_BINDING : 0) });
+        const g = { tex, w, h, d, fmt, dim, mips, version: 0, views: new Map(), used: 0, rt };
+        this._tex.set(t, g); return g;
+      });
+      let depth = null;
+      if (rt.depthTexture) {
+        const dt = rt.depthTexture; dt._wgRT = rt;
+        const tex = this.device.createTexture({ size: [w, h], format: 'depth32float', usage: TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT | TU.COPY_SRC });
+        depth = { tex, w, h, d: 1, fmt: 'depth32float', dim: '2d', mips: 1, views: new Map(), used: 0, rt, isDepth: true, floatCopy: null, dirty: true };
+        this._tex.set(dt, depth);
+      } else if (rt.depthBuffer) {
+        const tex = this.device.createTexture({ size: [w, h], format: 'depth24plus', usage: TU.RENDER_ATTACHMENT });
+        depth = { tex, w, h, d: 1, fmt: 'depth24plus', dim: '2d', mips: 1, views: new Map(), used: 0, rt, isDepth: true };
+      }
+      r = { w, h, d, colors, depth };
+      this._rts.set(rt, r);
+      if (!rt._wgDispose) { rt._wgDispose = true; rt.addEventListener('dispose', () => { const q = this._rts.get(rt); if (q) { this._rts.delete(rt); this._later(() => { for (const c of q.colors) c.tex.destroy(); if (q.depth) q.depth.tex.destroy(); }); } }); }
+      return r;
+    }
+
+    _canvasProxy() {
+      const w = this._w, h = this._h;
+      if (!this._proxy || this._proxy.w !== w || this._proxy.h !== h) {
+        if (this._proxy) { this._proxy.colors[0].tex.destroy(); }
+        const tex = this.device.createTexture({ size: [w, h], format: 'rgba8unorm', usage: TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT | TU.COPY_SRC });
+        const dtex = this.device.createTexture({ size: [w, h], format: 'depth24plus', usage: TU.RENDER_ATTACHMENT });
+        this._proxy = { w, h, d: 1, colors: [{ tex, w, h, fmt: 'rgba8unorm', dim: '2d', mips: 1, views: new Map(), used: 0 }], depth: { tex: dtex, fmt: 'depth24plus', views: new Map(), dim: '2d' } };
+      }
+      return this._proxy;
+    }
+
+    _sampler(t, kind) {
+      const cmp = kind === 'comparison';
+      const nf = kind === 'non-filtering';
+      const key = `${t.wrapS}|${t.wrapT}|${t.wrapR}|${t.magFilter}|${t.minFilter}|${cmp ? t.compareFunction : ''}|${nf}|${Math.min(16, t.anisotropy || 1)}`;
+      let s = this._samplers.get(key);
+      if (!s) {
+        const d = { addressModeU: WRAP(t.wrapS), addressModeV: WRAP(t.wrapT), addressModeW: WRAP(t.wrapR ?? T.ClampToEdgeWrapping),
+          magFilter: nf ? 'nearest' : FIL(t.magFilter), minFilter: nf ? 'nearest' : FIL(t.minFilter), mipmapFilter: nf ? 'nearest' : hasMipFilter(t.minFilter) ? MIPF(t.minFilter) : 'nearest' };
+        if (!hasMipFilter(t.minFilter)) d.lodMaxClamp = 0;
+        if (cmp) { d.compare = CMP[t.compareFunction] || 'less-equal'; }
+        const an = Math.min(16, t.anisotropy || 1);
+        if (an > 1 && d.magFilter === 'linear' && d.minFilter === 'linear' && d.mipmapFilter === 'linear') d.maxAnisotropy = an;
+        s = this.device.createSampler(d); this._samplers.set(key, s);
+      }
+      return s;
+    }
+
+    // ── programs ────────────────────────────────────────────────────────────────────────────
+    _src(m) {
+      const defs = Object.entries(m.defines || {}).filter(([, v]) => v !== false).map(([k, v]) => `#define ${k} ${v}`);
+      const pre = ['#define SHADER_TYPE RawShaderMaterial', `#define SHADER_NAME ${m.name || ''}`, ...defs].join('\n') + '\n';
+      return ['#version 300 es\n' + pre + m.vertexShader, '#version 300 es\n' + pre + m.fragmentShader];
+    }
+
+    _program(m) {
+      const key = m._wgKey && m._wgVer === m.version ? m._wgKey : null;
+      let p = key && this._progs.get(key);
+      if (p) return p;
+      const [vs, fs] = this._src(m);
+      const k = vs + '\u0000' + fs;
+      p = this._progs.get(k);
+      if (!p) {
+        const r = LR.wgsl.pairToVk(vs, fs);
+        let vw, fw;
+        try { vw = LR.naga.wgsl(r.vert, 'vert'); fw = LR.naga.wgsl(r.frag, 'frag'); }
+        catch (e) { const err = new Error(`WebGPU: a shader did not translate (${m.name || m.type}): ${String(e.message).slice(0, 600)}`); err.trouble = 'nogl'; console.error(err.message, '\n', r.vert, '\n', r.frag); throw err; }
+        const vm = this.device.createShaderModule({ code: vw }), fm = this.device.createShaderModule({ code: fw });
+        const rv = reached(vw), rf = reached(fw);
+        const tex = r.tex.map((t) => ({ ...t, vert: rv.has(t.name + '_t'), frag: rf.has(t.name + '_t') })).filter((t) => t.vert || t.frag);
+        p = { id: this._progs.size, vm, fm, block: r.block, blockSize: r.blockSize, tex, attribs: r.attribs, targets: r.targets, layouts: new Map() };
+        if (this.debug.checkShaderErrors) for (const [mod, code, st] of [[vm, vw, 'vertex'], [fm, fw, 'fragment']]) mod.getCompilationInfo().then((i) => { for (const msg of i.messages) if (msg.type === 'error') console.error(`WebGPU ${st} shader (${m.name || ''}): ${msg.message} @${msg.lineNum}`, '\n', code.split('\n').slice(Math.max(0, msg.lineNum - 4), msg.lineNum + 2).join('\n')); });
+        this._progs.set(k, p);
+        this.info.programs.push(p);
+      }
+      m._wgKey = k; m._wgVer = m.version;
+      return p;
+    }
+
+    // the bind group layout for a program with the textures it is given (a texture's kind decides the binding's type)
+    _layout(p, kinds) {
+      const key = kinds.join(',');
+      let l = p.layouts.get(key);
+      if (!l) {
+        const vis = SS.VERTEX | SS.FRAGMENT;
+        const entries = [{ binding: 0, visibility: vis, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: Math.max(16, p.blockSize) } }];
+        p.tex.forEach((t, i) => {
+          const kd = kinds[i], vis = (t.vert ? SS.VERTEX : 0) | (t.frag ? SS.FRAGMENT : 0) || SS.FRAGMENT;
+          const vd = t.dim;
+          if (t.compare) { entries.push({ binding: t.binding, visibility: vis, texture: { sampleType: 'depth', viewDimension: vd } }); entries.push({ binding: t.binding + 1, visibility: vis, sampler: { type: 'comparison' } }); return; }
+          const st = t.sampleType === 'sint' ? 'sint' : t.sampleType === 'uint' ? 'uint' : kd === 'u' ? 'unfilterable-float' : 'float';
+          entries.push({ binding: t.binding, visibility: vis, texture: { sampleType: st, viewDimension: vd } });
+          entries.push({ binding: t.binding + 1, visibility: vis, sampler: { type: st === 'float' ? 'filtering' : 'non-filtering' } });
+        });
+        const bgl = this.device.createBindGroupLayout({ entries });
+        l = { bgl, pl: this.device.createPipelineLayout({ bindGroupLayouts: [bgl] }), key };
+        p.layouts.set(key, l);
+      }
+      return l;
+    }
+
+    _pipeline(p, lay, geoKey, buffers, mat, pass) {
+      const blend = blendOf(mat);
+      const cull = mat.side === T.DoubleSide ? 'none' : mat.side === T.BackSide ? 'front' : 'back';
+      const dfun = mat.depthTest === false ? 'always' : DEPTHF[mat.depthFunc] || 'less-equal';
+      const key = `${p.id}|${lay.key}|${geoKey}|${pass.key}|${JSON.stringify(blend || 0)}|${cull}|${dfun}|${mat.depthWrite !== false && !!pass.depthFmt}|${mat.polygonOffset ? mat.polygonOffsetFactor + ',' + mat.polygonOffsetUnits : ''}|${mat.colorWrite === false}`;
+      let pl = this._pipes.get(key);
+      if (pl) return pl;
+      const targets = pass.formats.map((f, i) => {
+        const o = { format: f, writeMask: mat.colorWrite === false ? 0 : 0xF };
+        // a fragment shader that does not write this attachment (fewer outs than the target has colours) leaves it as it was
+        if (!p.targets.find((x) => x.location === i)) o.writeMask = 0;
+        if (blend && !/32float/.test(f)) o.blend = blend;
+        return o;
+      });
+      const d = {
+        layout: lay.pl,
+        vertex: { module: p.vm, entryPoint: 'main', buffers },
+        fragment: { module: p.fm, entryPoint: 'main', targets },
+        primitive: { topology: 'triangle-list', cullMode: cull, frontFace: 'cw' },
+      };
+      if (pass.depthFmt) {
+        d.depthStencil = { format: pass.depthFmt, depthWriteEnabled: mat.depthWrite !== false && mat.depthTest !== false, depthCompare: dfun };
+        if (mat.polygonOffset) { d.depthStencil.depthBias = Math.round(mat.polygonOffsetUnits || 0); d.depthStencil.depthBiasSlopeScale = mat.polygonOffsetFactor || 0; }
+      }
+      pl = this.device.createRenderPipeline(d);
+      this._pipes.set(key, pl);
+      return pl;
+    }
+
+    // ── geometry ───────────────────────────────────────────────────────────────────────────
+    _gpuBuf(src, usage, widen) {
+      // src: a BufferAttribute, an InterleavedBuffer or an index attribute
+      let b = this._bufs.get(src);
+      const arr = src.array;
+      const want = widen ? widen.bytes : arr.byteLength;
+      if (!b || b.size < want) {
+        if (b) this._later(((old) => () => old.buf.destroy())(b));
+        const size = Math.max(4, Math.ceil(want / 4) * 4);
+        b = { buf: this.device.createBuffer({ size, usage: usage | GU.COPY_DST | (src._wgStorage ? GU.STORAGE | GU.VERTEX | GU.COPY_SRC : 0) }), size, version: -1, used: 0 };      // (a buffer compute writes and draws read: both)
+        this._bufs.set(src, b);
+      }
+      if (b.version !== src.version) {
+        if (b.used === this._subNo && this._enc) this.flush();
+        const data = widen ? widen.make() : arr;
+        const ranges = !widen && src.updateRanges && src.updateRanges.length ? src.updateRanges : null;
+        if (ranges && b.version >= 0) {
+          for (const r of ranges) { const bpe = arr.BYTES_PER_ELEMENT, start = r.start * bpe, len = r.count * bpe; const s4 = Math.floor(start / 4) * 4, e4 = Math.min(arr.byteLength, Math.ceil((start + len) / 4) * 4); this.device.queue.writeBuffer(b.buf, s4, arr.buffer, arr.byteOffset + s4, e4 - s4); }
+          if (src.clearUpdateRanges) src.clearUpdateRanges();
+        } else {
+          const bytes = data.byteLength, pad = bytes % 4 ? new Uint8Array(Math.ceil(bytes / 4) * 4) : null;
+          if (pad) { pad.set(new Uint8Array(data.buffer, data.byteOffset, bytes)); this.device.queue.writeBuffer(b.buf, 0, pad); }
+          else this.device.queue.writeBuffer(b.buf, 0, data.buffer, data.byteOffset, bytes);
+          if (src.clearUpdateRanges) src.clearUpdateRanges();
+        }
+        b.version = src.version;
+      }
+      b.used = this._subNo;
+      return b.buf;
+    }
+
+    // vertex buffers for a program from a geometry: [layouts], [buffers], key
+    _vertexInput(p, geo) {
+      const cache = geo._wgVI || (geo._wgVI = new Map());
+      let vi = cache.get(p.id);
+      const stamp = Object.keys(geo.attributes).length;
+      if (vi && vi.stamp === stamp) { return this._vertexRefresh(vi); }
+      const layouts = [], srcs = [];
+      for (const a of p.attribs) {
+        const at = geo.attributes[a.name];
+        const wantInt = /^(int|uint|ivec|uvec)/.test(a.type);
+        if (!at) { layouts.push({ arrayStride: 0, stepMode: 'instance', attributes: [{ shaderLocation: a.location, offset: 0, format: wantInt ? 'sint32x4' : 'float32x4' }] }); srcs.push({ zero: true }); continue; }
+        const inst = !!(at.isInstancedBufferAttribute || (at.isInterleavedBufferAttribute && at.data.isInstancedInterleavedBuffer));
+        const step = inst ? 'instance' : 'vertex';
+        if (at.isInterleavedBufferAttribute) {
+          const arr = at.data.array, bpe = arr.BYTES_PER_ELEMENT;
+          const vf = vtxFormat(arr, at.itemSize, at.normalized, wantInt);
+          if (vf.widen) { srcs.push(this._widened(at, vf, a, step, layouts)); continue; }
+          layouts.push({ arrayStride: at.data.stride * bpe, stepMode: step, attributes: [{ shaderLocation: a.location, offset: at.offset * bpe, format: vf.fmt }] });
+          srcs.push({ src: at.data });
+        } else {
+          const vf = vtxFormat(at.array, at.itemSize, at.normalized, wantInt);
+          if (vf.widen) { srcs.push(this._widened(at, vf, a, step, layouts)); continue; }
+          layouts.push({ arrayStride: at.itemSize * at.array.BYTES_PER_ELEMENT, stepMode: step, attributes: [{ shaderLocation: a.location, offset: 0, format: vf.fmt }] });
+          srcs.push({ src: at });
+        }
+      }
+      vi = { layouts, srcs, key: JSON.stringify(layouts), stamp, bufs: [] };
+      cache.set(p.id, vi);
+      return this._vertexRefresh(vi);
+    }
+    _widened(at, vf, a, step, layouts) {
+      // a copy in a format WebGPU has: four components, or float32 for an unnormalised integer array read as float
+      const n = at.itemSize, cnt = at.count, toF = vf.widen === -1, w = toF ? n : vf.widen;
+      const Ctor = toF ? Float32Array : at.isInterleavedBufferAttribute ? at.data.array.constructor : at.array.constructor;
+      const holder = { version: -1, array: null };
+      const make = () => { const out = new Ctor(cnt * w); for (let i = 0; i < cnt; i++) for (let c = 0; c < n; c++) out[i * w + c] = at.getComponent ? at.getComponent(i, c) : at.array[i * n + c]; if (!toF && w === 4 && n < 4) for (let i = 0; i < cnt; i++) out[i * w + 3] = 0; return out; };
+      layouts.push({ arrayStride: w * Ctor.BYTES_PER_ELEMENT, stepMode: step, attributes: [{ shaderLocation: a.location, offset: 0, format: toF ? (n === 1 ? 'float32' : `float32x${n}`) : vf.fmt }] });
+      return { widen: { at, holder, make, bytes: cnt * w * Ctor.BYTES_PER_ELEMENT } };
+    }
+    _vertexRefresh(vi) {
+      vi.bufs.length = 0;
+      for (const s of vi.srcs) {
+        if (s.zero) { vi.bufs.push(this._zeroBuf()); continue; }
+        if (s.widen) { const src = s.widen.at.isInterleavedBufferAttribute ? s.widen.at.data : s.widen.at; const key = s.widen.holder; key.version = src.version; key.array = src.array; vi.bufs.push(this._gpuBuf(Object.assign(key, { updateRanges: null }), GU.VERTEX, { bytes: s.widen.bytes, make: s.widen.make })); continue; }
+        vi.bufs.push(this._gpuBuf(s.src, GU.VERTEX));
+      }
+      return vi;
+    }
+    _zeroBuf() { if (!this._zero) this._zero = this.device.createBuffer({ size: 64, usage: GU.VERTEX }); return this._zero; }
+
+    // ── uniforms ───────────────────────────────────────────────────────────────────────────
+    _writeUniforms(p, mat, obj, cam) {
+      const R = this._ring, size = Math.max(16, p.blockSize), at = R.at;
+      if (at + size > R.size) throw new Error('WebGPU: the uniform ring is full in one scene');
+      R.at = Math.ceil((at + size) / 256) * 256;
+      const f = R.f32, i32 = R.i32, base = at >> 2, U = mat.uniforms || {};
+      for (const m of p.block) {
+        let v;
+        switch (m.name) {
+          case 'projectionMatrix': v = cam.projectionMatrix; break;
+          case 'viewMatrix': v = cam.matrixWorldInverse; break;
+          case 'modelMatrix': v = obj.matrixWorld; break;
+          case 'modelViewMatrix': v = this._mv.multiplyMatrices(cam.matrixWorldInverse, obj.matrixWorld); break;
+          case 'normalMatrix': v = this._nm.getNormalMatrix(this._mv.multiplyMatrices(cam.matrixWorldInverse, obj.matrixWorld)); break;
+          case 'cameraPosition': v = this._v3.setFromMatrixPosition(cam.matrixWorld); break;
+          case 'isOrthographic': v = !!cam.isOrthographicCamera; break;
+          default: { const u = U[m.name]; v = u ? u.value : undefined; }
+        }
+        if (v === undefined || v === null) continue;
+        const o = base + (m.offset >> 2), isInt = /^(int|uint|bool|ivec|uvec|bvec)/.test(m.type);
+        if (m.count) { this._writeArray(f, i32, o, m, v, isInt); continue; }
+        this._writeOne(f, i32, o, m.type, v, isInt);
+      }
+      return at;
+    }
+    _writeOne(f, i32, o, type, v, isInt) {
+      if (typeof v === 'number' || typeof v === 'boolean') { if (isInt) i32[o] = +v | 0; else f[o] = +v; return; }
+      if (type === 'mat4') { f.set(v.elements, o); return; }
+      if (type === 'mat3') { const e = v.elements; f[o] = e[0]; f[o + 1] = e[1]; f[o + 2] = e[2]; f[o + 4] = e[3]; f[o + 5] = e[4]; f[o + 6] = e[5]; f[o + 8] = e[6]; f[o + 9] = e[7]; f[o + 10] = e[8]; return; }
+      const dst = isInt ? i32 : f;
+      if (v.isColor) { dst[o] = v.r; dst[o + 1] = v.g; dst[o + 2] = v.b; return; }
+      if (v.isVector2) { dst[o] = v.x; dst[o + 1] = v.y; return; }
+      if (v.isVector3) { dst[o] = v.x; dst[o + 1] = v.y; dst[o + 2] = v.z; return; }
+      if (v.isVector4 || v.isQuaternion) { dst[o] = v.x; dst[o + 1] = v.y; dst[o + 2] = v.z; dst[o + 3] = v.w; return; }
+      if (v.length !== undefined) { for (let k = 0; k < v.length && k < 16; k++) dst[o + k] = v[k]; }
+    }
+    _writeArray(f, i32, o, m, v, isInt) {
+      const stride = m.stride >> 2, n = m.count;
+      const comps = { float: 1, int: 1, uint: 1, bool: 1, vec2: 2, ivec2: 2, vec3: 3, ivec3: 3, vec4: 4, ivec4: 4 }[m.type];
+      if (ArrayBuffer.isView(v) || (Array.isArray(v) && typeof v[0] === 'number')) {
+        // a flat array of numbers: comps per element
+        const per = m.type === 'mat4' ? 16 : m.type === 'mat3' ? 9 : comps;
+        for (let k = 0; k < n; k++) {
+          if (m.type === 'mat4') { for (let c = 0; c < 16; c++) f[o + k * stride + c] = v[k * 16 + c] || 0; continue; }
+          for (let c = 0; c < per; c++) { const x = v[k * per + c]; if (x === undefined) break; if (isInt) i32[o + k * stride + c] = x | 0; else f[o + k * stride + c] = x; }
+        }
+        return;
+      }
+      for (let k = 0; k < n && k < v.length; k++) this._writeOne(f, i32, o + k * stride, m.type, v[k], isInt);
+    }
+
+    // the textures a draw binds; returns { group, kinds }
+    _bindings(p, mat) {
+      const U = mat.uniforms || {}, kinds = [], res = [];
+      for (const t of p.tex) {
+        const u = U[t.name]; let tx = u ? u.value : null;
+        let g = null, kind = 'f';
+        if (tx) {
+          if (tx.isDepthTexture) {
+            g = this._tex.get(tx) || (tx._wgRT && (this._rtRes(tx._wgRT), this._tex.get(tx)));
+            if (g && !t.compare) { g = this._depthAsFloat(g); kind = unfilterable('r32float', this.device) ? 'u' : 'f'; }
+          } else g = this._gpuTex(tx);
+          if (g && !g.isDepth && unfilterable(g.fmt, this.device)) kind = 'u';
+        }
+        if (!g) { g = this._dummyTex(t); kind = 'f'; tx = null; }
+        g.used = this._subNo;
+        kinds.push(kind); res.push({ g, tx, kind });
+      }
+      return { kinds, res };
+    }
+    _dummyTex(t) {
+      const key = t.compare ? 'depth' : t.dim + t.sampleType;
+      if (!this._dummy[key]) {
+        const fmt = t.compare ? 'depth32float' : t.sampleType === 'sint' ? 'rgba8sint' : t.sampleType === 'uint' ? 'rgba8uint' : 'rgba8unorm';
+        const tex = this.device.createTexture({ size: [1, 1, 1], dimension: t.dim === '3d' ? '3d' : '2d', format: fmt, usage: TU.TEXTURE_BINDING | TU.COPY_DST | (t.compare ? TU.RENDER_ATTACHMENT : 0) });
+        if (!t.compare) this.device.queue.writeTexture({ texture: tex }, new Uint8Array([0, 0, 0, 255]), { bytesPerRow: 4 }, [1, 1, 1]);
+        this._dummy[key] = { tex, fmt, dim: t.dim, mips: 1, views: new Map(), isDepth: !!t.compare };
+      }
+      return this._dummy[key];
+    }
+    _bindGroup(p, lay, res, tg) {
+      // cached on the layout by the textures' views and samplers
+      const entries = [{ binding: 0, resource: { buffer: this._ring.buf, size: Math.max(16, p.blockSize) } }];
+      let key = '';
+      p.tex.forEach((t, i) => {
+        const { g, tx, kind } = res[i];
+        // a texture drawn into this pass (one of its mip levels) is read from the levels above it only — a mip chain made
+        // level by level from the level before, as WebGL allows when the shader asks for those levels
+        const view = tg && tg.att && tg.att.includes(g) && tg.mip > 0 ? this._view(g, { dim: t.dim, base: 0, count: tg.mip }) : this._view(g, { dim: t.dim });
+        const smp = this._sampler(tx || { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, compareFunction: T.LessEqualCompare }, t.compare ? 'comparison' : kind === 'u' ? 'non-filtering' : 'filtering');
+        entries.push({ binding: t.binding, resource: view }, { binding: t.binding + 1, resource: smp });
+        key += (view.__id || (view.__id = ++WGPURenderer._vid)) + ':' + (smp.__id || (smp.__id = ++WGPURenderer._vid)) + ',';
+      });
+      let cache = this._bgs.get(lay.bgl); if (!cache) { cache = new Map(); this._bgs.set(lay.bgl, cache); }
+      let bg = cache.get(key);
+      if (!bg) { bg = this.device.createBindGroup({ layout: lay.bgl, entries }); if (cache.size > 256) cache.clear(); cache.set(key, bg); }
+      return bg;
+    }
+
+    // a depth texture read as a number (not compared): a float copy, refreshed after each pass that drew into it
+    _depthAsFloat(g) {
+      if (!g.floatCopy || g.floatCopy.w !== g.w || g.floatCopy.h !== g.h) {
+        const tex = this.device.createTexture({ size: [g.w, g.h], format: 'r32float', usage: TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT });
+        g.floatCopy = { tex, w: g.w, h: g.h, fmt: 'r32float', dim: '2d', mips: 1, views: new Map(), used: 0 }; g.dirty = true;
+      }
+      if (g.dirty) { this._copyDepth(g); g.dirty = false; }
+      return g.floatCopy;
+    }
+    _copyDepth(g) {
+      if (!this._depthCopier) {
+        const mod = this.device.createShaderModule({ code: `@group(0) @binding(0) var d: texture_depth_2d;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { var p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3)); return vec4f(p[i], 0, 1); }
+@fragment fn fs(@builtin(position) q: vec4f) -> @location(0) vec4f { return vec4f(textureLoad(d, vec2i(q.xy), 0), 0, 0, 1); }` });
+        this._depthCopier = this.device.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: [{ format: 'r32float' }] }, primitive: { topology: 'triangle-list' } });
+      }
+      const enc = this._encoder();
+      const pass = enc.beginRenderPass({ colorAttachments: [{ view: this._view(g.floatCopy), loadOp: 'clear', storeOp: 'store', clearValue: [1, 0, 0, 0] }] });
+      pass.setPipeline(this._depthCopier);
+      pass.setBindGroup(0, this.device.createBindGroup({ layout: this._depthCopier.getBindGroupLayout(0), entries: [{ binding: 0, resource: this._view(g, { aspect: 'depth-only' }) }] }));
+      pass.draw(3); pass.end();
+    }
+
+    // mip chains, made by halving with a linear filter (2D and each layer of an array)
+    _genMips(g) {
+      if (g.mips < 2 || g.dim === '3d') return;
+      const fmt = g.fmt;
+      if (!this._mipper) this._mipper = { mods: null, pipes: new Map(), smp: this.device.createSampler({ minFilter: 'linear', magFilter: 'linear' }) };
+      const M = this._mipper;
+      if (!M.mod) M.mod = this.device.createShaderModule({ code: `@group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler;
+struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> O { var p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3)); var o: O; o.p = vec4f(p[i], 0, 1); o.uv = p[i] * vec2f(0.5, -0.5) + 0.5; return o; }
+@fragment fn fs(i: O) -> @location(0) vec4f { return textureSampleLevel(t, s, i.uv, 0); }` });
+      let pipe = M.pipes.get(fmt);
+      if (!pipe) { pipe = this.device.createRenderPipeline({ layout: 'auto', vertex: { module: M.mod, entryPoint: 'vs' }, fragment: { module: M.mod, entryPoint: 'fs', targets: [{ format: fmt }] }, primitive: { topology: 'triangle-list' } }); M.pipes.set(fmt, pipe); }
+      const enc = this._encoder(), layers = g.dim === '2d-array' ? g.d : 1;
+      const smp = unfilterable(fmt, this.device) ? this.device.createSampler({}) : M.smp;
+      for (let L = 0; L < layers; L++) for (let l = 1; l < g.mips; l++) {
+        const src = g.tex.createView({ dimension: '2d', baseMipLevel: l - 1, mipLevelCount: 1, baseArrayLayer: L, arrayLayerCount: 1 });
+        const dst = g.tex.createView({ dimension: '2d', baseMipLevel: l, mipLevelCount: 1, baseArrayLayer: L, arrayLayerCount: 1 });
+        const pass = enc.beginRenderPass({ colorAttachments: [{ view: dst, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }] });
+        pass.setPipeline(pipe);
+        pass.setBindGroup(0, this.device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: src }, { binding: 1, resource: smp }] }));
+        pass.draw(3); pass.end();
+      }
+    }
+
+    // ── drawing ────────────────────────────────────────────────────────────────────────────
+    _encoder() {
+      if (!this._enc) { this._enc = this.device.createCommandEncoder(); }
+      if (!this._flushQueued) { this._flushQueued = true; queueMicrotask(() => { this._flushQueued = false; this.flush(); }); }
+      return this._enc;
+    }
+
+    // where a pass draws: views, formats, depth
+    _passTarget() {
+      const rt = this._target;
+      if (!rt) {
+        const px = this._canvasProxy();
+        return { res: px, colors: [this._view(px.colors[0])], formats: ['rgba8unorm'], depthView: this._view(px.depth), depthFmt: 'depth24plus', w: px.w, h: px.h, key: 'canvas', canvas: true };
+      }
+      const r = this._rtRes(rt), mip = this._mip, layer = this._layer;
+      const colors = r.colors.map((g) => {
+        if (g.dim === '3d') return { view: this._view(g, { dim: '3d' }), slice: layer };
+        if (g.dim === '2d-array') return this._view(g, { layer, base: mip, count: 1 });
+        return this._view(g, { dim: '2d', base: mip, count: 1 });
+      });
+      const w = Math.max(1, r.w >> mip), h = Math.max(1, r.h >> mip);
+      return { res: r, att: r.colors, mip, colors, formats: r.colors.map((g) => g.fmt), depthView: r.depth ? this._view(r.depth) : null, depthFmt: r.depth ? r.depth.fmt : null, w, h, key: r.colors.map((g) => g.fmt).join('+') + '/' + (r.depth ? r.depth.fmt : '-') };
+    }
+
+    _beginPass(tg) {
+      const key = this._targetKey(), pc = this._pending.get(key); this._pending.delete(key);
+      const enc = this._encoder();
+      const colorAttachments = tg.colors.map((c, i) => {
+        const a = c.view ? { view: c.view, depthSlice: c.slice } : { view: c };
+        const cc = pc && pc.color ? (pc.atts && pc.atts[i]) || pc.color : null;
+        a.loadOp = cc ? 'clear' : 'load'; a.storeOp = 'store'; if (cc) a.clearValue = cc;
+        return a;
+      });
+      const d = { colorAttachments };
+      if (tg.depthView) d.depthStencilAttachment = { view: tg.depthView, depthLoadOp: pc && pc.depth ? 'clear' : 'load', depthStoreOp: 'store', depthClearValue: 1 };
+      const pass = enc.beginRenderPass(d);
+      if (this._viewport) { const [x, y, w, h] = this._viewport; pass.setViewport(Math.max(0, x), Math.max(0, y), Math.min(w, tg.w - Math.max(0, x)), Math.min(h, tg.h - Math.max(0, y)), 0, 1); }
+      if (this._scissorTest && this._scissor) { const [x, y, w, h] = this._scissor; pass.setScissorRect(Math.max(0, x | 0), Math.max(0, y | 0), Math.max(0, Math.min(w | 0, tg.w - x)), Math.max(0, Math.min(h | 0, tg.h - y))); }
+      return pass;
+    }
+
+    _scissorClear(tg, color, depth) {
+      const fmts = tg.formats.join('+'), key = fmts + '/' + (tg.depthFmt || '-') + '/' + (+color) + (+depth);
+      const C = this._clearer || (this._clearer = { pipes: new Map(), mod: this.device.createShaderModule({ code: `@group(0) @binding(0) var<uniform> c: vec4f;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { var p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3)); return vec4f(p[i], 1, 1); }
+@fragment fn fs() -> @location(0) vec4f { return c; }` }) });
+      const mods = (n) => { let code = '@group(0) @binding(0) var<uniform> c: vec4f;\nstruct O {' + Array.from({ length: n }, (_, i) => ` @location(${i}) o${i}: vec4f,`).join('') + ' };\n@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { var p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3)); return vec4f(p[i], 1, 1); }\n@fragment fn fs() -> O { var o: O;' + Array.from({ length: n }, (_, i) => ` o.o${i} = c;`).join('') + ' return o; }'; return this.device.createShaderModule({ code }); };
+      let pipe = C.pipes.get(key);
+      if (!pipe) {
+        const mod = tg.formats.length === 1 ? C.mod : mods(tg.formats.length);
+        pipe = this.device.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: tg.formats.map((f) => ({ format: f, writeMask: color ? 0xf : 0 })) }, primitive: { topology: 'triangle-list' },
+          depthStencil: tg.depthFmt ? { format: tg.depthFmt, depthWriteEnabled: !!depth, depthCompare: 'always' } : undefined });
+        C.pipes.set(key, pipe);
+      }
+      const buf = this.device.createBuffer({ size: 16, usage: GU.UNIFORM, mappedAtCreation: true }); new Float32Array(buf.getMappedRange()).set([this._clearColor.r, this._clearColor.g, this._clearColor.b, this._clearAlpha]); buf.unmap();
+      this._runClears(); this._attClear = [];
+      const pass = this._beginPass(tg); pass.setPipeline(pipe);
+      pass.setBindGroup(0, this.device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: buf } }] }));
+      pass.draw(3); pass.end();
+      if (tg.res && tg.res.depth) tg.res.depth.dirty = true;
+      this._later(() => buf.destroy());
+    }
+
+    // clears asked for and not followed by a draw: carried out now
+    _runClears(except) {
+      for (const [key, pc] of [...this._pending]) {
+        if (key === except) continue;
+        const save = [this._target, this._layer, this._mip, this._viewport, this._scissorTest];
+        this._target = pc.target; this._layer = pc.layer; this._mip = pc.mip; this._viewport = null; this._scissorTest = false;
+        const tg = this._passTarget(); const pass = this._beginPass(tg); pass.end();
+        if (tg.res && tg.res.depth) tg.res.depth.dirty = true;
+        [this._target, this._layer, this._mip, this._viewport, this._scissorTest] = save;
+      }
+    }
+
+    // ── compute (what only WebGPU has) ─────────────────────────────────────────────────────────
+    // m: { name, computeShader (GLSL ES with layout(local_size_…) in; and layout(rgba16f) uniform writeonly image3D …), uniforms }
+    // A storage image's uniform holds a render target made with ._wgStorage = true (its texture is read by other passes as
+    // any texture is).  groups: the workgroups to run, [x, y, z].
+    compute(m, groups) {
+      if (this._lost) return;
+      const R = this._ring; if (R.at > R.size / 2) { this.flush(); R.at = R.written = 0; }
+      let p = m._wgComp;
+      if (!p || p.ver !== m.version) {
+        const r = LR.wgsl.compToVk('#version 300 es\n' + LR.sh(m.computeShader, false).replace(/^#version[^\n]*\n/, ''));
+        let cw; try { cw = LR.naga.wgsl(r.comp, 'comp'); } catch (e) { console.error(`WebGPU: a compute shader did not translate (${m.name || ''}): ${String(e.message).slice(0, 600)}`, '\n', r.comp); throw e; }
+        const mod = this.device.createShaderModule({ code: cw }), rc = reached(cw);
+        if (this.debug.checkShaderErrors) mod.getCompilationInfo().then((i) => { for (const msg of i.messages) if (msg.type === 'error') console.error(`WebGPU compute shader (${m.name || ''}): ${msg.message} @${msg.lineNum}`, '\n', cw.split('\n').slice(Math.max(0, msg.lineNum - 4), msg.lineNum + 2).join('\n')); });
+        p = m._wgComp = { id: 'c' + this._progs.size, mod, block: r.block, blockSize: r.blockSize, tex: r.tex.filter((t) => rc.has(t.name + '_t')), images: r.images, buffers: r.buffers, pipes: new Map(), ver: m.version, compute: true };
+      }
+      const off = this._writeUniforms(p, m, this._cObj || (this._cObj = new T.Object3D()), this._cCam || (this._cCam = new T.Camera()));
+      const { kinds, res } = this._bindings(p, m);
+      const CS = SS.COMPUTE, lkey = kinds.join(',');
+      let pl = p.pipes.get(lkey);
+      if (!pl) {
+        const entries = [{ binding: 0, visibility: CS, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: Math.max(16, p.blockSize) } }];
+        p.tex.forEach((t, i) => {
+          if (t.compare) { entries.push({ binding: t.binding, visibility: CS, texture: { sampleType: 'depth', viewDimension: t.dim } }, { binding: t.binding + 1, visibility: CS, sampler: { type: 'comparison' } }); return; }
+          const st = t.sampleType === 'sint' ? 'sint' : t.sampleType === 'uint' ? 'uint' : kinds[i] === 'u' ? 'unfilterable-float' : 'float';
+          entries.push({ binding: t.binding, visibility: CS, texture: { sampleType: st, viewDimension: t.dim } }, { binding: t.binding + 1, visibility: CS, sampler: { type: st === 'float' ? 'filtering' : 'non-filtering' } });
+        });
+        const SF = { rgba16f: 'rgba16float', rgba32f: 'rgba32float', r32f: 'r32float', rgba8: 'rgba8unorm', rg16f: 'rg16float', r16f: 'r16float' };
+        for (const im of p.images) entries.push({ binding: im.binding, visibility: CS, storageTexture: { access: im.access, format: SF[im.fmt], viewDimension: im.dim } });
+        for (const bf of p.buffers) entries.push({ binding: bf.binding, visibility: CS, buffer: { type: bf.readonly ? 'read-only-storage' : 'storage' } });
+        const bgl = this.device.createBindGroupLayout({ entries }), layout = this.device.createPipelineLayout({ bindGroupLayouts: [bgl] });
+        pl = { bgl, pipe: this.device.createComputePipeline({ layout, compute: { module: p.mod, entryPoint: 'main' } }) };
+        p.pipes.set(lkey, pl);
+      }
+      const entries = [{ binding: 0, resource: { buffer: R.buf, size: Math.max(16, p.blockSize) } }];
+      p.tex.forEach((t, i) => { const { g, tx, kind } = res[i]; entries.push({ binding: t.binding, resource: this._view(g, { dim: t.dim }) }, { binding: t.binding + 1, resource: this._sampler(tx || { wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping, magFilter: T.LinearFilter, minFilter: T.LinearFilter, compareFunction: T.LessEqualCompare }, t.compare ? 'comparison' : kind === 'u' ? 'non-filtering' : 'filtering') }); });
+      for (const im of p.images) {
+        const u = m.uniforms[im.name], v = u && u.value, rt = v && (v.isRenderTarget || v.isWebGLRenderTarget ? v : v._wgRT);
+        if (!rt) throw new Error(`WebGPU compute (${m.name || ''}): storage image ${im.name} has no render target`);
+        const g = this._rtRes(rt).colors[0]; g.used = this._subNo;
+        entries.push({ binding: im.binding, resource: this._view(g, { dim: im.dim, base: 0, count: 1 }) });
+      }
+      for (const bf of p.buffers) {
+        const u = m.uniforms[bf.name], a = u && u.value; if (!a) throw new Error(`WebGPU compute (${m.name || ''}): storage buffer ${bf.name} has no attribute`);
+        const src = a.isInterleavedBufferAttribute ? a.data : a; src._wgStorage = true; const buf = this._gpuBuf(src, GU.STORAGE | GU.VERTEX);      // (it returns the GPUBuffer and marks its record used)
+        entries.push({ binding: bf.binding, resource: { buffer: buf } });
+      }
+      this._runClears();
+      const bg = this.device.createBindGroup({ layout: pl.bgl, entries });      // (made before the pass opens: a throw here must not leave it open)
+      const enc = this._encoder(), pass = enc.beginComputePass();
+      pass.setPipeline(pl.pipe); pass.setBindGroup(0, bg, [off]);
+      pass.dispatchWorkgroups(Math.max(1, groups[0] | 0), Math.max(1, groups[1] | 0), Math.max(1, groups[2] | 0)); pass.end();
+      this.info.render.calls++;
+    }
+
+    render(scene, camera) {
+      if (this._lost) return;
+      // the uniform ring starts over only between scenes, once what was written before has gone to the GPU: a draw made
+      // ready before a mid-scene flush must still find its numbers where it left them
+      const R = this._ring; if (R.at > R.size / 2) { this.flush(); R.at = R.written = 0; }
+      if (scene.matrixWorldAutoUpdate !== false) scene.updateMatrixWorld();
+      if (camera.parent === null && camera.matrixWorldAutoUpdate !== false) camera.updateMatrixWorld();
+      this._pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this._frustum.setFromProjectionMatrix(this._pv);
+      const opaque = [], trans = [];
+      const visit = (o) => {
+        if (o.visible === false) return;
+        if (!o.layers.test(camera.layers)) { for (const c of o.children) visit(c); return; }
+        if (o.isMesh && o.material && o.geometry) {
+          if (!o.frustumCulled || this._inFrustum(o)) {
+            const m = o.material;
+            if (m.visible !== false) {
+              let z = 0; if (o.frustumCulled !== false || m.transparent) { this._v3.setFromMatrixPosition(o.matrixWorld).applyMatrix4(this._pv); z = this._v3.z; }
+              (m.transparent ? trans : opaque).push({ o, m, z, ro: o.renderOrder || 0, id: o.id });
+            }
+          }
+        }
+        for (const c of o.children) visit(c);
+      };
+      visit(scene);
+      opaque.sort((a, b) => a.ro - b.ro || a.m.id - b.m.id || a.z - b.z || a.id - b.id);
+      trans.sort((a, b) => a.ro - b.ro || b.z - a.z || a.id - b.id);
+      const key = this._targetKey();
+      this._runClears(key);
+      if (this.autoClear) this.clear(true, true);
+      const tg = this._passTarget();
+      // everything a draw needs (programs, uploads, mip chains, depth copies) is made before the pass opens
+      const ready = [];
+      for (const list of [opaque, trans]) for (const it of list) { const d = this._prepare(it.o, it.m, camera, scene, tg); if (d) ready.push(d); }
+      const pass = this._beginPass(tg);
+      for (const d of ready) this._emit(pass, d);
+      pass.end();
+      if (tg.res && tg.res.depth) tg.res.depth.dirty = true;
+      // a target whose texture keeps mips: the chain follows what was drawn
+      if (!tg.canvas && this._target && this._mip === 0) for (const g of tg.res.colors) if (g.mips > 1 && (this._target.texture.generateMipmaps)) this._genMips(g);
+      if (tg.canvas) this._canvasDirty = true;
+    }
+
+    _inFrustum(o) {
+      const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!this._sph) this._sph = new T.Sphere();
+      this._sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      return this._frustum.intersectsSphere(this._sph);
+    }
+
+    _instances(geo) {
+      if (!geo.isInstancedBufferGeometry) return 1;
+      if (geo.instanceCount !== Infinity) return geo.instanceCount;
+      let n = Infinity; for (const a of Object.values(geo.attributes)) { const inst = a.isInstancedBufferAttribute || (a.isInterleavedBufferAttribute && a.data.isInstancedInterleavedBuffer); if (inst) n = Math.min(n, a.count * (a.meshPerAttribute || (a.data && a.data.meshPerAttribute) || 1)); }
+      return n === Infinity ? 1 : n;
+    }
+
+    _prepare(o, m, cam, scene, tg) {
+      const geo = o.geometry;
+      if (o.onBeforeRender) o.onBeforeRender(this, scene, cam, geo, m, null);
+      const inst = this._instances(geo);
+      if (inst <= 0) return null;
+      let p; try { p = this._program(m); } catch (e) { if (!m._wgErr) { m._wgErr = true; console.error(e); } return null; }
+      const vi = this._vertexInput(p, geo);
+      const { kinds, res } = this._bindings(p, m);
+      const lay = this._layout(p, kinds);
+      const pipe = this._pipeline(p, lay, vi.key, vi.layouts, m, { key: tg.key, formats: tg.formats, depthFmt: tg.depthFmt });
+      const off = this._writeUniforms(p, m, o, cam);
+      const bg = this._bindGroup(p, lay, res, tg);
+      const idx = geo.index, dr = geo.drawRange;
+      const d = { pipe, bg, off, bufs: vi.bufs.slice(), inst };
+      if (idx) {
+        d.ib = this._gpuBuf(idx, GU.INDEX); d.ifmt = idx.array instanceof Uint32Array ? 'uint32' : 'uint16';
+        d.start = Math.max(0, dr.start); d.count = Math.min(idx.count - d.start, dr.count);
+      } else {
+        const pos = geo.attributes.position; const n = pos ? pos.count : 0;
+        d.start = Math.max(0, dr.start); d.count = Math.min(n - d.start, dr.count);
+      }
+      return d.count > 0 ? d : null;
+    }
+
+    _emit(pass, d) {
+      pass.setPipeline(d.pipe);
+      pass.setBindGroup(0, d.bg, [d.off]);
+      for (let i = 0; i < d.bufs.length; i++) pass.setVertexBuffer(i, d.bufs[i]);
+      if (d.ib) { pass.setIndexBuffer(d.ib, d.ifmt); pass.drawIndexed(d.count, d.inst, d.start, 0, 0); }
+      else pass.draw(d.count, d.inst, d.start, 0);
+      this.info.render.triangles += (d.count / 3) * d.inst; this.info.render.calls++;
+    }
+
+    // what has been recorded goes to the GPU; a frame drawn for the canvas is copied to it, turned over
+    flush() {
+      if (!this._enc && !this._pending.size) return;
+      this._runClears(null);
+      if (this._canvasDirty) { this._present(); this._canvasDirty = false; }
+      const R = this._ring;
+      if (R.at > R.written) { this.device.queue.writeBuffer(R.buf, R.written, R.cpu, R.written, R.at - R.written); R.written = R.at; }
+      if (this._enc) { this.device.queue.submit([this._enc.finish()]); this._enc = null; }
+      this._subNo = (this._subNo || 0) + 1;
+      if (this._laterList && this._laterList.length) { const l = this._laterList; this._laterList = []; this.device.queue.onSubmittedWorkDone().then(() => { for (const f of l) f(); }); }
+    }
+    // a debugging aid: the mean of each channel of a target's colour texture k (or the canvas proxy), read back and decoded
+    // the first n floats of what a storage attribute holds on the GPU now (what compute wrote there)
+    async debugBuffer(src, n = 16) {
+      this.flush(); const b = this._bufs.get(src.isInterleavedBufferAttribute ? src.data : src); if (!b) return null;
+      const bytes = Math.min(b.size, n * 4), rd = this.device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const e = this.device.createCommandEncoder(); e.copyBufferToBuffer(b.buf, 0, rd, 0, bytes); this.device.queue.submit([e.finish()]);
+      await rd.mapAsync(GPUMapMode.READ); const out = Array.from(new Float32Array(rd.getMappedRange().slice(0))); rd.unmap(); rd.destroy(); return out;
+    }
+    async debugMean(rt, k = 0) {
+      const g = rt ? this._rtRes(rt).colors[k] : this._proxy && this._proxy.colors[0]; if (!g) return null;
+      const bpp = bytesPer(g.fmt), bpr = Math.ceil(g.w * bpp / 256) * 256, buf = this.device.createBuffer({ size: bpr * g.h, usage: GU.COPY_DST | GU.MAP_READ });
+      this.flush(); const e = this.device.createCommandEncoder(); e.copyTextureToBuffer({ texture: g.tex }, { buffer: buf, bytesPerRow: bpr }, [g.w, g.h]); this.device.queue.submit([e.finish()]);
+      await buf.mapAsync(GPUMapMode.READ); const dv = new DataView(buf.getMappedRange().slice(0)); buf.unmap(); buf.destroy();
+      const comps = /^rgba|^bgra/.test(g.fmt) ? 4 : /^rg/.test(g.fmt) ? 2 : 1, cb = bpp / comps, sum = new Array(comps).fill(0); let n = 0;
+      const h2f = (x) => { const s = x >> 15, ex = (x >> 10) & 31, m = x & 1023; return (s ? -1 : 1) * (ex === 0 ? m / 1024 / 16384 : ex === 31 ? 0 : Math.pow(2, ex - 15) * (1 + m / 1024)); };
+      for (let y = 0; y < g.h; y += 3) for (let x = 0; x < g.w; x += 3) { const o = y * bpr + x * bpp; n++;
+        for (let c = 0; c < comps; c++) sum[c] += cb === 1 ? dv.getUint8(o + c) / 255 : cb === 2 ? h2f(dv.getUint16(o + c * 2, true)) : dv.getFloat32(o + c * 4, true); }
+      return { fmt: g.fmt, w: g.w, h: g.h, mean: sum.map((v) => +(v / n).toFixed(4)) };
+    }
+    _later(f) { (this._laterList || (this._laterList = [])).push(f); }
+    _present() {
+      if (!this._flipper) {
+        const mod = this.device.createShaderModule({ code: `@group(0) @binding(0) var t: texture_2d<f32>;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { var p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3)); return vec4f(p[i], 0, 1); }
+@fragment fn fs(@builtin(position) q: vec4f) -> @location(0) vec4f { let d = textureDimensions(t); return textureLoad(t, vec2i(i32(q.x), i32(d.y) - 1 - i32(q.y)), 0); }` });
+        this._flipper = this.device.createRenderPipeline({ layout: 'auto', vertex: { module: mod, entryPoint: 'vs' }, fragment: { module: mod, entryPoint: 'fs', targets: [{ format: this.canvasFormat }] }, primitive: { topology: 'triangle-list' } });
+      }
+      const px = this._proxy; if (!px) return;
+      const enc = this._enc || (this._enc = this.device.createCommandEncoder());
+      const pass = enc.beginRenderPass({ colorAttachments: [{ view: this.ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });
+      pass.setPipeline(this._flipper);
+      pass.setBindGroup(0, this.device.createBindGroup({ layout: this._flipper.getBindGroupLayout(0), entries: [{ binding: 0, resource: this._view(px.colors[0]) }] }));
+      pass.draw(3); pass.end();
+    }
+  }
+  WGPURenderer._vid = 0;
+
+  // can this browser draw with WebGPU, and is it asked to?  ?gpu=webgl keeps WebGL; ?gpu=webgpu insists
+  LR.wantWebGPU = () => {
+    const q = LR.q ? LR.q('gpu', '') : '';
+    // for now WebGPU only when asked for: the WebGL path stays the default until the two pictures match
+    return q === 'webgpu' && typeof navigator !== 'undefined' && !!navigator.gpu;
+  };
+  // the device: features the engine can use when they are there
+  LR.initWebGPU = async (canvas) => {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) throw new Error('no WebGPU adapter');
+    const want = ['float32-filterable', 'rg11b10ufloat-renderable', 'timestamp-query'].filter((f) => adapter.features.has(f));
+    const lim = {}; for (const k of ['maxColorAttachmentBytesPerSample', 'maxTextureDimension2D', 'maxBufferSize', 'maxStorageBufferBindingSize']) if (adapter.limits[k]) lim[k] = adapter.limits[k];
+    const device = await adapter.requestDevice({ requiredFeatures: want, requiredLimits: lim });
+    // naga: inside the page (a local build), or a file beside it (the site: fetched only here)
+    if (!LR.naga.ready) { if (typeof NAGA_WASM !== 'string') throw new Error('no naga in this build');
+      let u8; if (/\.wasm$/.test(NAGA_WASM)) { const res = await fetch(NAGA_WASM); if (!res.ok) throw new Error('naga.wasm: ' + res.status); u8 = new Uint8Array(await res.arrayBuffer()); }
+      else { const bin = atob(NAGA_WASM); u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); }
+      await LR.naga.load(u8); }
+    const r = new WGPURenderer(canvas, device, adapter);
+    const info = adapter.info || {};
+    r.adapterName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'WebGPU';
+    return r;
+  };
+  LR.WGPURenderer = WGPURenderer;
 }
 
 
@@ -1874,7 +3070,7 @@ void main(){
   float az = vUv.x * TAU, x = vUv.y * 2. - 1., el = sign(x) * x * x * PI * .5;
   vec3 rd = vec3(cos(el) * cos(az), sin(el), cos(el) * sin(az)), ro = vec3(0., RP + 200., 0.);
   float tmax = rs(ro, rd, RA).y; vec2 tp = rs(ro, rd, RP); bool ground = tp.x > 0.; if (ground) tmax = tp.x;
-  float bm = BM * uTurb; vec3 odv = vec3(0.), sR[2], sM[2]; sR[0] = sR[1] = sM[0] = sM[1] = vec3(0.);
+  float bm = BM * uTurb; vec3 odv = vec3(0.); vec3 sR[2]; vec3 sM[2]; sR[0] = vec3(0.); sR[1] = vec3(0.); sM[0] = vec3(0.); sM[1] = vec3(0.);
   vec3 Ld[2]; Ld[0] = uSunDirT; Ld[1] = uMoonDir;
   const int N = 20;
   for (int i = 0; i < N; i++) {
@@ -2181,13 +3377,18 @@ void main(){
     // mist after dark holds a light of its own (the moon and the last of the sky, scattered through it): trunks and machines stand
     // dark against it instead of sinking into it.  W.airGlow sets how much (0.015: a moonlit fog); by day it is nothing
     P.uAirGlow.value.w = (c.glow || 0) * (W.airGlow === undefined ? 0.015 : W.airGlow) * LR.sm(0.12, -0.08, sunY);
-    P.uGrade.value.set(con, sat, 0.26, 0.022);
+    // the deep look (lib/74_froxel.js's shafts want dark air round them): a firmer black point, more contrast and a darker
+    // edge, as the nest comparison measured (references/LESSONS.md).  LR.look: { black, con, vig }; ?lookblack= etc. to tune
+    const deep = LR.gpu && LR.gpu.webgpu && LR.q('look') !== 'flat', LK = LR.look || (LR.look = { black: LR.qn('lookblack', deep ? 0.045 : 0), con: LR.qn('lookcon', deep ? 1.3 : 1), vig: LR.qn('lookvig', deep ? 0.38 : 0.26), sat: LR.qn('looksat', deep ? 0.92 : 1) });      /* (on WebGPU for now: the shafts are there) */
+    // by day only: night has its own floor (deepened again it went 88 % black) and snow stays white
+    const dk = (1 - night) * (1 - 0.6 * LR.sat(W.snow || 0));
+    P.uGrade.value.set(con * LR.lerp(1, LK.con, dk), sat * LR.lerp(1, LK.sat, dk), LR.lerp(0.26, LK.vig, dk), 0.022);
     P.uTintG.value.set(1 + 0.05 * golden - 0.03 * night - 0.03 * W.rain, 1 + 0.01 * golden - 0.005 * night, 1 - 0.07 * golden + 0.05 * night + 0.03 * W.rain + 0.03 * W.snow);
     // the floor: black stays black.  The lift after AgX is tiny (it is added before the display gamma, where 0.004 is already
     // 8 % grey); the coolness of night goes into the mids (uSplit.y) instead of into a blue floor
     P.uLiftG.value.set(LR.lerp(0.0005, 0.001, night), LR.lerp(0.0008, 0.002, night), LR.lerp(0.0014, 0.004, night));
     P.uSplit.value.set(0.3, 0.5 + 0.5 * night + 0.35 * golden, 0.5 + 0.2 * golden, 0);
-    P.uBlack.value.set(0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.lerp(2.2, 2.0, night), 0, 0);
+    P.uBlack.value.set(LK.black * dk + 0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.lerp(2.2, 2.0, night), 0, 0);
     // a low sun: the blue of the sky overhead fills the shade (else one orange hue lies over everything)
     { const zf = golden * LR.sm(-0.06, 0.04, sunY) * (1 - 0.7 * LR.sat(W.cloud * 1.4 - 0.4)); P.uZenFill.value.set(0.035 * zf, 0.06 * zf, 0.13 * zf, zf > 0.01 ? 1 : 0); }
     // the far air: full by day; at a low sun the land below the light is a silhouette, not a wall of glowing haze
@@ -6934,6 +8135,91 @@ uniform sampler2D uSplat; float grassAt(vec2 xz){ return textureLod(uSplat, (xz 
   const P = `uniform mat4 projectionMatrix, viewMatrix;\n`, MAXR = 12;      // (as many of 75_post's moving lamps as the rain is lit by: all of them)
   const ENV = `uniform sampler2D uEnv; uniform float uEnvMips; vec3 envAt(vec3 d, float lod){ return textureLod(uEnv, octEnc(d) * (1.0 - 2.0 / 64.0) + 1.0 / 64.0, lod).rgb; }\n`;
 
+  // ── WebGPU: rain as particles a compute shader moves ──
+  // 64 k drops (the tier's share) in a 40 × 26 × 40 m box that travels with the eye, each with its own fall speed and the
+  // wind's push.  Every frame each drop is moved and asked whether it has met something: the land or a roof (the height
+  // pictures), or anything drawn — a machine's back, a leaf, the walker's shoulders — found in this frame's depth.  Where it
+  // has, it leaves a splash at that place and starts again above the eye.  The streaks and crowns are drawn from the same
+  // buffers the compute shader writes: nothing comes back to the CPU.  The CPU's rain (closed forms of time, stopped only
+  // by the height pictures) stays the WebGL picture and the fallback.
+  FX.gpuRain = (q, LIT, RU) => {
+    const R = LR.render, r = LR.gpu.renderer, N = Math.max(4096, Math.round(65536 * q / 1024) * 1024), rng = LR.rng('gpurain');
+    const B = [40, 26, 40];
+    const P0 = new Float32Array(N * 4), V0 = new Float32Array(N * 4), S0 = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) { P0[i * 4] = (rng() - 0.5) * B[0]; P0[i * 4 + 1] = (rng() - 0.5) * B[1]; P0[i * 4 + 2] = (rng() - 0.5) * B[2]; P0[i * 4 + 3] = rng(); S0[i * 4 + 3] = 99; }
+    const aP = new T.InstancedBufferAttribute(P0, 4), aV = new T.InstancedBufferAttribute(V0, 4), aS = new T.InstancedBufferAttribute(S0, 4);
+    for (const a of [aP, aV, aS]) a._wgStorage = true;
+    const uGR = { value: new T.Vector4(0, N, 1, 0) };
+    FX.gpuRainState = { aP, aV, aS, uGR, N };      // (for scripts/webgpu/probe.mjs: r.debugBuffer(FX.gpuRainState.aP))
+    const L = LR.land;
+    const sim = { name: 'rain-sim', version: 0, uniforms: Object.assign(LR.uni(R.FRAME + ' uTopo uTopoRect'), { tDepth: R.U.tDepth, uHeight: L.U.uHeight, uLandRect: L.U.uLandRect, uSplat: L.U.uSplat, Drops: { value: aP }, Vels: { value: aV }, Spl: { value: aS }, uGR }),
+      computeShader: HEAD + TOPO + `uniform sampler2D tDepth;
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+layout(std430) buffer Drops { vec4 dp[]; };
+layout(std430) buffer Vels { vec4 dv[]; };
+layout(std430) buffer Spl { vec4 sp[]; };
+uniform vec4 uGR;      // x: seconds since the last step, y: drops, z: 1 = scatter them round the eye afresh (a cut), w: unused
+void main(){
+  int i = int(gl_GlobalInvocationID.x); if (i >= int(uGR.y)) return;
+  const vec3 B = vec3(${B[0].toFixed(1)}, ${B[1].toFixed(1)}, ${B[2].toFixed(1)});
+  vec4 P = dp[i], S = sp[i]; float seed = P.w;
+  vec3 vel = vec3(uWind.x * (2.0 + 7.0 * uWind.z), -(15.0 + 6.0 * fract(seed * 7.13)), uWind.y * (2.0 + 7.0 * uWind.z));
+  vec3 p = P.xyz;
+  if (uGR.z > 0.5) p = (hash33(vec3(seed * 91.7, seed * 17.3 + 0.5, float(i) * 0.0131)) - 0.5) * B + uCamPos;
+  p += vel * uGR.x;
+  p.xz = mod(p.xz - uCamPos.xz + B.xz * 0.5, B.xz) - B.xz * 0.5 + uCamPos.xz;
+  float top = uCamPos.y + B.y * 0.65 - fract(seed * 3.7) * 6.0;
+  bool hit = false; vec3 hp = p;
+  float ground = max(roofAt(p.xz), landAt(p.xz));
+  if (p.y < ground) { hit = true; hp = vec3(p.x, ground, p.z); }
+  else {
+    vec4 c = uViewProj * vec4(p, 1.0);
+    if (c.w > 0.3) { vec3 q = c.xyz / c.w * 0.5 + 0.5;
+      if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+        float zs = viewZ(textureLod(tDepth, q.xy, 0.0).r), step_ = length(vel) * uGR.x;
+        // behind what is drawn there by no more than this frame's fall: it went through it now — it met it
+        if (c.w > zs && c.w - zs < step_ * 1.5 + 0.06) { hit = true; hp = p - normalize(vel) * (c.w - zs); } } }
+  }
+  if (hit) { if (distance(hp, uCamPos) < 16.0) S = vec4(hp + vec3(0.0, 0.004, 0.0), 0.0); p.y = top; }
+  else if (p.y < uCamPos.y - B.y * 0.35) p.y = top;
+  S.w += uGR.x;
+  dp[i] = vec4(p, seed); dv[i] = vec4(vel, hit ? 1.0 : 0.0); sp[i] = S;
+}` };
+    const geo = (attrs) => { const g = quad(); for (const [k, a] of Object.entries(attrs)) g.setAttribute(k, a); g.instanceCount = N; return g; };
+    const old = [FX.parts.rain, FX.parts.splash];
+    for (const m of old) if (m) { m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    mk('rain', geo({ dropP: aP, dropV: aV }), P + ENV + LIT + `in vec3 position; in vec4 dropP; in vec4 dropV; out vec2 vQ; out float vA; out vec3 vC;
+void main(){ vec3 p = dropP.xyz, vel = dropV.xyz; float sx = fract(dropP.w * 13.7);
+  vec3 dir = normalize(vel), toEye = normalize(uCamPos - p), side = normalize(cross(dir, toEye));
+  float d = length(p - uCamPos), px = d * 2.2 / uRes.y, len = length(vel) / 48.0, wd = 0.0035 + 0.0025 * sx, w = max(wd, px * 0.8);
+  vec3 wp = p + side * position.x * w - dir * (position.y * 0.5 + 0.5) * len;      /* (the streak trails the drop: it never shows past what it hit) */
+  float endOn = abs(dot(dir, toEye));
+  vA = step(fract(dropP.w * 5.31), uWx2.x) * smoothstep(15.0, 10.0, d) * smoothstep(0.9, 2.5, d) * (1.0 - pow(endOn, 4.0)) * mix(0.9, 0.2, smoothstep(2.0, 10.0, d)) * pow(min(1.0, wd / w * 1.6), 1.5) * (1.0 - dropV.w);      /* (three times as many drops as the WebGL rain: the far ones fainter, so they add streaks near and no veil far) */
+  vC = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 1.1 + envAt(normalize(vec3(-toEye.x, 0.1, -toEye.z)), uEnvMips - 1.0) * 0.8 + vec3(0.006, 0.007, 0.009) + dropLight(p, toEye);
+  vQ = position.xy; gl_Position = vA > 0.0 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      `in vec2 vQ; in float vA; in vec3 vC; out vec4 o; void main(){ float f = softDepth(0.3); if (f <= 0.0) discard; float a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * vA * 0.12 * f;
+  o = vec4(vC * a, a * 0.5); }`, { uniforms: RU() });
+    mk('splash', geo({ splP: aS }), P + ENV + `uniform vec4 uFlashP, uFlashK; uniform vec3 uFlashC; in vec3 position; in vec4 splP; out vec2 vQ; out float vA; out vec3 vC; out float vK;
+void main(){ float life = splP.w / 0.3; vec3 c = splP.xyz; float k = float(gl_InstanceID);
+  vec3 toEye = normalize(uCamPos - c), side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye)); float d = length(c - uCamPos), px = d * 2.2 / uRes.y, s0 = (0.02 + 0.02 * hash11(k * 0.371)) * (0.6 + 0.6 * life), s = max(s0, px * 1.2);
+  vec3 wp = c + side * position.x * s + vec3(0.0, 1.0, 0.0) * (position.y + 1.0) * s * (1.1 - 0.5 * life);
+  vA = step(life, 1.0) * (1.0 - life) * smoothstep(0.0, 0.08, life) * smoothstep(13.0, 8.0, d) * min(1.0, s0 / s * 1.5) * step(0.25, hash11(k * 1.913));
+  vC = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 1.3 + envAt(normalize(vec3(-toEye.x, 0.1, -toEye.z)), uEnvMips - 1.0) * 0.6;
+  if (uFlashP.w > 0.001) vC += uFlashC * uFlashP.w * uFlashK.w * (0.3 + 1.2 * pow(sat(dot(normalize(c - uFlashP.xyz), toEye)), 3.0));
+  vK = hash11(k * 13.0 + floor(splP.x * 7.0)); vQ = position.xy; gl_Position = vA > 0.0 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      `in vec2 vQ; in float vA; in vec3 vC; in float vK; out vec4 o; void main(){ float f = max(softDepth(0.03), 0.5); float x = vQ.x * (vK < 0.5 ? 1.0 : -1.0), y = vQ.y * 0.5 + 0.5;
+  float m = max(smoothstep(0.2, 0.0, abs(abs(x) - 0.55 * y - 0.12)), smoothstep(0.16, 0.0, abs(x - 0.15 * y)) * step(0.66, vK)) * smoothstep(1.0, 0.55, y) * smoothstep(0.0, 0.12, y);
+  float a = m * vA * 0.15 * f; if (a < 0.002) discard; o = vec4(vC * a, a * 0.5); }`, { uniforms: RU() });
+    // moved once a frame, after the world's depth is drawn (75_post calls FX.step before the see-through things)
+    let fresh = true, lastCam = null;
+    FX.step = (cam, dt) => {
+      const w = LR.wx; if (!(w.rain > 0.01) || LR.off.has('fx')) { fresh = true; return; }
+      const jump = lastCam && cam.position.distanceTo(lastCam) > 12; lastCam = (lastCam || new T.Vector3()).copy(cam.position);
+      uGR.value.set(Math.min(Math.max(dt || 0, 0), 0.1), N, fresh || jump ? 1 : 0, 0); fresh = false;
+      try { r.compute(sim, [Math.ceil(N / 64), 1, 1]); } catch (e) { console.error('GPU rain off:', e && e.message); FX.step = null; }
+    };
+  };
+
   FX.init = () => {
     if (LR.off.has('fx')) return;
     const q = LR.gpu.tier.fx, W = LR.world;
@@ -7004,6 +8290,8 @@ void main(){ const float B = 22.0; float rate = 2.6 + seed.w, life = fract(uTime
       `in vec2 vQ; in float vA; in vec3 vC; in float vK; out vec4 o; void main(){ float f = max(softDepth(0.03), 0.5); float x = vQ.x * (vK < 0.5 ? 1.0 : -1.0), y = vQ.y * 0.5 + 0.5;
   float m = max(smoothstep(0.2, 0.0, abs(abs(x) - 0.55 * y - 0.12)), smoothstep(0.16, 0.0, abs(x - 0.15 * y)) * step(0.66, vK)) * smoothstep(1.0, 0.55, y) * smoothstep(0.0, 0.12, y);
   float a = m * vA * 0.15 * f; if (a < 0.002) discard; o = vec4(vC * a, a * 0.5); }`, { uniforms: FLU() });
+    // WebGPU: the near rain simulated instead (FX.gpuRain): many more drops, each stopped where it really meets something
+    if (LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('gpurain') !== '0' && !LR.off.has('gpurain')) FX.gpuRain(q, LIT, RU);
     // ── snow ──
     mk('snow', seeds(quad(), Math.round(8000 * q), 'snow'), P + TOPO + `in vec3 position; in vec4 seed; out vec2 vQ; out float vA;
 void main(){ const vec3 B = vec3(30.0, 20.0, 30.0); float sp = 0.9 + seed.w * 0.9;
@@ -8803,6 +10091,174 @@ void main(){
 }
 
 
+// ── lib/74_froxel.js ──
+// machine-wilds · 74_froxel — the mist as a volume, on WebGPU only: compute shaders fill a grid of cells laid over the
+// view (a "froxel": a frustum voxel), each holding how much light the air there scatters toward the eye and how much it
+// dims what is behind it; a second pass adds them up front to back.  The air pass (75_post) then reads the light and
+// the dimming of the air between the eye and each pixel from that grid instead of walking the ray itself.
+//
+// What it gives that the walk did not:
+//   · mist that is not one smooth layer — banks drift with the wind, thicker in the hollows, torn between the trees;
+//   · the sun's shadow in every cell, not a dozen steps a ray: the light under the crowns stands in shafts;
+//   · each cell kept from frame to frame (reprojected), so the shafts are steady instead of dithered.
+// Lamps, searchlights, lightning near the eye and the haze past the grid stay as they were (75_post).
+//
+// The grid runs out to REACH metres of view depth; slices are spaced as the square of their index (finer near the eye).
+// LR.froxel.init(R, uniforms) from initPost when the renderer can compute; LR.froxel.run(R) before the air pass.
+{
+  const FX = (LR.froxel = { on: false });
+  const REACH = 150.0;
+
+  const common = `
+uniform vec4 uFx;    // grid width, height, depth (cells), reach (m of view depth)
+float sliceW(float u){ return uFx.w * u * u; }
+vec3 viewFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
+vec3 rayAt(vec2 uv){ vec4 a = uInvViewProj * vec4(uv * 2.0 - 1.0, -1.0, 1.0), b = uInvViewProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0); return normalize(b.xyz / b.w - a.xyz / a.w); }
+`;
+
+  // 1 · each cell: how thick the air is there, and the light it sends toward the eye
+  const injectCS = `//#include head
+//#include hash
+//#include pack
+//#include frame
+//#include shadow
+//#include shadowfast
+//#include air
+//#include sky
+//#include canopy
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+layout(rgba16f) uniform writeonly image3D uOut;
+uniform sampler3D tPrev;
+uniform vec4 uFx2;   // x: how much of last frame's cell is kept (0 after a cut), y: how strongly the mist gathers in banks, z: this frame's offset within a slice
+uniform vec4 uFx3;   // x: sun, y: sky light, z: mist under crowns (scales, 1 = as tuned), w: the sun-only haze under crowns (shafts)
+uniform float uEnvMips; uniform vec4 uAirGlow; uniform vec4 uFlashP, uFlashK; uniform vec3 uFlashC;
+${common}
+uniform sampler2D uHeight; uniform vec4 uLandRect;
+float landAt(vec2 xz){ return textureLod(uHeight, (xz - uLandRect.xy) * uLandRect.zw, 0.0).r; }
+// under the crowns, measured from the ground here (canopyAt measures from the valley floor, so the high woods had none)
+float underCrowns(vec3 p){ return textureLod(tCanopy, (p.xz - uCanopyRect.xy) * uCanopyRect.zw, 0.0).r * (1.0 - smoothstep(6.0, 16.0, p.y - landAt(p.xz))); }
+float hgF(float mu, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * mu, 1.5)); }
+// the banks: three layers of the noise picture at different sizes, drifting downwind at different speeds; a slow lift
+// and fall with height so a bank has a top and a bottom, not columns
+float banks(vec3 p){
+  vec2 w = uWind.xy * uTime * (0.35 + 0.9 * uWind.z);
+  float a = textureLod(uNoise, p.xz * 0.0065 + w * 0.0021, 0.0).r;
+  float b = textureLod(uNoise, p.xz * 0.021 + vec2(p.y * 0.013, -p.y * 0.011) + w * 0.0058, 0.0).g;
+  float c = textureLod(uNoise, vec2(p.x + 0.6 * p.z, p.y * 2.3) * 0.047 + w * 0.013, 0.0).b;
+  float n = a * 0.55 + b * 0.30 + c * 0.15;
+  return smoothstep(0.30, 0.78, n);
+}
+void main(){
+  ivec3 g = ivec3(gl_GlobalInvocationID);
+  if (g.x >= int(uFx.x) || g.y >= int(uFx.y) || g.z >= int(uFx.z)) return;
+  vec2 uv = (vec2(g.xy) + 0.5) / uFx.xy;
+  float u = (float(g.z) + uFx2.z) / uFx.z, w = sliceW(u);
+  vec3 rd = rayAt(uv), fw = viewFwd(); float t = w / max(dot(rd, fw), 1e-3); vec3 p = uCamPos + rd * t;
+  float cv = canopyAt(p);
+  float base = uFog.x * exp(-uFog.y * max(p.y - uFog.z, -12.0));
+  // the banks gather the same air, not more of it: on average a cell is as thick as before (the bank shape's mean over the
+  // noise picture is 0.37).  None in the first metres: the owner's rule — no haze in front of the walker ("뿌옇다")
+  float k = uFx2.y * smoothstep(12.0, 35.0, t);
+  float dens = base * clamp(1.0 + k * (banks(p) - 0.37) * 2.4, 0.15, 2.6) + uCanopy.y * cv * uFx3.z;
+  float mu = dot(rd, uSunDir), ph = min(mix(hgF(mu, 0.74), hgF(mu, -0.18), 0.22), 0.9) * 0.7 + 0.024;
+  vec3 keyIn = uSunCol * PI * ph, amb = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 0.9 + uAirGlow.rgb * uAirGlow.a;
+  vec3 fA = vec3(0.0);
+  if (uFlashP.w > 0.001) { vec3 tf = uFlashP.xyz - uCamPos; float df = length(tf); fA = uFlashC * uFlashP.w * uFlashK.z * hgF(dot(rd, tf / df), 0.5) * 12.566; }
+  float sh = shadowFast(p) * cloudShadow(p);
+  // shafts: under the crowns the air holds a fine haze that the sky cannot reach (the crowns shut it out), so it shows only
+  // where the low sun comes through a gap — light columns in dark air, not a veil.  Never in the first metres (no haze in
+  // front of the walker), strongest with the sun low, gone with it high or down
+  float lowSun = smoothstep(0.02, 0.12, uSunDir.y) * smoothstep(0.75, 0.25, uSunDir.y);
+  float shaft = uFx3.w * underCrowns(p) * lowSun * smoothstep(5.0, 18.0, t);
+  vec4 cur = vec4(dens * (keyIn * sh * uFx3.x + (amb * uFx3.y + fA) * (1.0 - 0.7 * cv)) + shaft * keyIn * sh, dens + shaft * 0.25);
+  // last frame's cell at this place: where the eye was then
+  if (uFx2.x > 0.0) {
+    vec4 c = uPrevViewProj * vec4(p, 1.0);
+    if (c.w > 0.0) { vec2 puv = c.xy / c.w * 0.5 + 0.5; float pu = sqrt(max(c.w, 0.0) / uFx.w);
+      if (puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0 && pu < 1.0) cur = mix(cur, textureLod(tPrev, vec3(puv, pu), 0.0), uFx2.x); }
+  }
+  imageStore(uOut, g, cur);
+}`;
+
+  // 2 · front to back: the light gathered and the dimming from the eye to the far side of each cell
+  const integrateCS = `//#include head
+//#include frame
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(rgba16f) uniform writeonly image3D uOut;
+uniform sampler3D tScat;
+${common}
+void main(){
+  ivec2 g = ivec2(gl_GlobalInvocationID.xy);
+  if (g.x >= int(uFx.x) || g.y >= int(uFx.y)) return;
+  vec2 uv = (vec2(g) + 0.5) / uFx.xy; float cosf = max(dot(rayAt(uv), viewFwd()), 1e-3);
+  vec3 ins = vec3(0.0); float Tr = 1.0, wPrev = 0.0; int D = int(uFx.z);
+  for (int z = 0; z < 160; z++) {
+    if (z >= D) break;
+    float w1 = sliceW(float(z + 1) / uFx.z), ds = (w1 - wPrev) / cosf; wPrev = w1;
+    vec4 s = texelFetch(tScat, ivec3(g, z), 0);
+    float sig = max(s.a, 1e-7), tr = exp(-sig * ds);
+    ins += Tr * s.rgb / sig * (1.0 - tr); Tr *= tr;
+    imageStore(uOut, ivec3(g, z), vec4(ins, Tr));
+  }
+}`;
+
+  // what the air pass reads: the light and the dimming between the eye and view depth w (75_post, #ifdef FROXEL)
+  FX.lookup = `
+uniform sampler3D tFroxel; uniform vec4 uFx;
+vec4 froxelAt(vec2 uv, float w){
+  float s = sqrt(clamp(w / uFx.w, 0.0, 1.0)) * uFx.z;          // slices from the eye to w
+  if (s < 1.0) return mix(vec4(0.0, 0.0, 0.0, 1.0), textureLod(tFroxel, vec3(uv, 0.5 / uFx.z), 0.0), s);
+  return textureLod(tFroxel, vec3(uv, (s - 0.5) / uFx.z), 0.0);
+}
+vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
+`;
+  FX.REACH = REACH;
+
+  const vol = (w, h, d) => { const rt = new THREE.WebGL3DRenderTarget(w, h, d); rt._wgStorage = true;
+    rt.texture.type = THREE.HalfFloatType; rt.texture.format = THREE.RGBAFormat; rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter; rt.texture.generateMipmaps = false;
+    rt.texture.wrapS = rt.texture.wrapT = rt.texture.wrapR = THREE.ClampToEdgeWrapping; return rt; };
+
+  FX.init = (R, airU) => {
+    const G = LR.gpu, r = G.renderer;
+    if (!r.isWebGPU || !r.compute || LR.off.has('froxel') || LR.q('froxel') === '0') return false;
+    const tier = G.tier.name, D = tier === 'low' ? 48 : tier === 'medium' ? 64 : 96, H = tier === 'low' ? 72 : tier === 'medium' ? 90 : 120;
+    FX.D = D; FX.H = H; FX.W = 0;
+    FX.uFx = { value: new THREE.Vector4(0, H, D, REACH) }; FX.uFx2 = { value: new THREE.Vector4(0, 1, 0.5, 0) };
+    FX.size = () => { const W = Math.max(16, Math.round(H * R.w / Math.max(1, R.h))); if (W === FX.W) return; FX.W = W; FX.uFx.value.x = W;
+      for (const v of [FX.a, FX.b, FX.sum]) if (v) v.dispose(); FX.a = vol(W, H, D); FX.b = vol(W, H, D); FX.sum = vol(W, H, D); FX.fresh = true; };
+    const share = (o) => Object.assign({}, airU, o);
+    FX.uFx3 = { value: new THREE.Vector4(LR.qn('fxsun', 1), LR.qn('fxamb', 1), LR.qn('fxcan', 1), LR.qn('fxshaft', 0.08)) };      // (tuning knobs: sun, sky light, mist under crowns)
+    FX.mInject = { name: 'froxel-inject', computeShader: injectCS, version: 0, uniforms: share({ uOut: { value: null }, tPrev: { value: null }, uFx: FX.uFx, uFx2: FX.uFx2, uFx3: FX.uFx3, uHeight: { value: null }, uLandRect: { value: new THREE.Vector4() } }) };      // (the land's, filled in at the first run: the land is made after the post passes)
+    FX.mSum = { name: 'froxel-sum', computeShader: integrateCS, version: 0, uniforms: share({ uOut: { value: null }, tScat: { value: null }, uFx: FX.uFx }) };
+    FX.tFroxel = { value: null };
+    FX.on = true; FX.frame = 0;
+    return true;
+  };
+
+  // R: LR.render; keep: whether last frame's cells may be used (no cut)
+  FX.run = (R, keep) => {
+    if (!FX.on) return;
+    FX.size();
+    const r = LR.gpu.renderer, cur = FX.frame & 1 ? FX.b : FX.a, prev = FX.frame & 1 ? FX.a : FX.b; FX.frame++;
+    const W = LR.wx || {};
+    // banks in mist and rain, fewer in clear air (where a bank would read as smoke)
+    FX.uFx2.value.set(keep && !FX.fresh ? (LR.RENDER ? 0.82 : 0.9) : 0, LR.clamp(0.45 + (W.cloud || 0) * 0.35 + (W.rain || 0) * 0.2, 0, 1) * LR.qn('banks', 1), ((FX.frame * 0.618034) % 1), 0);
+    FX.fresh = false;
+    try {
+      const LU = LR.land && LR.land.U; if (LU) { FX.mInject.uniforms.uHeight.value = LU.uHeight.value; FX.mInject.uniforms.uLandRect.value = LU.uLandRect.value; }
+      FX.mInject.uniforms.uOut.value = cur; FX.mInject.uniforms.tPrev.value = prev.texture;
+      r.compute(FX.mInject, [Math.ceil(FX.W / 4), Math.ceil(FX.H / 4), Math.ceil(FX.D / 4)]);
+      FX.mSum.uniforms.uOut.value = FX.sum; FX.mSum.uniforms.tScat.value = cur.texture;
+      r.compute(FX.mSum, [Math.ceil(FX.W / 8), Math.ceil(FX.H / 8), 1]);
+      FX.tFroxel.value = FX.sum.texture;
+    } catch (e) {
+      // a volume that cannot be made is not the page's end: the air is walked per pixel as on WebGL
+      console.error('froxel air off:', e && e.message); FX.on = false; delete R.mAir.defines.FROXEL; R.mAir.needsUpdate = true;
+    }
+  };
+}
+
+
 // ── lib/75_post.js ──
 // machine-wilds · 75_post — the frame after the G-buffer: ambient occlusion from depth, air (height fog with the sun's
 // shafts marched through the shadow cascades), the lighting pass, see-through things, temporal anti-aliasing that also
@@ -8829,7 +10285,7 @@ void main(){
     // a searchlight from the sky (LR.searchBeam): where, the cosine of its half angle · which way, how strong · gains: air, ground
     // shadows of the machines in their own beams (R.beamShadows): up to two lamps a frame, each a small depth map seen from the
     // lamp along its beam — which lamp (index into uLampPos, −1: none) · world → map · near, far of each · a texel
-    tBeam0: v(null), tBeam1: v(null), uBeamMat: v([new T.Matrix4(), new T.Matrix4()]), uBeamIdx: v(new T.Vector4(-1, -1, 1 / 384, 0)), uBeamNF: v(new T.Vector4(1, 100, 1, 100)),
+    tBeam: v(null), uBeamMat: v([new T.Matrix4(), new T.Matrix4()]), uBeamIdx: v(new T.Vector4(-1, -1, 1 / 384, 0)), uBeamNF: v(new T.Vector4(1, 100, 1, 100)),
     uSearchP: v(new T.Vector4(0, 0, 0, 1)), uSearchD: v(new T.Vector4(0, -1, 0, 0)), uSearchK: v(new T.Vector2(0.8, 0.8)),
   });
   const SKY = () => LR.sky.U;
@@ -8849,13 +10305,15 @@ float canopyAt(vec3 p){ return textureLod(tCanopy, (p.xz - uCanopyRect.xy) * uCa
   // the beam shadow test: 1 lit … 0 behind a machine, as seen from lamp slot k; four hardware-filtered taps (a soft edge),
   // each through textureGrad (SampleCmpLevelZero under Direct3D: see shadowTap)
   LR.chunk.beamsh = `
-uniform highp sampler2DShadow tBeam0, tBeam1; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF;
+uniform highp sampler2DShadow tBeam; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF;
 int beamSlot(int i){ return i == int(uBeamIdx.x) ? 0 : i == int(uBeamIdx.y) ? 1 : -1; }
 float beamVis(int k, vec3 wp){
   vec4 c = uBeamMat[k] * vec4(wp, 1.0); if (c.w <= 0.0) return 1.0; vec2 q = c.xy / c.w; if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) return 1.0;${LR.q && LR.q('beamdbg') === '1' ? ' return 0.0;' : ''}      // (?beamdbg=1: everything the map covers in shadow — to see which lamps have one)
   float n = k == 0 ? uBeamNF.x : uBeamNF.z, f = k == 0 ? uBeamNF.y : uBeamNF.w, z = max(c.w - (0.15 + 0.01 * c.w), n * 1.001), ref = ${LR.q && LR.q('beamdbg') === '2' ? '0.99999' : 'f * (z - n) / (z * (f - n))'}, o = uBeamIdx.z * 1.25, s = 0.0;      // (?beamdbg=2: anything in the map shadows, however far)
-  if (k == 0) { s = textureGrad(tBeam0, vec3(q + vec2(-o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam0, vec3(q + vec2(o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam0, vec3(q + vec2(-o, o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam0, vec3(q + vec2(o, o), ref), vec2(0.0), vec2(0.0)); }
-  else { s = textureGrad(tBeam1, vec3(q + vec2(-o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam1, vec3(q + vec2(o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam1, vec3(q + vec2(-o, o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam1, vec3(q + vec2(o, o), ref), vec2(0.0), vec2(0.0)); }
+  // both maps share one texture (map k in its half, side by side): a WebGPU stage reads sixteen textures at most
+  float hx = float(k) * 0.5; vec2 sc = vec2(0.5, 1.0);
+  s = textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(-o, -o)) * sc, ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(o, -o)) * sc, ref), vec2(0.0), vec2(0.0))
+    + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(-o, o)) * sc, ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(o, o)) * sc, ref), vec2(0.0), vec2(0.0));
   return s * 0.25;
 }
 `;
@@ -8971,6 +10429,9 @@ void main(){ float z = viewZ(halfDepth(tDepth, vUv)), w = 0.0; vec3 s = vec3(0.0
 //#include canopy
 //#include beamsh
 in vec2 vUv; out vec4 o; uniform sampler2D tDepth; uniform float uEnvMips, uShaft;
+#ifdef FROXEL
+${LR.froxel.lookup}
+#endif
 uniform vec4 uAirGlow;      // rgb: light the mist holds of its own after dark (moon and sky caught in it), a: how much
 uniform vec4 uLampPos[${MAXP}]; uniform vec4 uLampDir[${MAXP}]; uniform vec4 uLampCol[${MAXP}]; uniform int uLampN;
 uniform vec4 uFlashP, uFlashK, uAerial; uniform vec3 uFlashC; uniform vec4 uSearchP, uSearchD; uniform vec2 uSearchK;
@@ -9019,6 +10480,11 @@ void main(){
   // farther the flash is from the eye than it is from what the ray crosses (it is far: about the same all the way)
   vec3 fA = vec3(0.0);
   if (uFlashP.w > 0.001) { vec3 tf = uFlashP.xyz - uCamPos; float df = length(tf); fA = uFlashC * uFlashP.w * uFlashK.z * hg(dot(rd, tf / df), 0.5) * 12.566; }
+#ifdef FROXEL
+  // the near air from the volume the compute passes filled (74_froxel): out to the grid's reach, then on as before
+  { vec3 fw = froxelFwd(); float cosf = max(dot(rd, fw), 1e-3), wv = (d >= 0.999999 ? 1e9 : dist * cosf), wEnd = min(wv, uFx.w);
+    tMax = wEnd / cosf; vec4 fv = froxelAt(uvd, wEnd); ins = fv.rgb; Tr = fv.a; }
+#else
   for (int i = 0; i < AIR_STEPS; i++) {
     float u = (float(i) + jit) / float(AIR_STEPS), t = tMax * u * u * (0.35 + 0.65 * u), ds = t - tPrev; tPrev = t;
     vec3 p = uCamPos + rd * t;
@@ -9029,6 +10495,7 @@ void main(){
     ins += Tr * a * (keyIn * sh + (amb + fA) * (1.0 - 0.7 * cv));
     Tr *= 1.0 - a;
   }
+#endif
   // the rest of the way: no shadow detail, the haze takes the colour of the sky it is seen against
   float cap = min(dist, 45000.0); float odFar = max(fogDepth(uCamPos, rd, cap) - fogDepth(uCamPos, rd, tMax), 0.0), Tf = exp(-odFar);
   vec3 hz = envAt(normalize(vec3(rd.x, 0.10 + max(rd.y, 0.0) * 0.5, rd.z)), 2.5) + uAirGlow.rgb * uAirGlow.a * (0.7 + 0.5 * sat(rd.y * 2.0 + 0.3));
@@ -9503,16 +10970,18 @@ void main(){
     R.mAO = LR.pass(aoFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tG1: PU.tG1, uHalf: PU.uHalf }), { defines: { AO_SLICES: aoQ[0], AO_STEPS: aoQ[1] } });
     R.mAOB = LR.pass(aoBlurFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tAO: v(null), uHalf: PU.uHalf }));
     if (R.giOn) { R.mGI = LR.pass(giFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tG1: PU.tG1, tG2: PU.tG2, tHist: v(null), uHalf: PU.uHalf }), { defines: { GI_RAYS: tier.gi | 0, GI_STEPS: 8, GI_DEBUG: LR.qn('gidbg', 0) | 0 } }); R.mGIB = LR.pass(giBlurFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tGI: v(null), uHalf: PU.uHalf })); }
-    R.mAir = LR.pass(airFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU), S, { tDepth: PU.tDepth, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uShaft: PU.uShaft, uAirGlow: PU.uAirGlow, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uAerial: PU.uAerial, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam0: PU.tBeam0, tBeam1: PU.tBeam1, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: { AIR_STEPS: tier.vol, AIR_REACH: '150.0', SHAFT_STEPS: LR.off.has('shafts') ? 0 : tier.vol >= 24 ? 36 : tier.vol >= 16 ? 28 : tier.vol >= 12 ? 20 : 0 } });
-    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam0: PU.tBeam0, tBeam1: PU.tBeam1, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: Object.assign(tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
+    R.mAir = LR.pass(airFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU), S, { tDepth: PU.tDepth, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uShaft: PU.uShaft, uAirGlow: PU.uAirGlow, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uAerial: PU.uAerial, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: { AIR_STEPS: tier.vol, AIR_REACH: '150.0', SHAFT_STEPS: LR.off.has('shafts') ? 0 : tier.vol >= 24 ? 36 : tier.vol >= 16 ? 28 : tier.vol >= 12 ? 20 : 0 } });
+    // WebGPU: the near air from a volume filled by compute shaders (74_froxel), not walked per pixel
+    if (LR.froxel.init(R, R.mAir.uniforms)) { R.mAir.defines.FROXEL = 1; R.mAir.uniforms.tFroxel = LR.froxel.tFroxel; R.mAir.uniforms.uFx = LR.froxel.uFx; R.mAir.needsUpdate = true; }
+    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: Object.assign(tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
     R.mTAA = LR.pass(taaFS, Object.assign(LR.uni(FRAME), { tCur: PU.tCur, tHist: PU.tHist, tDepth: PU.tDepth, uJit: PU.uJit, uBlend: PU.uBlend, uOut: PU.uOut, uUp: PU.uUp }), { defines: LR.off.has('cubic') ? {} : { HIST_CUBIC: 1 } });
     R.mCopy = LR.pass(copyFS, { tSrc: v(null) });
     // the beams' shadow maps: on the high and ultra tiers and in a film render (?beamsh=0 or ?off=beamshadow: none); two maps of
-    // BS.size², a depth texture each (compared in hardware), always bound — a map that is not drawn this frame is just not asked
+    // BS.size², side by side in one depth texture (compared in hardware; a WebGPU stage reads sixteen textures at most), always bound — a map that is not drawn this frame is just not asked
     { const ok = !LR.off.has('beamshadow') && LR.q('beamsh') !== '0' && (tier.name === 'high' || tier.name === 'ultra' || LR.RENDER); BS.on = ok;
-      const mk = (sz) => { const dt = new T.DepthTexture(sz, sz); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; return LR.rt(sz, sz, { format: T.RedFormat, type: T.UnsignedByteType, depth: true, depthTexture: dt, filter: T.NearestFilter }); };
+      const mk = (sz) => { const dt = new T.DepthTexture(sz * 2, sz); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; return LR.rt(sz * 2, sz, { format: T.RedFormat, type: T.UnsignedByteType, depth: true, depthTexture: dt, filter: T.NearestFilter }); };
       BS.size = tier.name === 'ultra' || LR.RENDER ? 512 : 384; const s0 = ok ? BS.size : 16;
-      BS.rts = [mk(s0), mk(s0)]; { const r = G.renderer; for (const rt of BS.rts) { r.setRenderTarget(rt); r.clear(true, true, false); } r.setRenderTarget(null); }      /* (set up now, whether or not one is ever drawn: a shadow sampler bound to a depth texture never allocated is an invalid draw, and the light pass came out black on the tiers that draw none) */ PU.tBeam0.value = BS.rts[0].depthTexture; PU.tBeam1.value = BS.rts[1].depthTexture; PU.uBeamIdx.value.set(-1, -1, 1 / s0, 0);
+      BS.rt = mk(s0); BS.s0 = s0; { const r = G.renderer; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.setRenderTarget(null); }      /* (set up now, whether or not one is ever drawn: a shadow sampler bound to a depth texture never allocated is an invalid draw, and the light pass came out black on the tiers that draw none) */ PU.tBeam.value = BS.rt.depthTexture; PU.uBeamIdx.value.set(-1, -1, 1 / s0, 0);
       BS.cams = [0, 1].map(() => new T.PerspectiveCamera(30, 1, 1, 100)); }
     // the shutter: on the higher tiers (or ?mblur=1); used in films (R.film, ?film=1) — or always with ?mblur=1
     { const mq = LR.q('mblur'); R.mbForce = mq === '1'; R.mbOn = !LR.off.has('mblur') && mq !== '0' && G.halfFloat && (R.mbForce || tier.name === 'high' || tier.name === 'ultra');
@@ -9570,15 +11039,16 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       const mat = LR.material({ vertexShader: beamVS, fragmentShader: beamFS, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2.5, uniforms: Object.assign(LR.uni(FRAME), { tBones: { value: LR.mech.boneTex }, uBone: u.uBone, uBeamClip: BS.clip }) }), m = new T.Mesh(src.geometry, mat);
       m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; BS.scene.add(m); BS.meshes.push({ u, m }); } }
     const r = LR.gpu.renderer; r.getClearColor(clr0); const ca0 = r.getClearAlpha();
+    r.setRenderTarget(BS.rt); r.setClearColor(0xffffff, 1); r.clear(true, true, false);
     BS.pick.forEach(({ i, l }, k) => {
       const c = BS.cams[k], R0 = (l.unit.K && l.unit.K.radius) || 4, near = 0.25, far = Math.max(near + 5, l.range || 60), d = l.d; BS.clip.value.set(l.p[0], l.p[1], l.p[2], LR.clamp(R0 * 0.12, 0.6, 5));
       c.fov = Math.min(150, (Math.acos(Math.cos(l.cone) * 0.97) * 2 * 180) / Math.PI * 1.1 + 4);      // (the cone's soft edge reaches out to acos(0.97·cos): the map covers all it lights) c.aspect = 1; c.near = near; c.far = far; c.updateProjectionMatrix();
       c.position.set(l.p[0], l.p[1], l.p[2]); bsUp.set(0, 1, 0); if (Math.abs(d[1]) > 0.95) bsUp.set(1, 0, 0); c.up.copy(bsUp); c.lookAt(bsT.set(l.p[0] + d[0], l.p[1] + d[1], l.p[2] + d[2])); c.updateMatrixWorld(true);
       for (const e of BS.meshes) { const u = e.u, b = u.pose && u.pose.W && u.pose.W.body; e.m.visible = !!b && u.lod >= 0 && !u.fly && Math.hypot(b.p[0] - l.p[0], b.p[1] - l.p[1], b.p[2] - l.p[2]) < far + ((u.K && u.K.radius) || 4) * 1.5; }
-      r.setRenderTarget(BS.rts[k]); r.setClearColor(0xffffff, 1); r.clear(true, true, false); r.render(BS.scene, c);
+      BS.rt.viewport.set(k * BS.s0, 0, BS.s0, BS.s0); r.setRenderTarget(BS.rt); r.render(BS.scene, c);
       PU.uBeamMat.value[k].copy(bsBias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
       if (k === 0) { idx.x = i; PU.uBeamNF.value.x = near; PU.uBeamNF.value.y = far; } else { idx.y = i; PU.uBeamNF.value.z = near; PU.uBeamNF.value.w = far; } BS.drew++; });
-    r.setClearColor(clr0, ca0); R.info.beamShadows = BS.drew;
+    BS.rt.viewport.set(0, 0, BS.s0 * 2, BS.s0); r.setClearColor(clr0, ca0); R.info.beamShadows = BS.drew;
   };
   const clr0 = new T.Color();
 
@@ -9652,6 +11122,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('ao');
     if (G.tier.ao > 0 && !LR.off.has('ao')) { LR.blit(R.mAO, R.ao); R.mAOB.uniforms.tAO.value = R.ao.texture; LR.blit(R.mAOB, R.aoB); PU.tAO.value = R.aoB.texture; } else PU.tAO.value = R.white;
     PR.begin('air');
+    if (LR.froxel.on) LR.froxel.run(R, R.histValid && taa);
     LR.blit(R.mAir, R.air);
     PR.begin('bounce');
     // bounce: from last frame's picture (none on the first frame after a cut)
@@ -9660,6 +11131,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('light');
     LR.blit(R.mLight, R.hdr);
     PR.begin('forward');
+    if (LR.fx && LR.fx.step) LR.fx.step(cam, dt);                                    // (WebGPU: the rain moved against this frame's depth)
     // see-through things: water reads a half-size copy of the lit picture
     if (W.forward.children.length) { R.mCopy.uniforms.tSrc.value = R.hdr.texture; LR.blit(R.mCopy, R.copy); r.setRenderTarget(R.hdr); r.render(W.forward, cam); }
     // what is drawn over the lit world and its see-through things, still on the frame's jitter (lib/64_cloud: a cloud bank, its lightning)
@@ -9699,6 +11171,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     r.setRenderTarget(null); r.setViewport(0, 0, R.W, R.H); LR.blit(R.mFinal, null);
     PR.end();
     R.info.allCalls = r.info.render.calls;
+    if (r.isWebGPU) r.flush();                                  // WebGPU: the frame goes to the GPU now (a still is read right after)
   };
 }
 
@@ -10820,7 +12293,8 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   LR.start = async (cfg = {}) => {
     try {
       LR.cfg = cfg;
-      const canvas = document.getElementById('view'); LR.watchContext(canvas, cfg); const G = LR.initGPU(canvas), r = G.renderer;
+      let canvas = document.getElementById('view'); LR.watchContext(canvas, cfg); const G = await LR.initGPU(canvas), r = G.renderer;
+      if (G.canvas && G.canvas !== canvas) { canvas = G.canvas; LR.watchContext(canvas, cfg); }      // (WebGPU asked for and refused: WebGL on a fresh canvas)
       if (LR.RENDER) document.body.classList.add('render');
       // the canvas: on a desktop the tier's pixels a CSS pixel.  A phone or tablet gets two whatever the tier (its screen
       // has three; at one and a half, stretched, the page looked out of focus) and 2.4 M pixels at most (a tablet at two is

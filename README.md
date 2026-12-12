@@ -55,6 +55,14 @@ and leaf atlases are Poly Haven CC0 scans, fetched when a realm is built (not co
 detail with meshoptimizer at load. Machine lamps are marched through the fog as beams with halos. The weather
 runs through clear, rain, snow, mist and haze, and the hour through a full day.
 
+`?gpu=webgpu` draws the same page on WebGPU (WebGL 2 stays the default and the fallback). The engine's GLSL is
+translated to WGSL in the page by [naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga) (built to WebAssembly in
+`tools/naga-wasm`), behind a stand-in for three's renderer (`lib/11_webgpu.js`); on the same frame the two backends
+differ by less than 1/255 on average. On WebGPU two things run as compute shaders that WebGL 2 cannot: the air is a
+froxel volume (a grid of cells along the view, lit by the sun's shadow, the clouds' shadow and the sky, carried from
+frame to frame) with mist banks drifting through it from 12 m out, and the rain near the eye is up to 64k simulated
+drops, each stopped where it meets the land, a roof or anything in the depth buffer, leaving a splash there.
+
 ### A film the page plays
 
 `lib/89_cine.js` plays a list of shots with free cameras while the walker's machine
@@ -125,7 +133,7 @@ body.
 ## Quick start
 
 Requirements: Node 18+ with Playwright's Chromium, `curl` and ffmpeg. `gym.mjs` needs Node alone. The page needs
-WebGL 2 and a real GPU.
+WebGL 2 (or WebGPU, with `?gpu=webgpu`) and a real GPU.
 
 ```bash
 cp -r starter my-realm                              # the starter: a flooded quarry and two wardens

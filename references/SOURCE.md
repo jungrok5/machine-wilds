@@ -23,5 +23,6 @@ asset of that game (or any other) is used or imitated here**, and a realm made w
 video, motion or sound, any downloaded rig or animation. Blender is used only to finish a realm's own props (above);
 the machines are built in the page.
 
-**Licences.** three.js and meshoptimizer (MIT, `vendor/`). Poly Haven assets are CC0; a page that reads them from
+**Licences.** three.js and meshoptimizer (MIT, `vendor/`); naga, the wgpu project's shader translator, built to
+`vendor/naga.wasm` from `tools/naga-wasm` (naga 31.0.1, MIT or Apache-2.0, <https://github.com/gfx-rs/wgpu>). Poly Haven assets are CC0; a page that reads them from
 Poly Haven's server keeps the credit on the glass.

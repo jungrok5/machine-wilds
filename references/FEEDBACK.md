@@ -68,6 +68,18 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   발생할것 같지 않은 순간에도"). It never pops or changes in steps between frames ("프레임이 뚝뚝 끊어지듯").
 - **Light:** no milky haze in front of the walker from its own lamp ("캐릭터 앞에 후레시 … 뿌옇게"); a lamp beam is
   judged on a PC screen at play, not only in a still.
+- **WebGPU, for what only it can draw** (2026-12-12, "webgpu로 옮기고 webgpu전용효과 넣어서 퀄리티 올려야지 그것때문에
+  옮기려는건데"): the engine runs on WebGPU (its GLSL translated to WGSL by naga; `lib/09_wgsl.js`, `lib/11_webgpu.js`),
+  WebGL 2 stays the fallback, and the move is judged by what WebGPU adds — compute effects WebGL cannot do as cheaply
+  (the mist as a froxel volume: `lib/74_froxel.js`). The two backends draw the same picture before anything is added
+  (`scripts/webgpu/compare-rts.mjs`); an added effect keeps the near view clear (no haze in front of the walker).
+- **Reach the references' look on WebGPU** (2026-12-12, "wengpu쓰는 레퍼런스 내가 몇개 줬던고 걔들처럼 끌아올릴수있나
+  이제"): the references are akella's codevember 24 *nest* (backlit shafts, true blacks, a strong grade), *The Abduction*
+  (x.com/javpixel_art: night rain, few strong lights, wet ground) and *The Golden Line*. On WebGPU the look is measured
+  against nest's numbers with `scripts/look-stats.mjs` (a backlit wood: 2nd-percentile luminance near 0, median 0.06–0.13,
+  a third or more near black), shafts come from the froxel air under the crowns, and the deeper grade is for day and dusk
+  only — night and snow keep their own floor. Next: many real lights (fireflies, lamps, sparks) from compute, GPU
+  particles, wet-ground reflections.
 - **Clouds are high-quality volumes** (2026-11-28, "구름은 더 고퀄리티 부피감 있는 그런 구름 있지 않나"): billowing,
   lit shapes with a silver lining and dark bellies, the way a console game draws them — never a flat or smeary layer.
 - **The sky machine must read as a giant inside its cloud** (2026-11-28, "안에 거대한 기계 있다는 느낌도 안 드네"):

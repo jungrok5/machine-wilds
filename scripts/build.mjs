@@ -5,7 +5,7 @@
 // The page has no imports; its only requests are the scans.  Serve the folder (python3 -m http.server) — a browser
 // will not read textures from file:// — or build with --cdn: then the page reads the same files from Poly Haven's
 // server and index.html alone can be hosted (it must then show where the scans come from; the HUD's credit line does).
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,7 +28,11 @@ export function build(projectDir, { quiet = false, cdn = false, out: outFile = n
   // meshoptimizer's simplifier (MIT, vendor/LICENSE-meshoptimizer.md): one self-contained script with its wasm inside — it makes the
   // lighter levels of detail of scanned objects when the page loads.  Its trailing export line is dropped.
   const mo = join(skill, 'vendor', 'meshopt_simplifier.js'), meshopt = existsSync(mo) ? readFileSync(mo, 'utf8').replace(/\nexport\s*\{\s*MeshoptSimplifier\s*\};?\s*$/, '\n') : '';
-  const body = three + '\n' + meshopt + '\n' + parts.join('\n');
+  // naga (the wgpu project's shader translator, MIT/Apache-2.0, built from tools/naga-wasm): the engine's GLSL → WGSL for WebGPU
+  // (the site, built --cdn, keeps it in a file beside the page, fetched only by a page asked to draw with WebGPU: 920 KB the
+  // WebGL visitor never loads; a page opened from disk cannot fetch beside itself, so a local build carries it inside)
+  const nw = join(skill, 'vendor', 'naga.wasm'), naga = !existsSync(nw) ? 'const NAGA_WASM=null;' : cdn ? 'const NAGA_WASM="naga.wasm";' : `const NAGA_WASM=${JSON.stringify(readFileSync(nw).toString('base64'))};`;
+  const body = three + '\n' + meshopt + '\n' + naga + '\n' + parts.join('\n');
   if (/<\/script/i.test(body)) throw new Error('a source contains "</script" — split the string');
   let shell = readFileSync(existsSync(join(proj, 'shell.html')) ? join(proj, 'shell.html') : join(skill, 'lib', 'shell.html'), 'utf8');
   const meta = existsSync(join(proj, 'realm.json')) ? JSON.parse(readFileSync(join(proj, 'realm.json'), 'utf8')) : {};
@@ -50,6 +54,7 @@ export function build(projectDir, { quiet = false, cdn = false, out: outFile = n
   const html = shell.replace('/*__REALM__*/', () => `const REALM_META=${JSON.stringify(meta)};\nconst REALM_ASSETS=${JSON.stringify(assets)};\n` + body);
   const out = outFile ? resolve(outFile) : join(proj, 'index.html');
   writeFileSync(out, html);
+  if (cdn && existsSync(nw)) copyFileSync(nw, join(dirname(out), 'naga.wasm'));
   if (!quiet) console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB  (${files.length} sources)`);
   return out;
 }
