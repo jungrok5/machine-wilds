@@ -1098,3 +1098,14 @@ from 0.066 to 0.074 and p98 from 0.225 to 0.266 — the grass and bark near each
 compute shader that calls a chunk's function needs that chunk's `//#include` (the shade pass failed on `nrmUnpack`
 until it included `gin`), and the whole pass runs in a try/catch that logs `many lights off:` — a silent fallback
 would have looked like "fireflies, but darker" (see trap 8 above).
+
+**Leaves and snow that settle (2026-12-12).** A closed form of time can only say where a leaf *would* be; it cannot
+remember that it landed, so the WebGL leaves fall through the land and vanish. Carried from frame to frame in storage
+buffers (`lib/77_particles.js`), each one keeps a state — falling, lying on the land, lying on something drawn — and the
+same depth test as the GPU rain decides where it comes down. What it learned: (1) a leaf lying on a *drawn* surface must
+be re-tested every frame, or it hangs in the air when a machine walks out from under it; (2) on a cut, lay as many on the
+land as would be lying there by then (rest ÷ (rest + fall time), three in four for leaves), or every shot opens with a bare
+floor that fills up while you watch; (3) the first look was orange confetti — 14 cm cards, twice a dry leaf's albedo, one
+colour. A leaf is 5–9 cm, albedo 0.2–0.4 in four colours, darker lying down: then it sinks into the litter on the forest
+floor and shows on the road, as leaves do. A footfall throws up what lies within its reach
+(`scripts/webgpu/parts-probe.mjs`: 23 lying within 2 m → 0 a frame later, back down in under a second).
