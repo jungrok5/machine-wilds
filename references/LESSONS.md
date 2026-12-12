@@ -1057,3 +1057,18 @@ script was injected — the lift's winch and clank were simply missing. *Fix:* l
 and a near-silent take broke the loop cutter (skip takes under −64 dBFS RMS). *Rule:* every lightning flash in the drawn
 frames gets its thunder `d/343` s later (`flashes` in the plan); check sync by reading the brightness jumps against the
 audio's rise, not by ear alone.
+
+**WebGPU behind three's API (2026-12-12).** The engine's GLSL goes through a small converter (`lib/09_wgsl.js`: uniforms
+into one std140 block, samplers split into texture + sampler, locations on every in/out) and naga (`vendor/naga.wasm`)
+to WGSL; a stand-in renderer (`lib/11_webgpu.js`) keeps three's scene graph. *Traps, each found by comparing every render
+target with WebGL's (`scripts/webgpu/compare-rts.mjs`):* (1) the stand-in started with `autoClear = true` — the WebGL path
+sets it false once at start, so every pass after the light pass wiped its target (a black frame with the right G-buffer);
+(2) WebGL clears only inside the scissor and the shadow atlas relies on it (one cascade cleared and redrawn, the others
+kept) — a pass's `loadOp: 'clear'` wipes the whole target, so a scissored clear is a draw inside the rectangle; (3) a
+debug readback of the first byte of a half-float means nothing (decode the format); (4) a red or red-green target read
+back on WebGL as RGBA spreads one value over four channels — multiply back before calling the two different; (5) a
+sixteenth-texture limit per stage: two beam-shadow maps became one atlas; (6) a texture the shader declares but never
+reaches must not be bound (it can be the pass's own target); (7) chunks shared with fragment shaders read `gl_FragCoord`
+— in a compute shader it is a plain variable. *Rule:* nothing new is drawn on WebGPU until the two backends match
+(mean difference under 1/255) on day, night rain, snow, medium and low tiers, and scans on.
+

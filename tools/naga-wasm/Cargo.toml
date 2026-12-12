@@ -1,0 +1,19 @@
+[package]
+name = "naga-wasm-mw"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# GLSL (Vulkan style, from lib/09_wgsl.js) → WGSL, for the engine's WebGPU path.  Built to vendor/naga.wasm by build.sh.
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+naga = { version = "=31.0.1", default-features = false, features = ["glsl-in", "wgsl-out"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

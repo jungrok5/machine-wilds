@@ -9,3 +9,4 @@ starter/assets
 
 # agents' working copies (Claude Code worktrees)
 .claude/worktrees/
+tools/naga-wasm/target/

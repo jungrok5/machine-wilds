@@ -11,7 +11,7 @@
 import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'; import { spawnSync } from 'node:child_process';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright');
 const args = process.argv.slice(2), dir = args[0], has = (k) => args.includes('--' + k), opt = (k) => { const i = args.indexOf('--' + k); return i > -1 ? args[i + 1] : null; };
-const [W, H] = (opt('size') || '960x540').split('x').map(Number), FPS = 24, out = dir + '/out/' + (opt('out') || 'cine'), QX = '&' + (opt('q') || 'q=high&tierx=shadow:1024');      /* (without ?q= a page with no GPU picks the medium tier: say which) */ mkdirSync(out, { recursive: true });
+const [W, H] = (opt('size') || '960x540').split('x').map(Number), FPS = 24, out = dir + '/out/' + (opt('out') || 'cine'), QX = '&' + (opt('q') || 'q=high&tierx=shadow:1024') + (has('webgpu') ? '&gpu=webgpu' : '');      /* (without ?q= a page with no GPU picks the medium tier: say which) */ mkdirSync(out, { recursive: true });
 // the shots, their order and the frames of each that are in the cut come from the page (src/82_trailer.js); here only for --join
 let ORDER = [], RANGE = {}, TITLE = null;
 const only0 = opt('only') ? opt('only').split(',') : null, cutFile = out + '/cut.json';
@@ -34,7 +34,7 @@ if (has('join')) { if (!existsSync(cutFile)) { console.error('no cut.json in ' +
   a.push('-vf', mark); if (wav) a.push('-af', `adelay=${HEAD * 1000}|${HEAD * 1000},afade=t=in:st=${HEAD}:d=0.8,afade=t=out:st=${(HEAD + Ts - 0.6).toFixed(2)}:d=2.4,volume=-3dB,apad`, '-c:a', 'aac', '-b:a', '192k'); else a.push('-an');
   const dst = `${dir}/out/cine${wav ? '' : '-silent'}.mp4`; a.push('-t', T.toFixed(2), '-c:v', 'libx264', '-crf', opt('crf') || '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', dst); ff(a); console.log(`${dst} · ${T.toFixed(1)} s · ${OW} × ${OH}${wav ? ' · with sound' : ' · silent'}`); process.exit(0); }
 const dry = has('dry'), keys = has('keys'), sound = has('sound');
-const browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'] }), page = await browser.newPage({ viewport: { width: W, height: H } });
+const browser = await chromium.launch({ args: ['--allow-file-access-from-files', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'].concat(has('webgpu') ? ['--enable-unsafe-webgpu', '--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--use-vulkan=swiftshader'] : []) })      /* --webgpu: drawn on WebGPU (SwiftShader on Vulkan where there is no GPU) */, page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on('pageerror', (e) => console.log('ERR', e.message));
 await page.goto(pathToFileURL(dir + '/index.html').href + `?render=1&w=${W}&h=${H}&frames=2&hud=0&torch=1${QX}${sound ? '&sound=1' : ''}`, { waitUntil: 'commit', timeout: 0 });
 for (const t0 = Date.now(); ;) { const s = await page.evaluate(() => [window.READY === true, window.FAILED || null]); if (s[1]) throw new Error(s[1]); if (s[0]) break; if (Date.now() - t0 > 400000) throw new Error('never ready'); await new Promise((r) => setTimeout(r, 1000)); } console.log('ready');
