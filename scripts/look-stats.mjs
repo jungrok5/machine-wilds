@@ -15,6 +15,7 @@ const p = await b.newPage({ viewport: { width: W, height: H } }), errs = new Map
 p.on('console', (m) => { if (m.type() === 'error') errs.set(m.text().slice(0, 200), (errs.get(m.text().slice(0, 200)) || 0) + 1); }); p.on('pageerror', (e) => errs.set('page: ' + e.message.slice(0, 200), 1));
 await p.goto(pathToFileURL(join(resolve(realm), 'index.html')).href + `?render=1&w=${W}&h=${H}&frames=2${wg ? '&gpu=webgpu' : ''}${opt('q') ? '&' + opt('q') : ''}`);
 for (let i = 0; i < 450; i++) { if (await p.evaluate(() => window.READY === true || !!window.FAILED)) break; await new Promise((r) => setTimeout(r, 2000)); }
+const failed = await p.evaluate(() => window.FAILED || (window.realm ? null : 'never ready')); if (failed) { console.log('FAILED', failed); for (const [e, n] of errs) console.log(n + '×', e); await b.close(); process.exit(1); }
 console.log('backend', await p.evaluate(() => (window.realm.LR.gpu.webgpu ? 'webgpu' : 'webgl') + ' · froxel ' + !!(window.realm.LR.froxel && window.realm.LR.froxel.on)));
 for (let i = 0; i < shots.length; i++) {
   const r = await p.evaluate(async (o) => {
