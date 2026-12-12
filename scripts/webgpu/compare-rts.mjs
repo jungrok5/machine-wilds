@@ -9,7 +9,7 @@ const ARGS = ['--allow-file-access-from-files', '--enable-unsafe-webgpu', '--use
 const run = async (gpu) => {
   const b = await chromium.launch({ args: ARGS }), p = await b.newPage({ viewport: { width: 960, height: 540 } }), errs = new Map();
   p.on('console', (m) => { if (m.type() === 'error') { const k = m.text().slice(0, 300); errs.set(k, (errs.get(k) || 0) + 1); } });
-  await p.goto(pathToFileURL(join(realm, 'index.html')).href + `?render=1&w=640&h=360&frames=2${/scan=/.test(extra) ? "" : "&scan=0"}&gpu=${gpu}${extra ? '&' + extra : ''}`);
+  await p.goto(pathToFileURL(join(realm, 'index.html')).href + `?render=1&w=640&h=360&frames=2${/scan=/.test(extra) ? "" : "&scan=0"}&gpu=${gpu}&look=flat&froxel=0&gpurain=0${extra ? "&" + extra : ""}`);      /* (the WebGPU-only look, air and rain off: the same picture is compared) */
   for (let i = 0; i < 400; i++) { if (await p.evaluate(() => window.READY === true || !!window.FAILED)) break; await new Promise((r) => setTimeout(r, 2000)); }
   const res = await p.evaluate(async (shot) => {
     const LR = window.realm.LR, r = LR.gpu.renderer, T = THREE_REF();

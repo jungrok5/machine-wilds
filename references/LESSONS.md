@@ -1076,3 +1076,14 @@ change being tested — the tell). A failure is now a console error, and `site-c
 fails unless both are still running. *Rule:* nothing new is drawn on WebGPU until the two backends match
 (mean difference under 1/255) on day, night rain, snow, medium and low tiers, and scans on.
 
+
+**Shafts and the deeper look on WebGPU (2026-12-12).** The froxel air added nothing to a clear backlit wood: a sun-scale of
+four or the sky light at zero changed the median by 0.02. The extra mist under crowns never reached the high woods —
+`canopyAt` fades with height above the *valley floor* (`uFog.z`), so the spawn's wood on the ridge had none (a shaft term
+scaled by it was byte-identical at 0.03 and 0.12: the tell). Measured from the ground under each cell (`underCrowns`),
+a haze lit by the sun alone (the crowns shut the sky out) gives light columns in dark air. That haze also lifted the mids
+(median 0.22 → 0.30), so the grade comes with it: black point +0.045, contrast ×1.3, vignette 0.38, colour ×0.92 —
+a backlit wood went from p2 0.061 / median 0.222 / 2 % near black to 0.012 / 0.142 / 29 % (nest: 0.00 / 0.06–0.13 /
+33–48 %). The same grade at night took a rain night to 88 % black and greyed snow: it is weighted by day and away from
+snow. *Rule:* a grade is judged at dawn, dusk, night rain and snow (`look-stats.mjs`), never on one shot; the WebGL/WebGPU
+match (compare-rts) is taken with `?look=flat&fxshaft=0&froxel=0`.
