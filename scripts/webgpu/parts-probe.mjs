@@ -26,8 +26,7 @@ const count = () => p.evaluate(async ([F, kind]) => { const LR = window.realm.LR
     if (V[i * 4 + 3] > 0.5 && d < 2) lie++; if (V[i * 4 + 3] < 0.5 && sp > 1 && d < 5) fly++; }
   return { lie, fly }; }, [F, kind]);
 console.log('foot at', F.x.toFixed(1), F.y.toFixed(2), F.z.toFixed(1), ' before:', JSON.stringify(await count()));
-await p.evaluate((F) => { const M = window.realm.LR.mech, t0 = window.realm.LR.wx.time; let real = [];
-  Object.defineProperty(M, 'impacts', { configurable: true, get: () => real.concat([{ x: F.x, y: F.y, z: F.z, age: window.realm.LR.wx.time - t0, size: 1.0, tonnes: 40 }]), set: (v) => { real = v; } }); }, F);
+await p.evaluate((F) => { const LR = window.realm.LR, t0 = LR.wx.time + 1 / 60; LR.parts.probe = () => [{ x: F.x, y: F.y, z: F.z, age: LR.wx.time - t0, size: 1.0, tonnes: 40 }]; }, F);
 const at = new Set([0, 4, 10, 20, 40]);
 for (let k = 0; k <= 40; k++) {
   await snap({ frames: 1 });
