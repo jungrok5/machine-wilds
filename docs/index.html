@@ -1188,6 +1188,12 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     if (stage === 'comp') s = s.replace(/layout\s*\(\s*(rgba16f|rgba32f|r32f|rgba8|rg16f|r16f)\s*\)\s*uniform\s+((?:readonly|writeonly)\s+)?(image2D|image3D)\s+(\w+)\s*;/g, (m0, fmt, acc, ty, n) => {
       images.push({ name: n, fmt, dim: ty === 'image3D' ? '3d' : '2d', access: acc && /readonly/.test(acc) ? 'read-only' : acc && /writeonly/.test(acc) ? 'write-only' : 'read-write', binding: b });
       return `layout(set=0, binding=${b++}, ${fmt}) uniform ${acc || ''}${ty} ${n};`; });
+    // and its storage buffers: layout(std430) buffer Drops { vec4 drop[]; }; → bound; the uniform named as the block holds a
+    // buffer attribute (an InstancedBufferAttribute the draws read as vertices too)
+    const buffers = [];
+    if (stage === 'comp') s = s.replace(/layout\s*\(\s*std430\s*\)\s*((?:readonly|writeonly)\s+)?buffer\s+(\w+)\s*\{/g, (m0, acc, n) => {
+      buffers.push({ name: n, binding: b, readonly: !!(acc && /readonly/.test(acc)) });
+      return `layout(set=0, binding=${b++}, std430) ${acc || ''}buffer ${n} {`; });
     const parts = topStatements(s);
     let blockAt = -1, text = '';
     const declRe = /^(\s*)(?:layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*)?((?:flat|smooth|centroid)\s+)?(in|out|uniform)\s+(\w+)\s+([^;]+);\s*$/;
@@ -1271,7 +1277,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     if (stage === 'vert') text = text.replace(/\bvoid\s+main\s*\(\s*(?:void)?\s*\)/, 'void wg_main()') +
       '\nvoid main(){ wg_main(); gl_Position.y = -gl_Position.y; gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5; }\n';
     let code = '#version 450\n' + text;
-    return { code, block, tex, ins, outs, images, blockAt, nextBinding: b };
+    return { code, block, tex, ins, outs, images, buffers, blockAt, nextBinding: b };
   };
 
   // a compute shader → Vulkan GLSL: its uniforms in a block at binding 0, its samplers as pairs, its storage images bound
@@ -1280,7 +1286,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     const decl = block.length ? 'layout(set=0, binding=0, std140) uniform UBlock { ' + block.map((m) => `${m.type} ${m.name}${m.count ? `[${m.count}]` : ''};`).join(' ') + ' };\n' : '';
     const code = block.length ? c.code.replace('#version 450\n', '#version 450\n' + decl) : c.code;
     const tex = c.tex.map((t) => ({ ...t, vert: false, frag: false, comp: true }));
-    return { comp: code, block, blockSize: size, tex, images: c.images };
+    return { comp: code, block, blockSize: size, tex, images: c.images, buffers: c.buffers };
   };
 
   // a vertex + fragment pair → both in Vulkan GLSL, one uniform block shared by the two
@@ -1851,7 +1857,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
       if (!b || b.size < want) {
         if (b) this._later(((old) => () => old.buf.destroy())(b));
         const size = Math.max(4, Math.ceil(want / 4) * 4);
-        b = { buf: this.device.createBuffer({ size, usage: usage | GU.COPY_DST }), size, version: -1, used: 0 };
+        b = { buf: this.device.createBuffer({ size, usage: usage | GU.COPY_DST | (src._wgStorage ? GU.STORAGE | GU.VERTEX | GU.COPY_SRC : 0) }), size, version: -1, used: 0 };      // (a buffer compute writes and draws read: both)
         this._bufs.set(src, b);
       }
       if (b.version !== src.version) {
@@ -2157,7 +2163,7 @@ struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
         let cw; try { cw = LR.naga.wgsl(r.comp, 'comp'); } catch (e) { console.error(`WebGPU: a compute shader did not translate (${m.name || ''}): ${String(e.message).slice(0, 600)}`, '\n', r.comp); throw e; }
         const mod = this.device.createShaderModule({ code: cw }), rc = reached(cw);
         if (this.debug.checkShaderErrors) mod.getCompilationInfo().then((i) => { for (const msg of i.messages) if (msg.type === 'error') console.error(`WebGPU compute shader (${m.name || ''}): ${msg.message} @${msg.lineNum}`, '\n', cw.split('\n').slice(Math.max(0, msg.lineNum - 4), msg.lineNum + 2).join('\n')); });
-        p = m._wgComp = { id: 'c' + this._progs.size, mod, block: r.block, blockSize: r.blockSize, tex: r.tex.filter((t) => rc.has(t.name + '_t')), images: r.images, pipes: new Map(), ver: m.version, compute: true };
+        p = m._wgComp = { id: 'c' + this._progs.size, mod, block: r.block, blockSize: r.blockSize, tex: r.tex.filter((t) => rc.has(t.name + '_t')), images: r.images, buffers: r.buffers, pipes: new Map(), ver: m.version, compute: true };
       }
       const off = this._writeUniforms(p, m, this._cObj || (this._cObj = new T.Object3D()), this._cCam || (this._cCam = new T.Camera()));
       const { kinds, res } = this._bindings(p, m);
@@ -2172,6 +2178,7 @@ struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
         });
         const SF = { rgba16f: 'rgba16float', rgba32f: 'rgba32float', r32f: 'r32float', rgba8: 'rgba8unorm', rg16f: 'rg16float', r16f: 'r16float' };
         for (const im of p.images) entries.push({ binding: im.binding, visibility: CS, storageTexture: { access: im.access, format: SF[im.fmt], viewDimension: im.dim } });
+        for (const bf of p.buffers) entries.push({ binding: bf.binding, visibility: CS, buffer: { type: bf.readonly ? 'read-only-storage' : 'storage' } });
         const bgl = this.device.createBindGroupLayout({ entries }), layout = this.device.createPipelineLayout({ bindGroupLayouts: [bgl] });
         pl = { bgl, pipe: this.device.createComputePipeline({ layout, compute: { module: p.mod, entryPoint: 'main' } }) };
         p.pipes.set(lkey, pl);
@@ -2184,9 +2191,15 @@ struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
         const g = this._rtRes(rt).colors[0]; g.used = this._subNo;
         entries.push({ binding: im.binding, resource: this._view(g, { dim: im.dim, base: 0, count: 1 }) });
       }
+      for (const bf of p.buffers) {
+        const u = m.uniforms[bf.name], a = u && u.value; if (!a) throw new Error(`WebGPU compute (${m.name || ''}): storage buffer ${bf.name} has no attribute`);
+        const src = a.isInterleavedBufferAttribute ? a.data : a; src._wgStorage = true; const buf = this._gpuBuf(src, GU.STORAGE | GU.VERTEX);      // (it returns the GPUBuffer and marks its record used)
+        entries.push({ binding: bf.binding, resource: { buffer: buf } });
+      }
       this._runClears();
+      const bg = this.device.createBindGroup({ layout: pl.bgl, entries });      // (made before the pass opens: a throw here must not leave it open)
       const enc = this._encoder(), pass = enc.beginComputePass();
-      pass.setPipeline(pl.pipe); pass.setBindGroup(0, this.device.createBindGroup({ layout: pl.bgl, entries }), [off]);
+      pass.setPipeline(pl.pipe); pass.setBindGroup(0, bg, [off]);
       pass.dispatchWorkgroups(Math.max(1, groups[0] | 0), Math.max(1, groups[1] | 0), Math.max(1, groups[2] | 0)); pass.end();
       this.info.render.calls++;
     }
@@ -2292,6 +2305,13 @@ struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
       if (this._laterList && this._laterList.length) { const l = this._laterList; this._laterList = []; this.device.queue.onSubmittedWorkDone().then(() => { for (const f of l) f(); }); }
     }
     // a debugging aid: the mean of each channel of a target's colour texture k (or the canvas proxy), read back and decoded
+    // the first n floats of what a storage attribute holds on the GPU now (what compute wrote there)
+    async debugBuffer(src, n = 16) {
+      this.flush(); const b = this._bufs.get(src.isInterleavedBufferAttribute ? src.data : src); if (!b) return null;
+      const bytes = Math.min(b.size, n * 4), rd = this.device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const e = this.device.createCommandEncoder(); e.copyBufferToBuffer(b.buf, 0, rd, 0, bytes); this.device.queue.submit([e.finish()]);
+      await rd.mapAsync(GPUMapMode.READ); const out = Array.from(new Float32Array(rd.getMappedRange().slice(0))); rd.unmap(); rd.destroy(); return out;
+    }
     async debugMean(rt, k = 0) {
       const g = rt ? this._rtRes(rt).colors[k] : this._proxy && this._proxy.colors[0]; if (!g) return null;
       const bpp = bytesPer(g.fmt), bpr = Math.ceil(g.w * bpp / 256) * 256, buf = this.device.createBuffer({ size: bpr * g.h, usage: GU.COPY_DST | GU.MAP_READ });
@@ -3357,13 +3377,18 @@ void main(){
     // mist after dark holds a light of its own (the moon and the last of the sky, scattered through it): trunks and machines stand
     // dark against it instead of sinking into it.  W.airGlow sets how much (0.015: a moonlit fog); by day it is nothing
     P.uAirGlow.value.w = (c.glow || 0) * (W.airGlow === undefined ? 0.015 : W.airGlow) * LR.sm(0.12, -0.08, sunY);
-    P.uGrade.value.set(con, sat, 0.26, 0.022);
+    // the deep look (lib/74_froxel.js's shafts want dark air round them): a firmer black point, more contrast and a darker
+    // edge, as the nest comparison measured (references/LESSONS.md).  LR.look: { black, con, vig }; ?lookblack= etc. to tune
+    const deep = LR.gpu && LR.gpu.webgpu && LR.q('look') !== 'flat', LK = LR.look || (LR.look = { black: LR.qn('lookblack', deep ? 0.045 : 0), con: LR.qn('lookcon', deep ? 1.3 : 1), vig: LR.qn('lookvig', deep ? 0.38 : 0.26), sat: LR.qn('looksat', deep ? 0.92 : 1) });      /* (on WebGPU for now: the shafts are there) */
+    // by day only: night has its own floor (deepened again it went 88 % black) and snow stays white
+    const dk = (1 - night) * (1 - 0.6 * LR.sat(W.snow || 0));
+    P.uGrade.value.set(con * LR.lerp(1, LK.con, dk), sat * LR.lerp(1, LK.sat, dk), LR.lerp(0.26, LK.vig, dk), 0.022);
     P.uTintG.value.set(1 + 0.05 * golden - 0.03 * night - 0.03 * W.rain, 1 + 0.01 * golden - 0.005 * night, 1 - 0.07 * golden + 0.05 * night + 0.03 * W.rain + 0.03 * W.snow);
     // the floor: black stays black.  The lift after AgX is tiny (it is added before the display gamma, where 0.004 is already
     // 8 % grey); the coolness of night goes into the mids (uSplit.y) instead of into a blue floor
     P.uLiftG.value.set(LR.lerp(0.0005, 0.001, night), LR.lerp(0.0008, 0.002, night), LR.lerp(0.0014, 0.004, night));
     P.uSplit.value.set(0.3, 0.5 + 0.5 * night + 0.35 * golden, 0.5 + 0.2 * golden, 0);
-    P.uBlack.value.set(0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.lerp(2.2, 2.0, night), 0, 0);
+    P.uBlack.value.set(LK.black * dk + 0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.lerp(2.2, 2.0, night), 0, 0);
     // a low sun: the blue of the sky overhead fills the shade (else one orange hue lies over everything)
     { const zf = golden * LR.sm(-0.06, 0.04, sunY) * (1 - 0.7 * LR.sat(W.cloud * 1.4 - 0.4)); P.uZenFill.value.set(0.035 * zf, 0.06 * zf, 0.13 * zf, zf > 0.01 ? 1 : 0); }
     // the far air: full by day; at a low sun the land below the light is a silhouette, not a wall of glowing haze
@@ -8110,6 +8135,91 @@ uniform sampler2D uSplat; float grassAt(vec2 xz){ return textureLod(uSplat, (xz 
   const P = `uniform mat4 projectionMatrix, viewMatrix;\n`, MAXR = 12;      // (as many of 75_post's moving lamps as the rain is lit by: all of them)
   const ENV = `uniform sampler2D uEnv; uniform float uEnvMips; vec3 envAt(vec3 d, float lod){ return textureLod(uEnv, octEnc(d) * (1.0 - 2.0 / 64.0) + 1.0 / 64.0, lod).rgb; }\n`;
 
+  // ── WebGPU: rain as particles a compute shader moves ──
+  // 64 k drops (the tier's share) in a 40 × 26 × 40 m box that travels with the eye, each with its own fall speed and the
+  // wind's push.  Every frame each drop is moved and asked whether it has met something: the land or a roof (the height
+  // pictures), or anything drawn — a machine's back, a leaf, the walker's shoulders — found in this frame's depth.  Where it
+  // has, it leaves a splash at that place and starts again above the eye.  The streaks and crowns are drawn from the same
+  // buffers the compute shader writes: nothing comes back to the CPU.  The CPU's rain (closed forms of time, stopped only
+  // by the height pictures) stays the WebGL picture and the fallback.
+  FX.gpuRain = (q, LIT, RU) => {
+    const R = LR.render, r = LR.gpu.renderer, N = Math.max(4096, Math.round(65536 * q / 1024) * 1024), rng = LR.rng('gpurain');
+    const B = [40, 26, 40];
+    const P0 = new Float32Array(N * 4), V0 = new Float32Array(N * 4), S0 = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) { P0[i * 4] = (rng() - 0.5) * B[0]; P0[i * 4 + 1] = (rng() - 0.5) * B[1]; P0[i * 4 + 2] = (rng() - 0.5) * B[2]; P0[i * 4 + 3] = rng(); S0[i * 4 + 3] = 99; }
+    const aP = new T.InstancedBufferAttribute(P0, 4), aV = new T.InstancedBufferAttribute(V0, 4), aS = new T.InstancedBufferAttribute(S0, 4);
+    for (const a of [aP, aV, aS]) a._wgStorage = true;
+    const uGR = { value: new T.Vector4(0, N, 1, 0) };
+    FX.gpuRainState = { aP, aV, aS, uGR, N };      // (for scripts/webgpu/probe.mjs: r.debugBuffer(FX.gpuRainState.aP))
+    const L = LR.land;
+    const sim = { name: 'rain-sim', version: 0, uniforms: Object.assign(LR.uni(R.FRAME + ' uTopo uTopoRect'), { tDepth: R.U.tDepth, uHeight: L.U.uHeight, uLandRect: L.U.uLandRect, uSplat: L.U.uSplat, Drops: { value: aP }, Vels: { value: aV }, Spl: { value: aS }, uGR }),
+      computeShader: HEAD + TOPO + `uniform sampler2D tDepth;
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+layout(std430) buffer Drops { vec4 dp[]; };
+layout(std430) buffer Vels { vec4 dv[]; };
+layout(std430) buffer Spl { vec4 sp[]; };
+uniform vec4 uGR;      // x: seconds since the last step, y: drops, z: 1 = scatter them round the eye afresh (a cut), w: unused
+void main(){
+  int i = int(gl_GlobalInvocationID.x); if (i >= int(uGR.y)) return;
+  const vec3 B = vec3(${B[0].toFixed(1)}, ${B[1].toFixed(1)}, ${B[2].toFixed(1)});
+  vec4 P = dp[i], S = sp[i]; float seed = P.w;
+  vec3 vel = vec3(uWind.x * (2.0 + 7.0 * uWind.z), -(15.0 + 6.0 * fract(seed * 7.13)), uWind.y * (2.0 + 7.0 * uWind.z));
+  vec3 p = P.xyz;
+  if (uGR.z > 0.5) p = (hash33(vec3(seed * 91.7, seed * 17.3 + 0.5, float(i) * 0.0131)) - 0.5) * B + uCamPos;
+  p += vel * uGR.x;
+  p.xz = mod(p.xz - uCamPos.xz + B.xz * 0.5, B.xz) - B.xz * 0.5 + uCamPos.xz;
+  float top = uCamPos.y + B.y * 0.65 - fract(seed * 3.7) * 6.0;
+  bool hit = false; vec3 hp = p;
+  float ground = max(roofAt(p.xz), landAt(p.xz));
+  if (p.y < ground) { hit = true; hp = vec3(p.x, ground, p.z); }
+  else {
+    vec4 c = uViewProj * vec4(p, 1.0);
+    if (c.w > 0.3) { vec3 q = c.xyz / c.w * 0.5 + 0.5;
+      if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+        float zs = viewZ(textureLod(tDepth, q.xy, 0.0).r), step_ = length(vel) * uGR.x;
+        // behind what is drawn there by no more than this frame's fall: it went through it now — it met it
+        if (c.w > zs && c.w - zs < step_ * 1.5 + 0.06) { hit = true; hp = p - normalize(vel) * (c.w - zs); } } }
+  }
+  if (hit) { if (distance(hp, uCamPos) < 16.0) S = vec4(hp + vec3(0.0, 0.004, 0.0), 0.0); p.y = top; }
+  else if (p.y < uCamPos.y - B.y * 0.35) p.y = top;
+  S.w += uGR.x;
+  dp[i] = vec4(p, seed); dv[i] = vec4(vel, hit ? 1.0 : 0.0); sp[i] = S;
+}` };
+    const geo = (attrs) => { const g = quad(); for (const [k, a] of Object.entries(attrs)) g.setAttribute(k, a); g.instanceCount = N; return g; };
+    const old = [FX.parts.rain, FX.parts.splash];
+    for (const m of old) if (m) { m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    mk('rain', geo({ dropP: aP, dropV: aV }), P + ENV + LIT + `in vec3 position; in vec4 dropP; in vec4 dropV; out vec2 vQ; out float vA; out vec3 vC;
+void main(){ vec3 p = dropP.xyz, vel = dropV.xyz; float sx = fract(dropP.w * 13.7);
+  vec3 dir = normalize(vel), toEye = normalize(uCamPos - p), side = normalize(cross(dir, toEye));
+  float d = length(p - uCamPos), px = d * 2.2 / uRes.y, len = length(vel) / 48.0, wd = 0.0035 + 0.0025 * sx, w = max(wd, px * 0.8);
+  vec3 wp = p + side * position.x * w - dir * (position.y * 0.5 + 0.5) * len;      /* (the streak trails the drop: it never shows past what it hit) */
+  float endOn = abs(dot(dir, toEye));
+  vA = step(fract(dropP.w * 5.31), uWx2.x) * smoothstep(15.0, 10.0, d) * smoothstep(0.9, 2.5, d) * (1.0 - pow(endOn, 4.0)) * mix(0.9, 0.2, smoothstep(2.0, 10.0, d)) * pow(min(1.0, wd / w * 1.6), 1.5) * (1.0 - dropV.w);      /* (three times as many drops as the WebGL rain: the far ones fainter, so they add streaks near and no veil far) */
+  vC = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 1.1 + envAt(normalize(vec3(-toEye.x, 0.1, -toEye.z)), uEnvMips - 1.0) * 0.8 + vec3(0.006, 0.007, 0.009) + dropLight(p, toEye);
+  vQ = position.xy; gl_Position = vA > 0.0 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      `in vec2 vQ; in float vA; in vec3 vC; out vec4 o; void main(){ float f = softDepth(0.3); if (f <= 0.0) discard; float a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * vA * 0.12 * f;
+  o = vec4(vC * a, a * 0.5); }`, { uniforms: RU() });
+    mk('splash', geo({ splP: aS }), P + ENV + `uniform vec4 uFlashP, uFlashK; uniform vec3 uFlashC; in vec3 position; in vec4 splP; out vec2 vQ; out float vA; out vec3 vC; out float vK;
+void main(){ float life = splP.w / 0.3; vec3 c = splP.xyz; float k = float(gl_InstanceID);
+  vec3 toEye = normalize(uCamPos - c), side = normalize(cross(vec3(0.0, 1.0, 0.0), toEye)); float d = length(c - uCamPos), px = d * 2.2 / uRes.y, s0 = (0.02 + 0.02 * hash11(k * 0.371)) * (0.6 + 0.6 * life), s = max(s0, px * 1.2);
+  vec3 wp = c + side * position.x * s + vec3(0.0, 1.0, 0.0) * (position.y + 1.0) * s * (1.1 - 0.5 * life);
+  vA = step(life, 1.0) * (1.0 - life) * smoothstep(0.0, 0.08, life) * smoothstep(13.0, 8.0, d) * min(1.0, s0 / s * 1.5) * step(0.25, hash11(k * 1.913));
+  vC = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 1.3 + envAt(normalize(vec3(-toEye.x, 0.1, -toEye.z)), uEnvMips - 1.0) * 0.6;
+  if (uFlashP.w > 0.001) vC += uFlashC * uFlashP.w * uFlashK.w * (0.3 + 1.2 * pow(sat(dot(normalize(c - uFlashP.xyz), toEye)), 3.0));
+  vK = hash11(k * 13.0 + floor(splP.x * 7.0)); vQ = position.xy; gl_Position = vA > 0.0 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      `in vec2 vQ; in float vA; in vec3 vC; in float vK; out vec4 o; void main(){ float f = max(softDepth(0.03), 0.5); float x = vQ.x * (vK < 0.5 ? 1.0 : -1.0), y = vQ.y * 0.5 + 0.5;
+  float m = max(smoothstep(0.2, 0.0, abs(abs(x) - 0.55 * y - 0.12)), smoothstep(0.16, 0.0, abs(x - 0.15 * y)) * step(0.66, vK)) * smoothstep(1.0, 0.55, y) * smoothstep(0.0, 0.12, y);
+  float a = m * vA * 0.15 * f; if (a < 0.002) discard; o = vec4(vC * a, a * 0.5); }`, { uniforms: RU() });
+    // moved once a frame, after the world's depth is drawn (75_post calls FX.step before the see-through things)
+    let fresh = true, lastCam = null;
+    FX.step = (cam, dt) => {
+      const w = LR.wx; if (!(w.rain > 0.01) || LR.off.has('fx')) { fresh = true; return; }
+      const jump = lastCam && cam.position.distanceTo(lastCam) > 12; lastCam = (lastCam || new T.Vector3()).copy(cam.position);
+      uGR.value.set(Math.min(Math.max(dt || 0, 0), 0.1), N, fresh || jump ? 1 : 0, 0); fresh = false;
+      try { r.compute(sim, [Math.ceil(N / 64), 1, 1]); } catch (e) { console.error('GPU rain off:', e && e.message); FX.step = null; }
+    };
+  };
+
   FX.init = () => {
     if (LR.off.has('fx')) return;
     const q = LR.gpu.tier.fx, W = LR.world;
@@ -8180,6 +8290,8 @@ void main(){ const float B = 22.0; float rate = 2.6 + seed.w, life = fract(uTime
       `in vec2 vQ; in float vA; in vec3 vC; in float vK; out vec4 o; void main(){ float f = max(softDepth(0.03), 0.5); float x = vQ.x * (vK < 0.5 ? 1.0 : -1.0), y = vQ.y * 0.5 + 0.5;
   float m = max(smoothstep(0.2, 0.0, abs(abs(x) - 0.55 * y - 0.12)), smoothstep(0.16, 0.0, abs(x - 0.15 * y)) * step(0.66, vK)) * smoothstep(1.0, 0.55, y) * smoothstep(0.0, 0.12, y);
   float a = m * vA * 0.15 * f; if (a < 0.002) discard; o = vec4(vC * a, a * 0.5); }`, { uniforms: FLU() });
+    // WebGPU: the near rain simulated instead (FX.gpuRain): many more drops, each stopped where it really meets something
+    if (LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('gpurain') !== '0' && !LR.off.has('gpurain')) FX.gpuRain(q, LIT, RU);
     // ── snow ──
     mk('snow', seeds(quad(), Math.round(8000 * q), 'snow'), P + TOPO + `in vec3 position; in vec4 seed; out vec2 vQ; out float vA;
 void main(){ const vec3 B = vec3(30.0, 20.0, 30.0); float sp = 0.9 + seed.w * 0.9;
@@ -10018,8 +10130,13 @@ layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 layout(rgba16f) uniform writeonly image3D uOut;
 uniform sampler3D tPrev;
 uniform vec4 uFx2;   // x: how much of last frame's cell is kept (0 after a cut), y: how strongly the mist gathers in banks, z: this frame's offset within a slice
+uniform vec4 uFx3;   // x: sun, y: sky light, z: mist under crowns (scales, 1 = as tuned), w: the sun-only haze under crowns (shafts)
 uniform float uEnvMips; uniform vec4 uAirGlow; uniform vec4 uFlashP, uFlashK; uniform vec3 uFlashC;
 ${common}
+uniform sampler2D uHeight; uniform vec4 uLandRect;
+float landAt(vec2 xz){ return textureLod(uHeight, (xz - uLandRect.xy) * uLandRect.zw, 0.0).r; }
+// under the crowns, measured from the ground here (canopyAt measures from the valley floor, so the high woods had none)
+float underCrowns(vec3 p){ return textureLod(tCanopy, (p.xz - uCanopyRect.xy) * uCanopyRect.zw, 0.0).r * (1.0 - smoothstep(6.0, 16.0, p.y - landAt(p.xz))); }
 float hgF(float mu, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * mu, 1.5)); }
 // the banks: three layers of the noise picture at different sizes, drifting downwind at different speeds; a slow lift
 // and fall with height so a bank has a top and a bottom, not columns
@@ -10042,13 +10159,18 @@ void main(){
   // the banks gather the same air, not more of it: on average a cell is as thick as before (the bank shape's mean over the
   // noise picture is 0.37).  None in the first metres: the owner's rule — no haze in front of the walker ("뿌옇다")
   float k = uFx2.y * smoothstep(12.0, 35.0, t);
-  float dens = base * clamp(1.0 + k * (banks(p) - 0.37) * 2.4, 0.15, 2.6) + uCanopy.y * cv;
+  float dens = base * clamp(1.0 + k * (banks(p) - 0.37) * 2.4, 0.15, 2.6) + uCanopy.y * cv * uFx3.z;
   float mu = dot(rd, uSunDir), ph = min(mix(hgF(mu, 0.74), hgF(mu, -0.18), 0.22), 0.9) * 0.7 + 0.024;
   vec3 keyIn = uSunCol * PI * ph, amb = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 0.9 + uAirGlow.rgb * uAirGlow.a;
   vec3 fA = vec3(0.0);
   if (uFlashP.w > 0.001) { vec3 tf = uFlashP.xyz - uCamPos; float df = length(tf); fA = uFlashC * uFlashP.w * uFlashK.z * hgF(dot(rd, tf / df), 0.5) * 12.566; }
   float sh = shadowFast(p) * cloudShadow(p);
-  vec4 cur = vec4(dens * (keyIn * sh + (amb + fA) * (1.0 - 0.7 * cv)), dens);
+  // shafts: under the crowns the air holds a fine haze that the sky cannot reach (the crowns shut it out), so it shows only
+  // where the low sun comes through a gap — light columns in dark air, not a veil.  Never in the first metres (no haze in
+  // front of the walker), strongest with the sun low, gone with it high or down
+  float lowSun = smoothstep(0.02, 0.12, uSunDir.y) * smoothstep(0.75, 0.25, uSunDir.y);
+  float shaft = uFx3.w * underCrowns(p) * lowSun * smoothstep(5.0, 18.0, t);
+  vec4 cur = vec4(dens * (keyIn * sh * uFx3.x + (amb * uFx3.y + fA) * (1.0 - 0.7 * cv)) + shaft * keyIn * sh, dens + shaft * 0.25);
   // last frame's cell at this place: where the eye was then
   if (uFx2.x > 0.0) {
     vec4 c = uPrevViewProj * vec4(p, 1.0);
@@ -10105,7 +10227,8 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
     FX.size = () => { const W = Math.max(16, Math.round(H * R.w / Math.max(1, R.h))); if (W === FX.W) return; FX.W = W; FX.uFx.value.x = W;
       for (const v of [FX.a, FX.b, FX.sum]) if (v) v.dispose(); FX.a = vol(W, H, D); FX.b = vol(W, H, D); FX.sum = vol(W, H, D); FX.fresh = true; };
     const share = (o) => Object.assign({}, airU, o);
-    FX.mInject = { name: 'froxel-inject', computeShader: injectCS, version: 0, uniforms: share({ uOut: { value: null }, tPrev: { value: null }, uFx: FX.uFx, uFx2: FX.uFx2 }) };
+    FX.uFx3 = { value: new THREE.Vector4(LR.qn('fxsun', 1), LR.qn('fxamb', 1), LR.qn('fxcan', 1), LR.qn('fxshaft', 0.08)) };      // (tuning knobs: sun, sky light, mist under crowns)
+    FX.mInject = { name: 'froxel-inject', computeShader: injectCS, version: 0, uniforms: share({ uOut: { value: null }, tPrev: { value: null }, uFx: FX.uFx, uFx2: FX.uFx2, uFx3: FX.uFx3, uHeight: { value: null }, uLandRect: { value: new THREE.Vector4() } }) };      // (the land's, filled in at the first run: the land is made after the post passes)
     FX.mSum = { name: 'froxel-sum', computeShader: integrateCS, version: 0, uniforms: share({ uOut: { value: null }, tScat: { value: null }, uFx: FX.uFx }) };
     FX.tFroxel = { value: null };
     FX.on = true; FX.frame = 0;
@@ -10122,6 +10245,7 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
     FX.uFx2.value.set(keep && !FX.fresh ? (LR.RENDER ? 0.82 : 0.9) : 0, LR.clamp(0.45 + (W.cloud || 0) * 0.35 + (W.rain || 0) * 0.2, 0, 1) * LR.qn('banks', 1), ((FX.frame * 0.618034) % 1), 0);
     FX.fresh = false;
     try {
+      const LU = LR.land && LR.land.U; if (LU) { FX.mInject.uniforms.uHeight.value = LU.uHeight.value; FX.mInject.uniforms.uLandRect.value = LU.uLandRect.value; }
       FX.mInject.uniforms.uOut.value = cur; FX.mInject.uniforms.tPrev.value = prev.texture;
       r.compute(FX.mInject, [Math.ceil(FX.W / 4), Math.ceil(FX.H / 4), Math.ceil(FX.D / 4)]);
       FX.mSum.uniforms.uOut.value = FX.sum; FX.mSum.uniforms.tScat.value = cur.texture;
@@ -10129,7 +10253,7 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
       FX.tFroxel.value = FX.sum.texture;
     } catch (e) {
       // a volume that cannot be made is not the page's end: the air is walked per pixel as on WebGL
-      console.warn('froxel air off:', e && e.message); FX.on = false; delete R.mAir.defines.FROXEL; R.mAir.needsUpdate = true;
+      console.error('froxel air off:', e && e.message); FX.on = false; delete R.mAir.defines.FROXEL; R.mAir.needsUpdate = true;
     }
   };
 }
@@ -11007,6 +11131,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('light');
     LR.blit(R.mLight, R.hdr);
     PR.begin('forward');
+    if (LR.fx && LR.fx.step) LR.fx.step(cam, dt);                                    // (WebGPU: the rain moved against this frame's depth)
     // see-through things: water reads a half-size copy of the lit picture
     if (W.forward.children.length) { R.mCopy.uniforms.tSrc.value = R.hdr.texture; LR.blit(R.mCopy, R.copy); r.setRenderTarget(R.hdr); r.render(W.forward, cam); }
     // what is drawn over the lit world and its see-through things, still on the frame's jitter (lib/64_cloud: a cloud bank, its lightning)
