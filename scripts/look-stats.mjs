@@ -25,10 +25,11 @@ for (let i = 0; i < shots.length; i++) {
     const d = x.getImageData(0, 0, c.width, c.height).data, L = [], S = []; let dark = 0;
     for (let k = 0; k < d.length; k += 4) { const R = d[k] / 255, G = d[k + 1] / 255, B = d[k + 2] / 255, l = 0.2126 * R + 0.7152 * G + 0.0722 * B, mx = Math.max(R, G, B), mn = Math.min(R, G, B); L.push(l); S.push(mx > 0 ? (mx - mn) / mx : 0); if (l < 0.06) dark++; }
     L.sort((a, b) => a - b); const q = (f) => L[Math.min(L.length - 1, Math.floor(f * L.length))];
-    return { url, p2: q(0.02), med: q(0.5), p98: q(0.98), dark: dark / L.length, sat: S.reduce((a, b) => a + b, 0) / S.length };
+    const W = window.realm.LR.wx;
+    return { wx: `rain ${(W.rain || 0).toFixed(2)} wet ${(W.wet || 0).toFixed(2)} puddle ${(W.puddle || 0).toFixed(2)} lamps ${(W.lampsOn || 0).toFixed(2)}`, url, p2: q(0.02), med: q(0.5), p98: q(0.98), dark: dark / L.length, sat: S.reduce((a, b) => a + b, 0) / S.length };
   }, shots[i]);
   writeFileSync(`${prefix}${i}.png`, Buffer.from(r.url.split(',')[1], 'base64'));
-  console.log(`${prefix}${i}.png  p2 ${r.p2.toFixed(3)} · median ${r.med.toFixed(3)} · p98 ${r.p98.toFixed(3)} · near-black ${(r.dark * 100).toFixed(0)} % · saturation ${r.sat.toFixed(2)}`);
+  console.log(`${prefix}${i}.png  p2 ${r.p2.toFixed(3)} · median ${r.med.toFixed(3)} · p98 ${r.p98.toFixed(3)} · near-black ${(r.dark * 100).toFixed(0)} % · saturation ${r.sat.toFixed(2)} · ${r.wx}`);
 }
 for (const [e, n] of errs) console.log(n + '×', e);
 await b.close();
