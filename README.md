@@ -68,6 +68,11 @@ reach each tile (`lib/76_lights.js`), so grass, bark and water glow round each o
 carried from frame to frame the same way (`lib/77_particles.js`): each one comes down on whatever it meets — the land,
 a roof, a machine's back — and lies there, falls again if that surface walks away, and is thrown up when a foot lands
 near it.
+Wet ground reflects what is on screen through a compute pass (`lib/78_ssr.js`): each pixel samples one microfacet of
+its own roughness, marches the reflected ray through the depth buffer, and takes the colour it meets from the last
+frame; neighbours of like depth, normal and roughness then share their hits and the result is carried from frame to
+frame, so wet concrete gets a blurred reflection and a puddle a sharp one (the WebGL mirror reaches only the smooth
+ones).
 
 ### A film the page plays
 

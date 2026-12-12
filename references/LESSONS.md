@@ -1109,3 +1109,15 @@ floor that fills up while you watch; (3) the first look was orange confetti — 
 colour. A leaf is 5–9 cm, albedo 0.2–0.4 in four colours, darker lying down: then it sinks into the litter on the forest
 floor and shows on the road, as leaves do. A footfall throws up what lies within its reach
 (`scripts/webgpu/parts-probe.mjs`: 23 lying within 2 m → 0 a frame later, back down in under a second).
+
+**Wet concrete was never reflected (2026-12-12).** The light pass's mirror (`MIRROR_STEPS`) marches only where roughness
+is under 0.46, but rain makes concrete and asphalt `rough × mix(0.34, 0.74, porosity²)` — 0.5 to 0.7 on most paving — so
+everything but a puddle got the sky's map, and a road in rain reflected the sky behind the trees instead of the trees.
+On WebGPU a compute pass (`lib/78_ssr.js`) traces every pixel under roughness 0.9: one GGX microfacet per pixel per
+frame (Heitz's visible-normal sampling, so rough surfaces send their rays where the lobe really is), the hit's colour
+read from last frame's picture at its reprojected place, a spatial pool that widens with roughness (up to 7 px, weighted
+by depth, normal and roughness), and a history clipped to the neighbourhood's mean ± 1.5σ. With it on the mirror is off,
+so there is one reflection, not two. What it taught: (1) it changes little under a roof — the depot floor is barely wet
+there, by design — so judge it on open paving in rain; (2) a luminance cap on what a rough ray may bring back (24 for a
+mirror, 6 for rough) keeps a single lamp in a rough floor from turning into fireflies of its own.
+
