@@ -1087,3 +1087,14 @@ a backlit wood went from p2 0.061 / median 0.222 / 2 % near black to 0.012 / 0.1
 33–48 %). The same grade at night took a rain night to 88 % black and greyed snow: it is weighted by day and away from
 snow. *Rule:* a grade is judged at dawn, dusk, night rain and snow (`look-stats.mjs`), never on one shot; the WebGL/WebGPU
 match (compare-rts) is taken with `?look=flat&fxshaft=0&froxel=0`.
+
+**Thousands of lights: one buffer, three passes (2026-12-12).** The fireflies' positions used to be worked out in the
+vertex shader of their glow sprites, so nothing else could know where they were. Now a compute pass writes them to a
+light list (`LP` position and radius, `LC` colour and strength), and that same storage buffer is bound as the sprites'
+instanced attributes — one source, so a glow and the light it casts never drift apart. A cull pass bins the lights into
+16 px tiles (up to 31 each, tested against the tile's depth range) and a shade pass lights the G-buffer per pixel into
+a half-float image added onto the HDR target after the light pass. At the tarn by night 2048 lights moved the median
+from 0.066 to 0.074 and p98 from 0.225 to 0.266 — the grass and bark near each one, not the whole picture. Traps: a
+compute shader that calls a chunk's function needs that chunk's `//#include` (the shade pass failed on `nrmUnpack`
+until it included `gin`), and the whole pass runs in a try/catch that logs `many lights off:` — a silent fallback
+would have looked like "fireflies, but darker" (see trap 8 above).

@@ -61,7 +61,10 @@ translated to WGSL in the page by [naga](https://github.com/gfx-rs/wgpu/tree/tru
 differ by less than 1/255 on average. On WebGPU two things run as compute shaders that WebGL 2 cannot: the air is a
 froxel volume (a grid of cells along the view, lit by the sun's shadow, the clouds' shadow and the sky, carried from
 frame to frame) with mist banks drifting through it from 12 m out, and the rain near the eye is up to 64k simulated
-drops, each stopped where it meets the land, a roof or anything in the depth buffer, leaving a splash there.
+drops, each stopped where it meets the land, a roof or anything in the depth buffer, leaving a splash there. On summer
+nights by the water and in the woods, about two thousand fireflies are each a real light: a compute pass moves them and
+writes a light list, another sorts the lights into 16-pixel tiles, and a third lights the G-buffer with the few that
+reach each tile (`lib/76_lights.js`), so grass, bark and water glow round each one.
 
 ### A film the page plays
 
