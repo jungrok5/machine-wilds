@@ -1,5 +1,5 @@
 // machine-wilds · look-stats.mjs — stills and the numbers of their tones, on either backend, in one page load:
-//   node scripts/look-stats.mjs <realm> <out-prefix> '<shots JSON array>' [--webgpu] [--q "tod=7&wx=clear"] [--size 960x540] [--eval "<expression; LR and r (the renderer) in scope>"]
+//   node scripts/look-stats.mjs <realm> <out-prefix> '<shots JSON array>' [--webgpu] [--q "tod=7&wx=clear"] [--size 960x540] [--eval "<expression; LR and r (the renderer) in scope>"] [--torch]
 // Each shot is what window.realm.shot() takes ({ cam: [x, z, yaw, pitch, y], up, tod, weather, frames, t }); each is saved as
 // <out-prefix><i>.png and measured the way the nest comparison was (references/LESSONS.md, "WebGPU works here"):
 // the 2nd percentile, median and 98th percentile of luminance (display values 0–1), the share of the picture under 0.06
@@ -16,6 +16,11 @@ p.on('console', (m) => { if (m.type() === 'error') errs.set(m.text().slice(0, 20
 await p.goto(pathToFileURL(join(resolve(realm), 'index.html')).href + `?render=1&w=${W}&h=${H}&frames=2${wg ? '&gpu=webgpu' : ''}${opt('q') ? '&' + opt('q') : ''}`);
 for (let i = 0; i < 450; i++) { if (await p.evaluate(() => window.READY === true || !!window.FAILED)) break; await new Promise((r) => setTimeout(r, 2000)); }
 const failed = await p.evaluate(() => window.FAILED || (window.realm ? null : 'never ready')); if (failed) { console.log('FAILED', failed); for (const [e, n] of errs) console.log(n + '×', e); await b.close(); process.exit(1); }
+// --torch: the walker's own lamp (its numbers from the live page: 48_mech_run's lamp list), held at the camera — a still can show
+// what the torch lights, and what that lights, without the walk (render mode has no live walker)
+if (args.includes('--torch')) await p.evaluate(() => { const LR = window.realm.LR;
+  LR.on('frame', (t, dt, cam) => { if (!cam) return; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, fw = [-e[8], -e[9], -e[10]], rt = [e[0], e[1], e[2]];
+    (LR.render.lamps = LR.render.lamps || []).push({ p: [0, 1, 2].map((i) => cam.position.getComponent(i) + rt[i] * 0.3 + fw[i] * 0.2 - (i === 1 ? 0.05 : 0)), d: fw, color: [1, 0.9, 0.72], power: 16, cone: 0.2967, range: 60, beam: true, self: true, eye: true }); }, 25); });
 console.log('backend', await p.evaluate(() => (window.realm.LR.gpu.webgpu ? 'webgpu' : 'webgl') + ' · froxel ' + !!(window.realm.LR.froxel && window.realm.LR.froxel.on)));
 for (let i = 0; i < shots.length; i++) {
   const r = await p.evaluate(async (o) => {
