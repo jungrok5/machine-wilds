@@ -1135,3 +1135,17 @@ from below) is not lit by the sun, but it is by what came up from the floor: eve
 it held last frame, times its albedo, and that second bounce is what lifted the floor in the roof's shade (depot at
 15 h: near-black 60 % → 53 % with one bounce, → 50 % with more); (3) the screen's bounce and the probes see the same
 sunlit floor where both reach it — the gather keeps the larger of the two per channel instead of adding them.
+
+**A torch's bounce is too small to see here, so it is not drawn (2026-12-13).** After the probes, the next Afterlight
+trait tried was the flashlight's bounce: the spot a lamp lights, lighting what is round it. It was built (a compute pass
+that sent 36–64 rays a lamp through the walker's torch and the brightest machine beam, left a small light where each
+met the depth buffer or the land, and gathered them at half size onto the bounce), measured, and taken out. Read back
+from the GPU, each of those lights held about 0.005–0.009 (the torch's 16, a 17° cone, a 0.3 albedo, the ray's share of
+the cone, over π): the grass under a van the torch lit from 4 m got a hundredth of what the van's lit side shows, and
+even ten times that moved no pixel by more than 4/255 (`scripts/look-stats.mjs --torch`, the depot at 22 h). The
+numbers are right: a narrow torch lights a small patch, and the night here is not black — moon and sky fill every
+shade above what that patch throws back. Afterlight's spill reads because its rooms are black and its light is wide.
+Turning it up until it shows is light with no source. What it left: `scripts/webgpu/live-shot.mjs` (the live walk —
+the only page with the walker's own torch — placed and shot) and `--torch` on `look-stats.mjs` (the torch held at
+the camera in a still, so on/off pairs are the same frame: live pairs are not — the exposure adapts and the torch
+flickers between them).
