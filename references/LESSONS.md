@@ -1159,3 +1159,12 @@ WebGPU, `film-audit.mjs --shots DW,DF --frames 1`). Even that moved the mean by 
 concrete (F0 0.04: a reflection is a few per cent of what it shows) and the metal is a few props. A real probe of a
 mostly dark room would give a fraction of it. Measure the ceiling of an effect with a one-line stand-in before
 building the machinery for it.
+
+**A retried list kept the black frame its dying try wrote (2026-12-13).** The first WebGPU cut (`cut.mjs --webgpu`,
+four pages on SwiftShader at once) lost one page a minute in: `createBuffer failed, size (16) is too large` — sixteen
+bytes, so the device was out of memory, not the call wrong. `cut.mjs` drew that list again and `trailer.mjs` skips every
+frame already on disk, so RW's `f_00000.jpg`, written black as the device failed, stayed in the film. The cut-in audit
+caught it (`SMEAR RW … 4.20×`: its first frame was black, not smeared). → `cut.mjs` now drops, in each shot of a list
+that stops, the newest frame the stopped try wrote before it draws again. A frame saved by a page that then dies is not
+trusted. On this machine WebGPU draws a 1440×810 frame in about 50 s a page with four pages at once: a 34 s cut took
+4 h 40 min.

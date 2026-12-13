@@ -14,7 +14,7 @@
 // --plan prints the lists and stops (nothing built or drawn).
 // X takes up to 2:20 and 512 MB: the cut's frames plus the 4 s card must stay under 140 s (it stops before drawing if not).
 // Nothing it writes is committed (out/ is ignored).  A night of rendering on a CPU: about 6 s a frame at 1440x810.
-import { readFileSync, writeFileSync, existsSync, statSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, renameSync, readdirSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -46,9 +46,14 @@ if (!has('no-check')) {
 
 // 2. the shots in lists of about equal length (longest first, each to the shortest list so far), drawn at once
 const rel = join('out', name + '-ranges.json'); writeFileSync(join(realm, rel), JSON.stringify(ranges));
-const draw = (list) => new Promise((done) => { let tries = 0; const go = () => { tries++; const p = spawn('node', ['trailer.mjs', '.', '--ranges', rel, '--out', name, '--size', size, '--only', list.shots.join(',')].concat(pass), { cwd: realm, stdio: ['ignore', 'pipe', 'pipe'] });
+// A list that stops is drawn again, and the frames it saved are kept: all but its last one in each shot, which a page losing its
+// GPU can have written black (LESSONS.md "A retried list kept the black frame its dying try wrote").
+const dropLast = (shots, since) => { for (const n of shots) { const d = join(realm, 'out', name, n); if (!existsSync(d)) continue;
+  const f = readdirSync(d).filter((x) => /^f_\d+\.jpg$/.test(x)).map((x) => ({ x, t: statSync(join(d, x)).mtimeMs })).filter((o) => o.t >= since).sort((a, b) => b.t - a.t)[0];
+  if (f) { unlinkSync(join(d, f.x)); console.log(`  [${n}] ${f.x} dropped: the stopped try's last frame`); } } };
+const draw = (list) => new Promise((done) => { let tries = 0, t0; const go = () => { tries++; t0 = Date.now(); const p = spawn('node', ['trailer.mjs', '.', '--ranges', rel, '--out', name, '--size', size, '--only', list.shots.join(',')].concat(pass), { cwd: realm, stdio: ['ignore', 'pipe', 'pipe'] });
   p.stdout.on('data', (d) => { for (const line of String(d).split('\n')) if (/\d+ \/ \d+/.test(line)) process.stdout.write(`  [${list.shots[0]}…] ${line.trim()}\n`); }); p.stderr.on('data', (d) => process.stderr.write(d));
-  p.on('close', (code) => { if (code && tries < 3) { console.log(`  [${list.shots[0]}…] stopped (${code}): again`); go(); } else done(code); }); }; go(); });
+  p.on('close', (code) => { if (code) dropLast(list.shots, t0); if (code && tries < 3) { console.log(`  [${list.shots[0]}…] stopped (${code}): again`); go(); } else done(code); }); }; go(); });
 console.log(lists.map((l, i) => `  list ${i + 1}: ${l.shots.join(',')} (${l.n} frames)`).join('\n'));
 const codes = await Promise.all(lists.map(draw)); if (codes.some((c) => c)) { console.error('a list did not finish: run again (drawn frames are kept)'); process.exit(1); }
 console.log(`drawn · ${clock()}`);
