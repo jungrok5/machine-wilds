@@ -67,7 +67,10 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   would really raise it** — loose earth, a heavy foot — and never more than the moment asks ("너무 과해 … 이 정도
   발생할것 같지 않은 순간에도"). It never pops or changes in steps between frames ("프레임이 뚝뚝 끊어지듯").
 - **Light:** no milky haze in front of the walker from its own lamp ("캐릭터 앞에 후레시 … 뿌옇게"); a lamp beam is
-  judged on a PC screen at play, not only in a still.
+  judged on a PC screen at play, not only in a still. **At night, what a light falls on is never pale or milky**
+  (2026-12-13, "전반적으로 밤에 빛이 비추는곳이 허옇게 떠 전에도 그랬는데 수정했다던데 안됐움"): the dark stays dark round a
+  lamp, a lit surface keeps the lamp's colour, and the eye does not open so far at night that every dark tone doubles.
+  Judged by the numbers of a night frame (median, p2) beside the same frame before, not by a contact sheet.
 - **WebGPU, for what only it can draw** (2026-12-12, "webgpu로 옮기고 webgpu전용효과 넣어서 퀄리티 올려야지 그것때문에
   옮기려는건데"): the engine runs on WebGPU (its GLSL translated to WGSL by naga; `lib/09_wgsl.js`, `lib/11_webgpu.js`),
   WebGL 2 stays the fallback, and the move is judged by what WebGPU adds — compute effects WebGL cannot do as cheaply
