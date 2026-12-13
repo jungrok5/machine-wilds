@@ -1149,3 +1149,13 @@ Turning it up until it shows is light with no source. What it left: `scripts/web
 the only page with the walker's own torch — placed and shot) and `--torch` on `look-stats.mjs` (the torch held at
 the camera in a still, so on/off pairs are the same frame: live pairs are not — the exposure adapts and the torch
 flickers between them).
+
+**A reflection probe for the depot would not pay for itself (2026-12-13).** The third Afterlight trait was a
+box-projected reflection probe for the depot's interior: where the screen's reflection (78_ssr) misses, a surface under
+the roof reflects the sky's map dimmed by its sky share, not the room. Before building a cube capture (a whole deferred
+frame drawn six times from inside the hall), its ceiling was measured: the fallback under the roof was forced up to a
+warm 0.15 — brighter than the hall really is anywhere but under its lamps — in the night-rain shots inside (DW, DF on
+WebGPU, `film-audit.mjs --shots DW,DF --frames 1`). Even that moved the mean by 2–3/255: the floor is dry, rough
+concrete (F0 0.04: a reflection is a few per cent of what it shows) and the metal is a few props. A real probe of a
+mostly dark room would give a fraction of it. Measure the ceiling of an effect with a one-line stand-in before
+building the machinery for it.
