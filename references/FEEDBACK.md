@@ -90,6 +90,11 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   tier.
 - **Clouds are high-quality volumes** (2026-11-28, "구름은 더 고퀄리티 부피감 있는 그런 구름 있지 않나"): billowing,
   lit shapes with a silver lining and dark bellies, the way a console game draws them — never a flat or smeary layer.
+- **Clouds after cloud-lab, in our own code** (2026-12-14, "https://github.com/lovisdotio/cloud-lab 구름은 이거 어때보여?" then
+  "그래" to doing it first): a cloud step before AAA step 2. Its ideas, not its code (it has no licence): Perlin-Worley
+  shapes eroded wispy at the base and billowy at the top, several phase lobes with octaves of multiple scattering, and the
+  sun's light through the bank kept in a cached volume so the view march spends its steps on shape. The sky's far cumulus
+  and the airship's bank both; the low tier keeps the old cheap path.
 - **The sky machine must read as a giant inside its cloud** (2026-11-28, "안에 거대한 기계 있다는 느낌도 안 드네"):
   its shape shows through the cloud (a silhouette when lightning flashes behind it, lights glowing through, parts hanging
   out of the base, a glimpse where the cloud thins), with something small nearby to give it scale.
