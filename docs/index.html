@@ -9995,7 +9995,7 @@ void lay(float layer, float w, vec2 uv, vec2 dx, vec2 dy){
 #ifdef FAR_ERODE
 // the gullies the far mesh is too coarse to carry: the rule of LR.erode (00_core) at the next octaves down, stripes across
 // the fall line in a jittered grid, each octave following the slope the ones before made.  An octave fades out before its
-// cell is a few pixels wide.  → x: height (m), yz: its slope
+// cell is fourteen pixels wide (at seven, a range 7 km off was combed in even white stripes).  → x: height (m), yz: its slope
 vec3 erodeG(vec2 p, vec2 g, float cell, float amp, float fade){
   vec3 h = vec3(0.0); float c = cell, A = amp;
   for (int k = 0; k < FAR_ERODE; k++) {
@@ -10010,7 +10010,7 @@ void main(){
   vec3 Ng = normalize(vN); float dist = distance(vWorld, uCamPos), inner = vBiome.a, eh = 0.0;
 #ifdef FAR_ERODE
   { float wE = (1.0 - inner) * smoothstep(600.0, 1000.0, length(vWorld.xz)), px = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
-    if (wE > 0.0) { vec2 g = -Ng.xz / max(Ng.y, 0.25); vec3 e = erodeG(vWorld.xz, g, 65.0, 2.6, px * 7.0) * wE * sat(length(g) * 2.2);
+    if (wE > 0.0) { vec2 g = -Ng.xz / max(Ng.y, 0.25); vec3 e = erodeG(vWorld.xz, g, 65.0, 2.6, px * 14.0) * wE * sat(length(g) * 2.2);
       eh = e.x; g += e.yz; Ng = normalize(vec3(-g.x, 1.0, -g.y)); } }
 #endif
   vec2 luv = (vWorld.xz - uLandRect.xy) * uLandRect.zw; vec4 sp = texture(uSplat, luv), cv = texture(uCover, luv);
@@ -13320,7 +13320,7 @@ const V = {
 V.land = () => {
   // the far hills are wooded to their shoulders; above the trees they are bare rock (not lawn), with a little snow at the very top
   const sm = LR.sm, L = LR.land.create({ height: V.base, half: 320, res: 0.5,
-    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(700, 800, h + n * 50)]; } });
+    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(1180, 1380, h + n * 160)]; } });      /* (snow above ~1250 m: the far range stands to 2 km, and a line at 750 m whitened it from the foot up) */
   // the brook: down the valley's axis, its level just under the land and never rising downstream
   const pts = []; for (let x = -316; x <= 316; x += 14) pts.push([x, V.axis(x) + (LR.fbm(x * 0.05, 3, 2) - 0.5) * 7]);
   let prev = 1e9; V.brook = pts.map((p) => { const y = Math.min(V.base(p[0], p[1]) - 1.15, prev - 0.03); prev = y; return [p[0], p[1], y]; });
