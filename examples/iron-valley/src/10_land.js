@@ -24,8 +24,14 @@ const V = {
     h += knoll(x, z, V.lookout.x, V.lookout.z, 44) * 10 + knoll(x, z, V.saddle.x + 40, V.saddle.z - 30, 80) * 9 - knoll(x, z, V.saddle.x, V.saddle.z, 44) * 7;
     { const T = V.tarn, q = sm(T.r + 34, T.r + 6, Math.hypot(x - T.x, z - T.z)); h = LR.lerp(h, 9.6, q); }       // the bog round the tarn lies level
     { const far = sm(300, 660, r); if (far > 0) { const wx = (LR.fbm(x * 0.0011 + 8, z * 0.0011 + 2, 3) - 0.5) * 520, wz = (LR.fbm(x * 0.0011 + 1, z * 0.0011 + 9, 3) - 0.5) * 520;      // the country beyond: its hills warped, so they are not all one size
-        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + (LR.fbm(x * 0.0017 + 5, z * 0.0017 + 4, 3) - 0.5) * 90) * far; } }
-    h += LR.ridge(x * 0.0005 + 1, z * 0.0005 + 4, 5) * 820 * sm(760, 2800, r);
+        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + LR.range(x * 0.0017 + 5, z * 0.0017 + 4, 3) * 70) * far; } }
+    { const m = sm(760, 2800, r); if (m > 0) {
+        // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (and bent over softly above 800 m, never clamped: a clamp is a table-top, and one noise peak alone stood 1.9 km over the valley)
+        const knee = (v) => (v < 800 ? v : 800 + (v - 800) / (1 + (v - 800) / 600)), M = (px, pz, o) => knee(Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 1.7) * 1000), y = M(x, z, 7), e = 40;
+        // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
+        // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
+        const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
+        h += y * m + LR.erode(x, z, gx, gz, 520, 40, 3)[0] * m; } }
     return h;
   };
   // the ways the machines keep (closed; trees, scans and ruins stay off them).  Laid from the land: the long round goes

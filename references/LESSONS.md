@@ -1159,3 +1159,14 @@ WebGPU, `film-audit.mjs --shots DW,DF --frames 1`). Even that moved the mean by 
 concrete (F0 0.04: a reflection is a few per cent of what it shows) and the metal is a few props. A real probe of a
 mostly dark room would give a fraction of it. Measure the ceiling of an effect with a one-line stand-in before
 building the machinery for it.
+
+**The far mountains were pyramids because their noise kept to its grid (2026-12-14).** The range beyond the valley was
+`LR.ridge` (ridged value noise, octaves scaled but never turned) at 2 km a cell, on a 64 m mesh. A hillshade of the
+height function alone (a few lines of Node: `V.base` sampled to a PGM, lit from one side) showed square blocks along the
+axes at every octave: value noise interpolated along x and z keeps its lattice, and a ridged sum sharpens it. No mesh
+density or shading fixes that. What fixed it: `LR.range` (each octave turned by a rotation that is not a multiple of 90°,
+and damped where the octaves before it are steep — Inigo Quilez's terrain), raised to a power with a soft knee (a clamp
+made a table-top), then `LR.erode` (gullies down the fall line of the big shape, after Clay John) on a 32 m ring, and
+the same rule at finer octaves in the land shader. Judge a height function from above, lit, before judging it on screen (`scripts/land-map.mjs`),
+and read its gullies' direction from the smooth shape (three octaves), not the full one: from the full one, every crease
+turns the stripes and they read as worms.
