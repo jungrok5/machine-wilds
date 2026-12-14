@@ -80,6 +80,14 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   a third or more near black), shafts come from the froxel air under the crowns, and the deeper grade is for day and dusk
   only — night and snow keep their own floor. Next: many real lights (fireflies, lamps, sparks) from compute, GPU
   particles, wet-ground reflections.
+- **Toward a photoreal, Unreal-grade AAA look, step by step** (2026-12-13, "네가보기에 실사풍 언리얼 aaa 처럼 만들려면 뭘 더하면
+  되겠어?" then "응 순차적으로 다 해보자"): six steps, in this order, each its own PR judged on stills beside the same frame
+  before — (1) the far land worn like real mountains (crests, gullies, rock faces; no smooth cones or noise-grid blocks)
+  and volumetric sky clouds; (2) shadows for every near light and in the air it lights; (3) machine materials weathered
+  (edge wear, chipped paint, roughness breakup, grime, rain streaks); (4) indirect light from glowing surfaces and the sky
+  indoors; (5) a physical camera (exposure, grade, lens, motion blur per object); (6) near detail (grass blades as
+  geometry up close, parallax ground, footprints, puddles). The ordinary-Mac budget still holds: every step has a cheaper
+  tier.
 - **Clouds are high-quality volumes** (2026-11-28, "구름은 더 고퀄리티 부피감 있는 그런 구름 있지 않나"): billowing,
   lit shapes with a silver lining and dark bellies, the way a console game draws them — never a flat or smeary layer.
 - **The sky machine must read as a giant inside its cloud** (2026-11-28, "안에 거대한 기계 있다는 느낌도 안 드네"):

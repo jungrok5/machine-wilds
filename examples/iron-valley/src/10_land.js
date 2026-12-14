@@ -24,8 +24,16 @@ const V = {
     h += knoll(x, z, V.lookout.x, V.lookout.z, 44) * 10 + knoll(x, z, V.saddle.x + 40, V.saddle.z - 30, 80) * 9 - knoll(x, z, V.saddle.x, V.saddle.z, 44) * 7;
     { const T = V.tarn, q = sm(T.r + 34, T.r + 6, Math.hypot(x - T.x, z - T.z)); h = LR.lerp(h, 9.6, q); }       // the bog round the tarn lies level
     { const far = sm(300, 660, r); if (far > 0) { const wx = (LR.fbm(x * 0.0011 + 8, z * 0.0011 + 2, 3) - 0.5) * 520, wz = (LR.fbm(x * 0.0011 + 1, z * 0.0011 + 9, 3) - 0.5) * 520;      // the country beyond: its hills warped, so they are not all one size
-        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + (LR.fbm(x * 0.0017 + 5, z * 0.0017 + 4, 3) - 0.5) * 90) * far; } }
-    h += LR.ridge(x * 0.0005 + 1, z * 0.0005 + 4, 5) * 820 * sm(760, 2800, r);
+        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + LR.range(x * 0.0017 + 5, z * 0.0017 + 4, 3) * 70) * far; } }
+    { const m = sm(850, 3600, r) * Math.min(1, Math.pow(r / 7000, 1.3)); if (m > 0) {
+        /* (rising with the distance out to 7 km, so no peak stands much past 15° over the valley: a full-height peak 3 km off
+           was a 2 km spire that walled off the sky; `node scripts/land-map.mjs <realm> --peaks` prints the angles) */
+        // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (never clamped or bent over: a clamp is a table-top, a soft knee a dome)
+        const M = (px, pz, o) => Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 720, y = M(x, z, 7), e = 40;
+        // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
+        // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
+        const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
+        h += y * m + LR.erode(x, z, gx, gz, 520, 40, 3)[0] * m; } }
     return h;
   };
   // the ways the machines keep (closed; trees, scans and ruins stay off them).  Laid from the land: the long round goes
@@ -56,7 +64,7 @@ const V = {
 V.land = () => {
   // the far hills are wooded to their shoulders; above the trees they are bare rock (not lawn), with a little snow at the very top
   const sm = LR.sm, L = LR.land.create({ height: V.base, half: 320, res: 0.5,
-    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(700, 800, h + n * 50)]; } });
+    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(1180, 1380, h + n * 160)]; } });      /* (snow above ~1250 m: the far range stands to 2 km, and a line at 750 m whitened it from the foot up) */
   // the brook: down the valley's axis, its level just under the land and never rising downstream
   const pts = []; for (let x = -316; x <= 316; x += 14) pts.push([x, V.axis(x) + (LR.fbm(x * 0.05, 3, 2) - 0.5) * 7]);
   let prev = 1e9; V.brook = pts.map((p) => { const y = Math.min(V.base(p[0], p[1]) - 1.15, prev - 0.03); prev = y; return [p[0], p[1], y]; });

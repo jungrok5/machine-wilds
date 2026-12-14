@@ -774,6 +774,31 @@ const LR = { VERSION: '1.0', THREE };
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;      // 0..1
   };
   LR.fbm = (x, y, oct = 5, gain = 0.5, lac = 2.03) => { let s = 0, a = 0.5, n = 0; for (let i = 0; i < oct; i++) { s += a * LR.noise(x, y); n += a; x = x * lac + 17.3; y = y * lac - 9.1; a *= gain; } return s / n; };
+  // gullies down a slope (after Clay John's "Eroded Terrain Noise", the idea of Fewes): in each cell of a jittered grid,
+  // stripes across the fall line, blended by distance — so they run downhill; each octave follows the slope the octaves
+  // before it made, so gullies branch as they climb.  World units: (x, z) metres, (gx, gz) the slope there (rise per metre),
+  // cell the first octave's cell (m), amp its depth (m).  → [height (m, about ±amp·1.5), d/dx, d/dz].  No slope, no gullies.
+  LR.erode = (x, z, gx, gz, cell, amp, oct = 3, o = {}) => {
+    const S = o.stripes || 1.25, B = o.branch === undefined ? 1.2 : o.branch, gain = o.gain || 0.45, TAU = Math.PI * 2; let h = 0, hx = 0, hz = 0, c = cell, A = amp;
+    const steep = LR.sat(Math.hypot(gx, gz) * 2.2);
+    for (let k = 0; k < oct; k++) {
+      const sx = gx + hx * B, sz = gz + hz * B, dx = sz * S, dz = -sx * S;          // across the fall line
+      const px = x / c, pz = z / c, ix = Math.floor(px), iz = Math.floor(pz), fx = px - ix, fz = pz - iz; let v = 0, vx = 0, vz = 0, wt = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const qx = fx - i - h2(ix + i, iz + j + 911) * 0.5 - 0.25, qz = fz - j - h2(ix + i + 577, iz + j) * 0.5 - 0.25, w = Math.exp(-(qx * qx + qz * qz) * 2), m = (qx * dx + qz * dz) * TAU;
+        wt += w; v += Math.cos(m) * w; const s = -Math.sin(m) * w * TAU / c; vx += s * dx; vz += s * dz; }
+      h += A * v / wt * steep; hx += A * vx / wt * steep; hz += A * vz / wt * steep; c *= 0.5; A *= gain; }
+    return [h, hx, hz];
+  };
+  // value noise with its slope: [v (−1..1), dv/dx, dv/dy]
+  LR.noised = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fade(fx), v = fade(fy), du = 30 * fx * fx * (fx * (fx - 2) + 1), dv = 30 * fy * fy * (fy * (fy - 2) + 1);
+    const a = h2(xi, yi), b = h2(xi + 1, yi), c = h2(xi, yi + 1), d = h2(xi + 1, yi + 1), k1 = b - a, k2 = c - a, k4 = a - b - c + d;
+    return [(a + k1 * u + k2 * v + k4 * u * v) * 2 - 1, 2 * du * (k1 + k4 * v), 2 * dv * (k2 + k4 * u)]; };
+  // mountains (after Inigo Quilez's terrain: each octave is damped where the octaves before it are steep, so the slopes stay
+  // clean and the detail gathers on the crests and in the valley floors; each octave turned, so no grid).  About −1..1
+  LR.range = (x, y, oct = 7) => { let s = 0, b = 0.5, dx = 0, dy = 0;
+    for (let i = 0; i < oct; i++) { const n = LR.noised(x, y); dx += n[1]; dy += n[2]; s += b * n[0] / (1 + dx * dx + dy * dy); b *= 0.5; const tx = 1.6 * x - 1.2 * y + 5.2, ty = 1.2 * x + 1.6 * y + 1.7; x = tx; y = ty; }
+    return s; };
   LR.ridge = (x, y, oct = 5) => { let s = 0, a = 0.5, n = 0, w = 1; for (let i = 0; i < oct; i++) { let v = 1 - Math.abs(LR.noise(x, y) * 2 - 1); v *= v * w; w = LR.sat(v * 2); s += a * v; n += a; x = x * 2.07 + 5.2; y = y * 2.07 + 1.7; a *= 0.5; } return s / n; };
 
   // keyframe track: LR.track([[t, v], …]) → f(t); v is a number or an array; smooth between keys
@@ -3092,6 +3117,9 @@ void main(){
   // ── what a direction of sky looks like (shared by the picture and the environment map) ───────────────────────────
   LR.chunk.sky = `
 uniform sampler2D uSkyLUT; uniform sampler2D uEnv;
+#ifdef SKYC
+uniform float uSkyC;
+#endif
 uniform vec3 uSunDirT, uMoonDir, uSunDisc, uMoonE, uCloudSun, uCloudDir; uniform mat3 uStarRot; uniform float uNight, uCloudDark;
 vec3 skyLUT(vec3 rd){ float el = asin(clamp(rd.y, -1., 1.)), x = sign(el) * sqrt(abs(el) / (PI * .5)); return textureLod(uSkyLUT, vec2(atan(rd.z, rd.x) / TAU, x * .5 + .5), 0.).rgb; }
 vec3 envAt(vec3 d, float lod){ return textureLod(uEnv, octEnc(d) * (1.0 - 2.0 / 64.0) + 1.0 / 64.0, lod).rgb; }
@@ -3115,8 +3143,16 @@ float skyCu(vec3 q, bool det, float ds){
 }
 vec4 cloudsVol(vec3 rd, vec3 skyc){
   float y0 = 1400. - uCamPos.y, y1 = 2150. - uCamPos.y; if (rd.y < 0.012) return vec4(0.);
-  float ta = y0 / rd.y, tb = min(y1 / rd.y, ta + 9000.); float jit = ign(gl_FragCoord.xy);
-  const int N = 56; float ds = max((tb - ta) / float(N), 12.), T = 1., mu = dot(rd, uCloudDir); vec3 S = vec3(0.), L = uCloudDir;
+  float ta = y0 / rd.y, tb = min(y1 / rd.y, ta + 9000.);
+#ifdef SKYC_PASS
+  float jit = fract(ign(gl_FragCoord.xy) + mod(uFrame, 32.0) * 0.618034);      // (a new start every frame: the history averages them)
+#else
+  float jit = ign(gl_FragCoord.xy);
+#endif
+#ifndef CLOUD_STEPS
+#define CLOUD_STEPS 56
+#endif
+  const int N = CLOUD_STEPS; float ds = max((tb - ta) / float(N), 12.), T = 1., mu = dot(rd, uCloudDir); vec3 S = vec3(0.), L = uCloudDir;
   vec3 up = skyLUT(vec3(0., 1., 0.)) * 1.6, side = skyLUT(normalize(vec3(rd.x, 0.15, rd.z))) * 0.8, below = up * 0.22 + uCloudSun * 0.05;
   float hgF = (1. - 0.36) / (4. * PI * pow(1. + 0.36 - 1.2 * mu, 1.5)), hgB = (1. - 0.09) / (4. * PI * pow(1. + 0.09 + 0.6 * mu, 1.5)), ph = mix(hgF, hgB, 0.25) * 4. * PI;
   for (int i = 0; i < N; i++) { float tq = ta + (float(i) + jit) * ds; if (tq > tb) break; vec3 q = uCamPos + rd * tq; float d = skyCu(q, true, ds); if (d <= 0.) continue;
@@ -3126,6 +3162,7 @@ vec4 cloudsVol(vec3 rd, vec3 skyc){
     vec3 col = uCloudSun * sun * (1. - 0.75 * uCloudDark) + mix(below, up, smoothstep(0.0, 0.7, hg)) * (0.35 + 0.65 * hg) + side * 0.15;
     float a = 1. - exp(-d * 0.011 * ds); S += T * a * col; T *= 1. - a; if (T < 0.02) break; }
   float al = 1. - T; if (al < 0.002) return vec4(0.); vec3 col = S / al;
+  col *= mix(1.0, 0.4, smoothstep(-0.02, -0.2, uSunDirT.y));      // (moonlit cumulus stays dim: at full strength they read as day clouds on a night sky, 2.5× the flat layer's)
   float haze = 1. - exp(-ta / 42000.); col = mix(col, skyc * 1.15 + uCloudSun * 0.06, haze);
   return vec4(col, al * (1. - haze * haze * 0.5));
 }
@@ -3182,7 +3219,10 @@ vec3 moonAt(vec3 rd, out float disc){
 }
 // full: stars, discs.  for the environment map pass false.
 vec3 skyAt(vec3 rd, bool full){
-  vec3 c = skyLUT(rd);
+  // the table no lower than 1.15° up: its last degree over the horizon (and its planet below) comes out nearly black, and
+  // past the land's edge, or between peaks where the land is low, that was a dark band at eye level across the whole view
+  // (2026-12-14; scripts/probe-pixel.mjs shows nothing is drawn there).  The world ends in its air, not on a floor.
+  vec3 c = skyLUT(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z)));
   float below = smoothstep(0.0, -0.06, rd.y);
   if (full) {
     float md; vec3 moon = moonAt(rd, md);
@@ -3192,6 +3232,11 @@ vec3 skyAt(vec3 rd, bool full){
     c += uSunDisc * smoothstep(0.999958, 0.999982, mu) * (1. - below);
     c += uSunDisc * 2.2e-5 * pow(sat(mu), 900.) * (1. - below);
   }
+#ifdef SKYC
+  // the live page's sky clouds are real cumulus marched at a quarter of the picture, kept over frames and laid over the sky
+  // after this pass (75_post, the sky-cloud pass: the light pass already reads all the textures a WebGPU stage may)
+  if (full && uSkyC > 0.5) return c;
+#endif
   vec4 cl = cloudsAt(rd, c, full);
   return mix(c, cl.rgb, cl.a);
 }
@@ -3695,8 +3740,12 @@ void main(){
   const chunk = (x0, z0, size, step, inner, outer, coarse) => {
     const n = Math.round(size / step), row = n + 1;
     const nv = row * row, P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), B = new Uint8Array(nv * 4), I = []; let v = 0, lo = 1e9, hi = -1e9;
-    const raw = inner ? L.h : (x, z) => (Math.max(Math.abs(x), Math.abs(z)) <= L.half ? L.h(x, z) : L.fn(x, z));
+    // outside the edited grid every height is the realm's function, read five times a vertex (normal, four biome reads):
+    // remembered per chunk, the far rings cost a quarter of that
+    const memo = new Map(), fn = (x, z) => { const k = (x + 8192) * 32768 + (z + 8192); let h = memo.get(k); if (h === undefined) { h = L.fn(x, z); memo.set(k, h); } return h; };
+    const raw = inner ? L.h : (x, z) => (Math.max(Math.abs(x), Math.abs(z)) <= L.half ? L.h(x, z) : fn(x, z));
     const hAt = (x, z) => {
+      if (outer >= L.far * 2 - 1e-6 && (Math.abs(Math.abs(x) - outer) < 1e-6 || Math.abs(Math.abs(z) - outer) < 1e-6)) return raw(x, z) - 600;
       if (coarse) { const ex = Math.abs(Math.abs(x) - outer) < 1e-6, ez = Math.abs(Math.abs(z) - outer) < 1e-6;
         if (ex && !ez) { const a = Math.floor(z / coarse) * coarse, t = (z - a) / coarse; if (t > 1e-6) return raw(x, a) * (1 - t) + raw(x, a + coarse) * t; }
         else if (ez && !ex) { const a = Math.floor(x / coarse) * coarse, t = (x - a) / coarse; if (t > 1e-6) return raw(a, z) * (1 - t) + raw(a + coarse, z) * t; } }
@@ -3705,7 +3754,7 @@ void main(){
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
       const x = x0 + i * step, z = z0 + j * step, y = hAt(x, z), e = Math.max(step, 0.75); const dx = raw(x + e, z) - raw(x - e, z), dz = raw(x, z + e) - raw(x, z - e), l = Math.hypot(dx, 2 * e, dz), ny = (2 * e) / l;
       P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 4] = Math.round((-dx / l) * 127); N[v * 4 + 1] = Math.round(ny * 127); N[v * 4 + 2] = Math.round((-dz / l) * 127);
-      // the far rings' vertices are 8 and 64 m apart: a biome read at each one alone (forest or rock, by its own slope) is
+      // the far rings' vertices are 8 and 32 m apart: a biome read at each one alone (forest or rock, by its own slope) is
       // interpolated into a grid of diamonds you can see from the valley.  There it is the mean of four reads round the vertex.
       let bi = [0, 0, 0]; if (L.biome) { if (inner || step < 8) bi = L.biome(x, z, y, 1 - ny); else { const q = step * 0.5; for (const [ox, oz] of [[-q, -q], [q, -q], [-q, q], [q, q]]) { const px = x + ox, pz = z + oz, h0 = raw(px, pz), ddx = raw(px + q, pz) - raw(px - q, pz), ddz = raw(px, pz + q) - raw(px, pz - q), b = L.biome(px, pz, h0, 1 - (2 * q) / Math.hypot(ddx, 2 * q, ddz)); bi[0] += b[0] / 4; bi[1] += b[1] / 4; bi[2] += b[2] / 4; } } } B[v * 4] = Math.round(LR.sat(bi[0]) * 255); B[v * 4 + 1] = Math.round(LR.sat(bi[1]) * 255); B[v * 4 + 2] = Math.round(LR.sat(bi[2]) * 255); B[v * 4 + 3] = inner ? 255 : 0;
       if (y < lo) lo = y; if (y > hi) hi = y; v++;
@@ -3740,13 +3789,17 @@ void main(){
     const join = (list) => { let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), B = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0; const box = new T.Box3();
       for (const g of list) { P.set(g.attributes.position.array, v * 3); N.set(g.attributes.normal.array, v * 4); B.set(g.attributes.biome.array, v * 4); const ix = g.index.array; for (let k = 0; k < ix.length; k++) I[i + k] = ix[k] + v; v += g.attributes.position.count; i += ix.length; g.dispose(); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('biome', new T.BufferAttribute(B, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
-    // ring 0: 1 m inside ±128 · ring 1: 2 m to ±256 · ring 2: 8 m to ±1024 · ring 3: 64 m to ±far
+    // ring 0: 1 m inside ±128 · ring 1: 2 m to ±256 · ring 2: 8 m to ±1024 · ring 3: 32 m to ±far · ring 4: 128 m to ±2·far (at 64 m the mountains
+    // were facets you could count: a face a kilometre off is a dozen pixels a step)
     const ring = (inner, outer, cs, step, isInner, shadow, coarse, merged) => { const q = [[], [], [], []];
       for (let z = -outer; z < outer; z += cs) for (let x = -outer; x < outer; x += cs) { if (x >= -inner && x + cs <= inner && z >= -inner && z + cs <= inner) continue; const c = chunk(x, z, cs, step, isInner, outer, coarse); tris += c.tris; if (merged) q[(x + cs / 2 > 0 ? 1 : 0) + (z + cs / 2 > 0 ? 2 : 0)].push(c.g); else put(c.g, shadow); }
       if (merged) for (const l of q) if (l.length) put(join(l), false); };
     const r0 = Math.min(128, half);
     ring(0, r0, 64, 1, true, true, half > r0 ? 2 : 8); if (half > r0) ring(r0, half, 128, 2, true, true, 8);
-    ring(half, 1024, 256, 8, false, false, 64, true); ring(1024, L.far, 1024, 64, false, false, 0, true);
+    ring(half, 1024, 256, 8, false, false, 32, true); ring(1024, L.far, 1024, 32, false, false, 128, true);
+    // and out to the horizon: 128 m to twice `far` (the camera sees 9 km; without it, where the land is low, its edge was a
+    // ruled line across the view with sky under it), the last row let down so the land ends below its own skyline
+    ring(L.far, L.far * 2, 2048, 128, false, false, 0, true);
     W.stats.tris += tris; L.tris = tris; L.built = true;
     return L;
   };
@@ -9496,7 +9549,7 @@ in vec2 vUv; out vec4 o; uniform sampler2D tCur, tHist, tDepth; uniform vec4 uLo
 void main(){ vec4 c = textureLod(tCur, vUv, 0.0), mn = c, mx = c;
   if (uSame > 0.5) { o = mix(c, textureLod(tHist, vUv, 0.0), 1.0 - uBlend); return; }      // (a film's sub-frame: the same instant, the same camera — a plain running mean)
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; vec4 q = textureLod(tCur, vUv + vec2(float(i), float(j)) * uLow.zw, 0.0); mn = min(mn, q); mx = max(mx, q); }
-  float d = textureLod(tDepth, vUv, 0.0).r; vec3 wp = worldAt(vUv, min(d, 0.99999)), rd = normalize(wp - uCamPos); float l = min(length(wp - uCamPos), length(uBankC - uCamPos));
+  float d = textureLod(tDepth, vUv, 0.0).r; vec3 wp = worldAt(vUv, min(d, 0.999999)), rd = normalize(wp - uCamPos); float l = min(length(wp - uCamPos), length(uBankC - uCamPos));
   vec4 pc = uPrevViewProj * vec4(uCamPos + rd * l, 1.0); vec2 puv = pc.xy / pc.w * 0.5 + 0.5; float ok = pc.w > 0.0 && puv.x > 0.0 && puv.y > 0.0 && puv.x < 1.0 && puv.y < 1.0 ? 1.0 : 0.0;
   vec4 hst = clamp(textureLod(tHist, puv, 0.0), mn - (mx - mn) * 0.35, mx + (mx - mn) * 0.35);
   o = mix(c, hst, ok * (1.0 - uBlend)); }`;
@@ -9939,8 +9992,27 @@ void lay(float layer, float w, vec2 uv, vec2 dx, vec2 dy){
   float m = hb(w, a.a, gH); vec4 P = uMatP[int(layer)];
   gAlb = mix(gAlb, a.rgb * a.rgb, m); gNt = mix(gNt, nrmDec(b.xy), m); gRough = mix(gRough, b.z, m); gAo = mix(gAo, b.w, m); gH = mix(gH, a.a, m); gPor = mix(gPor, P.x, m); gPud = mix(gPud, P.y, m);
 }
+#ifdef FAR_ERODE
+// the gullies the far mesh is too coarse to carry: the rule of LR.erode (00_core) at the next octaves down, stripes across
+// the fall line in a jittered grid, each octave following the slope the ones before made.  An octave fades out before its
+// cell is fourteen pixels wide (at seven, a range 7 km off was combed in even white stripes).  → x: height (m), yz: its slope
+vec3 erodeG(vec2 p, vec2 g, float cell, float amp, float fade){
+  vec3 h = vec3(0.0); float c = cell, A = amp;
+  for (int k = 0; k < FAR_ERODE; k++) {
+    vec2 sl = g + h.yz * 1.2, dir = vec2(sl.y, -sl.x) * 1.25, q = p / c, ip = floor(q), fp = q - ip; vec3 va = vec3(0.0); float wt = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), pp = fp - o - 0.25 - hash22(ip + o) * 0.5;
+      float w = exp(-dot(pp, pp) * 2.0), m = dot(pp, dir) * 6.2832; wt += w; va += vec3(cos(m), -sin(m) * dir * (6.2832 / c)) * w; }
+    h += A * (va / wt) * smoothstep(fade * 0.5, fade, c); c *= 0.5; A *= 0.45; }
+  return h;
+}
+#endif
 void main(){
-  vec3 Ng = normalize(vN); float dist = distance(vWorld, uCamPos), inner = vBiome.a;
+  vec3 Ng = normalize(vN); float dist = distance(vWorld, uCamPos), inner = vBiome.a, eh = 0.0;
+#ifdef FAR_ERODE
+  { float wE = (1.0 - inner) * smoothstep(600.0, 1000.0, length(vWorld.xz)), px = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
+    if (wE > 0.0) { vec2 g = -Ng.xz / max(Ng.y, 0.25); vec3 e = erodeG(vWorld.xz, g, 65.0, 2.6, px * 14.0) * wE * sat(length(g) * 2.2);
+      eh = e.x; g += e.yz; Ng = normalize(vec3(-g.x, 1.0, -g.y)); } }
+#endif
   vec2 luv = (vWorld.xz - uLandRect.xy) * uLandRect.zw; vec4 sp = texture(uSplat, luv), cv = texture(uCover, luv);
   vec2 xz = vWorld.xz, dx = dFdx(xz) * LODK, dy = dFdy(xz) * LODK;
   vec4 nz = texture(uNoise, xz * 0.031);
@@ -9995,7 +10067,12 @@ void main(){
     gAlb = mix(gAlb, rc, smoothstep(0.15, 0.85, vBiome.g - bd * 0.8 * (1.0 - abs(vBiome.g * 2.0 - 1.0))) * (1.0 - wRock));
     float scree = smoothstep(0.32, 0.55, slope + (fz.b - 0.5) * 0.35) * far * (1.0 - vBiome.r * 0.75) * (1.0 - vBiome.b);      // scree runs down the steeper far slopes, pale grey-brown
     gAlb = mix(gAlb, vec3(0.17, 0.16, 0.14) * (0.75 + 0.5 * fz2.a), scree * 0.7);
-    gAlb = mix(gAlb, vec3(0.86, 0.89, 0.93), vBiome.b); gRough = mix(gRough, 0.6, vBiome.b);
+    // the worn faces: bare rock stands on the crests between gullies, the gullies hold shade, scree and, high up, snow; a face
+    // too steep for snow sheds it (the snow line is a ragged edge down the gullies, not a contour)
+    float crest = sat(eh / 3.0) * smoothstep(0.12, 0.4, slope), gully = sat(-eh / 3.0);
+    gAlb = mix(gAlb, rc * 0.9, crest * 0.55 * (1.0 - vBiome.r * 0.5)); gAlb *= 1.0 - 0.28 * gully * far;
+    float snowK = sat(vBiome.b * (1.0 + gully * 0.8) + (vBiome.b > 0.02 ? gully * 0.25 : 0.0) - smoothstep(0.62, 0.42, Ng.y) * 0.75 * far);
+    gAlb = mix(gAlb, vec3(0.86, 0.89, 0.93), snowK); gRough = mix(gRough, 0.6, snowK);
   }
   // large-scale light and dark so tiling never shows
   float macro = mix(texture(uNoise, xz * 0.0031).g * 0.6 + nz.b * 0.4, texture(uNoise, mat2(0.28, -0.96, 0.96, 0.28) * xz * 0.00071 + 0.7).r, mix(0.4, 0.85, smoothstep(250.0, 1200.0, dist)));      /* (the 320 m tile fades out with distance: from far off it is a grid) */ gAlb *= mix(0.78, 1.18, macro);
@@ -10014,6 +10091,8 @@ void main(){
     if (cache.land) return cache.land; const M = LR.mat, Ld = LR.land;
     const d = Object.assign(defs(), { L_TURF: M.L('turf'), L_DIRT: M.L('dirt'), L_COBBLE: M.L('cobble'), L_LITTER: M.L('litter'), L_ROCK: M.L('rock'), L_GRAVEL: M.L('gravel') });
     // high and ultra read each ground layer twice so its tile never shows a repeat (?off=notile to compare); NT_PATCH: patches per metre
+    // the far faces' gullies (?off=erode to compare): octaves by tier
+    if (!LR.off.has('erode')) d.FAR_ERODE = { low: 1, medium: 2 }[LR.gpu.tier.name] || 3;
     if ((LR.gpu.tier.name === 'high' || LR.gpu.tier.name === 'ultra') && !LR.off.has('notile')) { d.NOTILE = 1; d.NT_PATCH = (LR.qn('ntpatch', 0.3)).toFixed(4); }
     return (cache.land = LR.material({ vertexShader: landVS, fragmentShader: landFS, defines: d,
       uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams(), Ld.U, {
@@ -10278,7 +10357,7 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
   const T = THREE, U = LR.U, R = LR.render, FRAME = R.FRAME;
   const v = (value) => ({ value }), MAXL = 24, MAXP = 12;
   const PU = (R.U = {
-    tG0: v(null), tG1: v(null), tG2: v(null), tDepth: v(null), tAO: v(null), tAir: v(null), tGI: v(null), uBounce: v(1), tHistL: v(null), tHDR: v(null), tCur: v(null), tFocus: v(null), uDof: v(new T.Vector4(0, 8, 0, 0)), tHist: v(null), tCopy: v(null), tBloom: v(null), tAdapt: v(null),
+    uSkyC: v(0), tG0: v(null), tG1: v(null), tG2: v(null), tDepth: v(null), tAO: v(null), tAir: v(null), tGI: v(null), uBounce: v(1), tHistL: v(null), tHDR: v(null), tCur: v(null), tFocus: v(null), uDof: v(new T.Vector4(0, 8, 0, 0)), tHist: v(null), tCopy: v(null), tBloom: v(null), tAdapt: v(null),
     uHalf: v(new T.Vector4(1, 1, 1, 1)), uOut: v(new T.Vector4(1, 1, 1, 1)), uScout: v(new T.Vector4(0, 0, 0, 0)), uJit: v(new T.Vector2()), uUp: v(new T.Vector3(1, 1, 0)), uEnvMips: v(7),
     tCanopy: v(null), uCanopyRect: v(new T.Vector4(-256, -256, 1 / 512, 1 / 512)), uCanopy: v(new T.Vector4(0, 0, 0, 0)), uSplit: v(new T.Vector4(0.3, 0.5, 0.5, 0)),
     uLightPos: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightCol: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightN: v(0),
@@ -10482,7 +10561,9 @@ vec3 lampAir(vec3 ro, vec3 rd, float tMax, float jit){
 }
 void main(){
   float d = halfDepth(tDepth, vUv); vec2 uvd = vUv + uRes.zw * 0.25;
-  vec3 wp = worldAt(uvd, min(d, 0.99999)); vec3 rd = wp - uCamPos; float dist = length(rd); rd /= dist; if (d >= 0.999999) dist = 60000.0;
+  // (clamped just under the sky, not lower: at 0.99999 everything past ~6 km was put at 6 km, and the far land between the
+  // peaks showed as a dark slab without its air)
+  vec3 wp = worldAt(uvd, min(d, 0.999999)); vec3 rd = wp - uCamPos; float dist = length(rd); rd /= dist; if (d >= 0.999999) dist = 60000.0;
   float mu = dot(rd, uSunDir), ph = min(mix(hg(mu, 0.74), hg(mu, -0.18), 0.22), 0.9) * 0.7 + 0.024;      // a little of the light goes every way: shafts read from the side too
   vec3 keyIn = uSunCol * PI * ph, amb = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 0.9 + uAirGlow.rgb * uAirGlow.a;
   float tMax = min(dist, AIR_REACH), jit = ign(gl_FragCoord.xy + mod(uFrame, 32.0) * vec2(5.588, 3.371));
@@ -10548,6 +10629,27 @@ void main(){
       ins += acc * ds * uSearchD.w * uSearchK.x; } }
   o = vec4(ins, Tr);
 }`;
+
+  // ── the sky's clouds on the live page: the film's marched cumulus (20_sky cloudsVol) at a quarter of the picture, a new
+  // start along each ray every frame and the frames before reprojected by direction (the sky is at infinity: only the
+  // camera's turn moves it), then laid over the sky pixels of the lit picture, premultiplied
+  const skyCloudFS = `//#include head
+//#include hash
+//#include pack
+//#include frame
+//#include air
+//#include sky
+in vec2 vUv; out vec4 o; uniform sampler2D tSkyHist; uniform float uSkyHistOk;
+void main(){
+  vec4 p = uInvViewProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 rd = normalize(p.xyz / p.w - uCamPos);
+  vec4 cl = cloudsVol(rd, skyLUT(rd)); cl.rgb *= cl.a;
+  if (uSkyHistOk > 0.5) { vec4 pc = uPrevViewProj * vec4(rd, 0.0); vec2 pu = pc.xy / pc.w * 0.5 + 0.5;
+    if (pc.w > 0.0 && pu.x > 0.0 && pu.y > 0.0 && pu.x < 1.0 && pu.y < 1.0) cl = mix(textureLod(tSkyHist, pu, 0.0), cl, 0.2); }
+  o = cl;
+}`;
+  const skyLayFS = `//#include head
+in vec2 vUv; out vec4 o; uniform sampler2D tDepth, tSkyC;
+void main(){ if (textureLod(tDepth, vUv, 0.0).r < 0.999999) discard; o = textureLod(tSkyC, vUv, 0.0); }`;
 
   // ── lighting ────────────────────────────────────────────────────────────────────────────────────────────────────
   const lightFS = `//#include head
@@ -10774,7 +10876,7 @@ void main(){
   vec2 uv = vUv + uJit, tx = uRes.zw;
   float dmin = textureLod(tDepth, uv, 0.0).r;
   dmin = min(dmin, min(min(textureLod(tDepth, uv + vec2(tx.x, 0.0), 0.0).r, textureLod(tDepth, uv - vec2(tx.x, 0.0), 0.0).r), min(textureLod(tDepth, uv + vec2(0.0, tx.y), 0.0).r, textureLod(tDepth, uv - vec2(0.0, tx.y), 0.0).r)));
-  vec3 wp = worldAt(uv, min(dmin, 0.99999)); if (dmin >= 0.999999) wp = uCamPos + (wp - uCamPos) * 1e4;
+  vec3 wp = worldAt(uv, min(dmin, 0.999999)); if (dmin >= 0.999999) wp = uCamPos + (wp - uCamPos) * 1e4;
   vec4 pc = uPrevViewProj * vec4(wp, 1.0); vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
   vec3 c = ycc(tm(textureLod(tCur, uv, 0.0).rgb)), m1 = c, m2 = c * c;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; vec3 s = ycc(tm(textureLod(tCur, uv + vec2(float(i), float(j)) * tx, 0.0).rgb)); m1 += s; m2 += s * s; }
@@ -10803,7 +10905,7 @@ in vec2 vUv; out vec4 o; uniform sampler2D tSrc, tDepth; uniform vec4 uMBlur, uO
 float nearK(float z){ return smoothstep(5.0, 14.0, z); }
 void main(){
   vec3 c0 = textureLod(tSrc, vUv, 0.0).rgb; float d = textureLod(tDepth, vUv, 0.0).r, z = viewZ(d);
-  vec4 q = uMBInv * vec4(vUv * 2.0 - 1.0, min(d, 0.99999) * 2.0 - 1.0, 1.0); vec3 wp = q.xyz / q.w; if (d >= 0.999999) wp = uCamPos + normalize(wp - uCamPos) * 1e5;
+  vec4 q = uMBInv * vec4(vUv * 2.0 - 1.0, min(d, 0.999999) * 2.0 - 1.0, 1.0); vec3 wp = q.xyz / q.w; if (d >= 0.999999) wp = uCamPos + normalize(wp - uCamPos) * 1e5;
   vec4 pc = uMBPrev * vec4(wp, 1.0); if (pc.w <= 0.0) { o = vec4(c0, 1.0); return; }
   vec2 v = (vUv - (pc.xy / pc.w * 0.5 + 0.5)) * uMBlur.y * (d >= 0.999999 ? 1.0 : nearK(z)); float L = length(v * uOut.xy);
   if (L < 0.6) { o = vec4(c0, 1.0); return; }
@@ -10962,13 +11064,14 @@ void main(){
   R.setScale = (s, force) => {
     const G = LR.gpu; R.giOn = G.tier.gi > 0 && !LR.off.has('gi'); s = LR.clamp(s, 0.35, LR.RENDER ? 2 : 1);      /* (a film drawn frame by frame may draw bigger than its picture and shrink it: supersampling, for what moves and so gets no help from the history) */ const w = Math.max(8, Math.round(R.W * s)), h = Math.max(8, Math.round(R.H * s));
     if (!force && w === R.w && h === R.h) return; R.scale = s; R.w = w; R.h = h;
-    [R.gbuf, R.hdr, R.ao, R.aoB, R.air, R.copy, R.gi, R.giB, R.dofRT, R.dofTile, R.dofTileB].forEach(disp);
+    [R.gbuf, R.hdr, R.ao, R.aoB, R.air, R.copy, R.gi, R.giB, R.dofRT, R.dofTile, R.dofTileB, R.skyA, R.skyB].forEach(disp);
     const dt = new T.DepthTexture(w, h); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.minFilter = dt.magFilter = T.NearestFilter;
     R.gbuf = LR.rt(w, h, { count: 3, depth: true, depthTexture: dt, filter: T.NearestFilter });
     R.hdr = LR.rt(w, h, { type: G.hdrType });
     const hw = Math.max(4, w >> 1), hh = Math.max(4, h >> 1);
     R.ao = LR.rt(hw, hh, { format: T.RedFormat, filter: T.NearestFilter }); R.aoB = LR.rt(hw, hh, { format: T.RedFormat, filter: T.NearestFilter });
     R.air = LR.rt(hw, hh, { type: G.hdrType, filter: T.NearestFilter }); R.copy = LR.rt(hw, hh, { type: G.hdrType });
+    if (R.skyCOn) { const dv = G.tier.name === 'medium' ? 4 : 3, sw = Math.max(4, Math.ceil(w / dv)), sh = Math.max(4, Math.ceil(h / dv)); R.skyA = LR.rt(sw, sh, { type: G.hdrType }); R.skyB = LR.rt(sw, sh, { type: G.hdrType }); R.skyCWas = false; }
     if (R.giOn) { R.gi = LR.rt(hw, hh, { type: G.hdrType, filter: T.NearestFilter }); R.giB = LR.rt(hw, hh, { type: G.hdrType, filter: T.NearestFilter }); }
     if (R.lens.on) { const tw = Math.max(1, Math.ceil(w / 8)), th = Math.max(1, Math.ceil(h / 8)); R.dofRT = LR.rt(w, h, { type: G.hdrType }); R.dofTile = LR.rt(tw, th, { format: T.RedFormat, filter: T.NearestFilter }); R.dofTileB = LR.rt(tw, th, { format: T.RedFormat }); }
     PU.tG0.value = R.gbuf.textures[0]; PU.tG1.value = R.gbuf.textures[1]; PU.tG2.value = R.gbuf.textures[2]; PU.tDepth.value = dt; PU.tAir.value = R.air.texture; PU.tHDR.value = R.hdr.texture; PU.tCur.value = R.hdr.texture; PU.tCopy.value = R.copy.texture;
@@ -10989,7 +11092,11 @@ void main(){
     // WebGPU: the near air from a volume filled by compute shaders (74_froxel), not walked per pixel
     if (LR.froxel.init(R, R.mAir.uniforms)) { R.mAir.defines.FROXEL = 1; R.mAir.uniforms.tFroxel = LR.froxel.tFroxel; R.mAir.uniforms.uFx = LR.froxel.uFx; R.mAir.needsUpdate = true; }
     const gssr = !!(LR.ssr && LR.ssr.want()); if (gssr) LR.ssr.init();      // WebGPU: the wet ground's reflections from 78_ssr, in place of the mirror below
-    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: Object.assign(tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
+    // the sky's clouds as volumes on the live page (not low; ?off=skyc for the flat layer): steps by tier
+    R.skyCOn = tier.name !== 'low' && !LR.off.has('skyc');
+    if (R.skyCOn) { R.mSkyC = LR.pass(skyCloudFS, Object.assign(LR.uni(FRAME + ' ' + AIRU), S, { tSkyHist: v(null), uSkyHistOk: v(0) }), { defines: { SKYC_PASS: 1, CLOUD_STEPS: { medium: 24, high: 36 }[tier.name] || 44 } });
+      R.mSkyLay = LR.pass(skyLayFS, { tDepth: PU.tDepth, tSkyC: v(null) }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); }
+    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uSkyC: PU.uSkyC }), { defines: Object.assign(R.skyCOn ? { SKYC: 1 } : {}, tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
     R.mTAA = LR.pass(taaFS, Object.assign(LR.uni(FRAME), { tCur: PU.tCur, tHist: PU.tHist, tDepth: PU.tDepth, uJit: PU.uJit, uBlend: PU.uBlend, uOut: PU.uOut, uUp: PU.uUp }), { defines: LR.off.has('cubic') ? {} : { HIST_CUBIC: 1 } });
     R.mCopy = LR.pass(copyFS, { tSrc: v(null) });
     // the beams' shadow maps: on the high and ultra tiers and in a film render (?beamsh=0 or ?off=beamshadow: none); two maps of
@@ -11148,7 +11255,9 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('light');
     if (LR.many && LR.many.on) LR.many.run(R);      // WebGPU: thousands of small lights, tiled (76_lights)
     if (LR.ssr && LR.ssr.on) LR.ssr.run(R);         // WebGPU: glossy reflections traced and pooled (78_ssr)
-    LR.blit(R.mLight, R.hdr);
+    { const sc = R.skyCOn && !(LR.cloud && LR.cloud.film) && U.uCloud.value.x > 0.02; PU.uSkyC.value = sc ? 1 : 0;      // (a film draws its clouds at full size in the light pass, as before)
+      if (sc) { const a = R.frame & 1 ? R.skyA : R.skyB, b = R.frame & 1 ? R.skyB : R.skyA; R.mSkyC.uniforms.tSkyHist.value = b.texture; R.mSkyC.uniforms.uSkyHistOk.value = R.skyCWas && R.histValid && taa ? 1 : 0; LR.blit(R.mSkyC, a); R.mSkyLay.uniforms.tSkyC.value = a.texture; }
+      LR.blit(R.mLight, R.hdr); if (sc) LR.blit(R.mSkyLay, R.hdr); R.skyCWas = sc; }
     if (LR.many && LR.many.on) LR.many.add(R);
     PR.begin('forward');
     if (LR.fx && LR.fx.step) LR.fx.step(cam, dt);                                    // (WebGPU: the rain moved against this frame's depth)
@@ -13008,7 +13117,7 @@ void main(){
       await LR.mat.bake((i, n, name) => LR.progress(0.02 + 0.3 * (i + 1) / n, name));
       if (LR.q('view') === 'mats') { const [w, h] = size(); r.setSize(w, h, false); const sh = LR.mat.sheet(6); r.setRenderTarget(null); r.setViewport(0, 0, w, h); LR.blit(sh.material, null); window.realm = { canvas, info: () => ({ names: sh.names }) }; document.getElementById('veil').classList.add('gone'); window.READY = true; return; }
       LR.sky.init(); LR.render.initShadow(); LR.render.initPost();
-      const cam = (LR.cam = new T.PerspectiveCamera(58, 16 / 9, 0.15, 9000)); cam.rotation.order = 'YXZ';
+      const cam = (LR.cam = new T.PerspectiveCamera(58, 16 / 9, 0.15, 12000)); /* (the land runs to ±8192: its corners are 11.6 km off) */ cam.rotation.order = 'YXZ';
       const [w0, h0] = size(); LR.render.scale = LR.RENDER ? LR.qn('scale', 1) : LR.qn('scale', G.mobile || G.auto || G.safe ? (G.tier.scaleMin + G.tier.scaleMax) / 2 : G.tier.scaleMax);      /* a guessed tier starts in the middle of its range: the governor raises it if the frames allow */ LR.render.resize(w0, h0);
       LR.progress(0.34, 'land'); await LR.breath();
       // ?cast=<kind>: not the realm but a studio — that kind alone on a grey floor (the cast sheet)
@@ -13171,8 +13280,16 @@ const V = {
     h += knoll(x, z, V.lookout.x, V.lookout.z, 44) * 10 + knoll(x, z, V.saddle.x + 40, V.saddle.z - 30, 80) * 9 - knoll(x, z, V.saddle.x, V.saddle.z, 44) * 7;
     { const T = V.tarn, q = sm(T.r + 34, T.r + 6, Math.hypot(x - T.x, z - T.z)); h = LR.lerp(h, 9.6, q); }       // the bog round the tarn lies level
     { const far = sm(300, 660, r); if (far > 0) { const wx = (LR.fbm(x * 0.0011 + 8, z * 0.0011 + 2, 3) - 0.5) * 520, wz = (LR.fbm(x * 0.0011 + 1, z * 0.0011 + 9, 3) - 0.5) * 520;      // the country beyond: its hills warped, so they are not all one size
-        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + (LR.fbm(x * 0.0017 + 5, z * 0.0017 + 4, 3) - 0.5) * 90) * far; } }
-    h += LR.ridge(x * 0.0005 + 1, z * 0.0005 + 4, 5) * 820 * sm(760, 2800, r);
+        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + LR.range(x * 0.0017 + 5, z * 0.0017 + 4, 3) * 70) * far; } }
+    { const m = sm(850, 3600, r) * Math.min(1, Math.pow(r / 7000, 1.3)); if (m > 0) {
+        /* (rising with the distance out to 7 km, so no peak stands much past 15° over the valley: a full-height peak 3 km off
+           was a 2 km spire that walled off the sky; `node scripts/land-map.mjs <realm> --peaks` prints the angles) */
+        // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (never clamped or bent over: a clamp is a table-top, a soft knee a dome)
+        const M = (px, pz, o) => Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 720, y = M(x, z, 7), e = 40;
+        // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
+        // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
+        const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
+        h += y * m + LR.erode(x, z, gx, gz, 520, 40, 3)[0] * m; } }
     return h;
   };
   // the ways the machines keep (closed; trees, scans and ruins stay off them).  Laid from the land: the long round goes
@@ -13203,7 +13320,7 @@ const V = {
 V.land = () => {
   // the far hills are wooded to their shoulders; above the trees they are bare rock (not lawn), with a little snow at the very top
   const sm = LR.sm, L = LR.land.create({ height: V.base, half: 320, res: 0.5,
-    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(700, 800, h + n * 50)]; } });
+    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(1180, 1380, h + n * 160)]; } });      /* (snow above ~1250 m: the far range stands to 2 km, and a line at 750 m whitened it from the foot up) */
   // the brook: down the valley's axis, its level just under the land and never rising downstream
   const pts = []; for (let x = -316; x <= 316; x += 14) pts.push([x, V.axis(x) + (LR.fbm(x * 0.05, 3, 2) - 0.5) * 7]);
   let prev = 1e9; V.brook = pts.map((p) => { const y = Math.min(V.base(p[0], p[1]) - 1.15, prev - 0.03); prev = y; return [p[0], p[1], y]; });
