@@ -27,7 +27,7 @@ const V = {
         h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + LR.range(x * 0.0017 + 5, z * 0.0017 + 4, 3) * 70) * far; } }
     { const m = sm(760, 2800, r); if (m > 0) {
         // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (and bent over softly above 800 m, never clamped: a clamp is a table-top, and one noise peak alone stood 1.9 km over the valley)
-        const knee = (v) => (v < 800 ? v : 800 + (v - 800) / (1 + (v - 800) / 600)), M = (px, pz, o) => knee(Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 1.7) * 1000), y = M(x, z, 7), e = 40;
+        const knee = (v) => (v < 800 ? v : 800 + (v - 800) / (1 + (v - 800) / 600)), M = (px, pz, o) => knee(Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 1150), y = M(x, z, 7), e = 40;
         // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
         // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
         const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
