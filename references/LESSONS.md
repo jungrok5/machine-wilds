@@ -1184,3 +1184,14 @@ from the shot's camera) found nothing drawn there; colouring every non-sky pixel
 comes out nearly black in its last degree over the horizon. `skyAt` now reads the table no lower than 1.15° up. Two more
 found on the way: the air pass clamped depth at 0.99999, which put everything past ~6 km at 6 km (now 0.999999, the sky's own
 threshold), and a horizon line is always worth one shot from high up: what follows the eye shows there from every height.
+
+**The live sky's clouds were a flat layer while the film's were volumes (2026-12-14).** `cloudsVol` (20_sky: cumulus
+marched through 1400–2150 m, lit through themselves) ran only in a film render, at full size in the light pass: too
+slow live, so the page showed the old painted layer, cut-outs against the new mountains. Now a pass marches it at a third
+of the picture (a quarter on medium; 24–44 steps by tier; none on low, `?off=skyc` to compare), starts each ray at a new
+place every frame and keeps the frames before, reprojected by direction alone (the sky is at infinity: `uPrevViewProj *
+vec4(rd, 0)`), and lays it over the sky pixels of the lit picture, premultiplied so its soft edges filter without a rim.
+Two traps: the light pass already reads sixteen textures — WebGPU's limit for one stage — so the clouds could not be one
+more texture read there; they are a blend pass after it. And the volume, lit by the moon as the flat layer was, came out
+2.5× brighter at night (the flat layer's own shading had kept it dim): measured against the flat layer's sky
+percentiles in the same night frame and dimmed after sunset to match.
