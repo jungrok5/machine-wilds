@@ -1181,3 +1181,8 @@ night cap is 1.3 (day keeps 2.2), the bloom's night share is halved (0.16 → 0.
 ([1, 0.8, 0.56]: near-white light goes paler still in AgX's shoulder). `?adaptmax=` and `?bloommix=` set either from the
 address. *Rule:* a switch that turns off a pass may turn off what reads from it (the eye reads the bloom's smallest level):
 test one number at a time.
+On WebGPU the same night frames were already three times darker (DV median 0.032 against 0.101), so the eye was not it
+there: the van and the walker's white paint stood pale in the depot's own lights — a cold-white flood ([0.9, 0.95, 1.0],
+power 4) aimed at the van and cold tubes under the slab — and night rain took 13 % of the colour out of everything. `off=lamps`
+does not reach them (static lights are `W.light`, not `R.lamps`). → The flood is an old halogen ([1, 0.8, 0.55]); rain
+takes colour out by a fifth as much after dark. Two backends can fail the same note for different reasons: measure both.
