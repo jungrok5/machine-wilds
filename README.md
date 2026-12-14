@@ -195,7 +195,8 @@ mechanisms and their checks. It moved here with its history. Scans from <https:/
 [AnyMachine](https://github.com/apekshik/anymachine) (MIT) is a reference: `machine-build-reel` follows its method of
 building a machine as a parts list and checking it by script, and its shelled machines prompted the example's shelled
 kinds. [The Golden Line](https://github.com/StarKnightt/golden-line) (MIT) is a reference for drawing a film frame by
-frame from the running page. No code, design or asset of either is used, and none of any game's. `references/SOURCE.md` has the details.
+frame from the running page, and [cloud-lab](https://github.com/lovisdotio/cloud-lab) for how its clouds are shaped and lit
+(ideas only; it has no licence). No code, design or asset of any of them is used, and none of any game's. `references/SOURCE.md` has the details.
 
 ## Licence
 
