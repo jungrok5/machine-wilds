@@ -1165,8 +1165,22 @@ building the machinery for it.
 height function alone (a few lines of Node: `V.base` sampled to a PGM, lit from one side) showed square blocks along the
 axes at every octave: value noise interpolated along x and z keeps its lattice, and a ridged sum sharpens it. No mesh
 density or shading fixes that. What fixed it: `LR.range` (each octave turned by a rotation that is not a multiple of 90°,
-and damped where the octaves before it are steep — Inigo Quilez's terrain), raised to a power with a soft knee (a clamp
-made a table-top), then `LR.erode` (gullies down the fall line of the big shape, after Clay John) on a 32 m ring, and
+and damped where the octaves before it are steep — Inigo Quilez's terrain), raised to a power (a clamp made a table-top, a soft knee
+a dome: neither), then `LR.erode` (gullies down the fall line of the big shape, after Clay John) on a 32 m ring, and
 the same rule at finer octaves in the land shader. Judge a height function from above, lit, before judging it on screen (`scripts/land-map.mjs`),
 and read its gullies' direction from the smooth shape (three octaves), not the full one: from the full one, every crease
 turns the stripes and they read as worms.
+
+**A peak is judged by the angle it stands at, not its height (2026-12-14).** With the range's power curve, the tallest
+peak came out 2 km high 3 km from the valley: 33° over the horizon, a spire that walled off the dawn sky. The range's
+height now grows with the distance (`(r / 7000)^1.3`), so no peak stands much past 15° from the middle of the valley.
+`node scripts/land-map.mjs <realm> --peaks --win -8192,-8192,16384` prints the highest point and its angle in each ring of
+distance: read it after any change to a far shape.
+
+**The dark line on the horizon was the sky table, not the land (2026-12-14).** A thin black band ran across every view at
+eye level, from 2 m up or 700 m (on `main` too). It looked like the land's edge, and pushing the land out to 8 km (a
+128 m ring, and a far plane of 12 km to reach its corners) did not move it. `scripts/probe-pixel.mjs` (a ray through a pixel
+from the shot's camera) found nothing drawn there; colouring every non-sky pixel red showed it was sky; the sky-view table
+comes out nearly black in its last degree over the horizon. `skyAt` now reads the table no lower than 1.15° up. Two more
+found on the way: the air pass clamped depth at 0.99999, which put everything past ~6 km at 6 km (now 0.999999, the sky's own
+threshold), and a horizon line is always worth one shot from high up: what follows the eye shows there from every height.

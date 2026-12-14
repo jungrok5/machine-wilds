@@ -25,9 +25,11 @@ const V = {
     { const T = V.tarn, q = sm(T.r + 34, T.r + 6, Math.hypot(x - T.x, z - T.z)); h = LR.lerp(h, 9.6, q); }       // the bog round the tarn lies level
     { const far = sm(300, 660, r); if (far > 0) { const wx = (LR.fbm(x * 0.0011 + 8, z * 0.0011 + 2, 3) - 0.5) * 520, wz = (LR.fbm(x * 0.0011 + 1, z * 0.0011 + 9, 3) - 0.5) * 520;      // the country beyond: its hills warped, so they are not all one size
         h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + LR.range(x * 0.0017 + 5, z * 0.0017 + 4, 3) * 70) * far; } }
-    { const m = sm(760, 2800, r); if (m > 0) {
-        // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (and bent over softly above 800 m, never clamped: a clamp is a table-top, and one noise peak alone stood 1.9 km over the valley)
-        const knee = (v) => (v < 800 ? v : 800 + (v - 800) / (1 + (v - 800) / 600)), M = (px, pz, o) => knee(Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 1150), y = M(x, z, 7), e = 40;
+    { const m = sm(850, 3600, r) * Math.min(1, Math.pow(r / 7000, 1.3)); if (m > 0) {
+        /* (rising with the distance out to 7 km, so no peak stands much past 15° over the valley: a full-height peak 3 km off
+           was a 2 km spire that walled off the sky; `node scripts/land-map.mjs <realm> --peaks` prints the angles) */
+        // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (never clamped or bent over: a clamp is a table-top, a soft knee a dome)
+        const M = (px, pz, o) => Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 720, y = M(x, z, 7), e = 40;
         // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
         // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
         const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
