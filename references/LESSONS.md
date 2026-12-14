@@ -1206,3 +1206,13 @@ a render "with the change" looked exactly like the one before until `--q "q=ultr
 prints what the page chose: `--expr "LR.cloud.mCloud.defines"`). And a still bakes every slice every frame (`LR.RENDER`), so
 the live path — a slice a frame, the box moved once a round — is only seen by `scripts/live-frames.mjs`, which draws frames
 as the live page does and hands them to `frame-audit.py`.
+
+**A lamp's own shade put its light out, and lit air came back as the milky wash (2026-12-14).** The nearest lamps and fires
+now keep a cube of depth maps in one atlas with the beams' maps: one texture, because the lighting pass already reads
+WebGPU's sixteen. The first render was darker everywhere, not just behind things. A hanging lamp sits inside its shade, a
+caged lamp inside its cage, and both were drawn into their own cubes, so every direction was "behind something". Like the
+beams' clear radius, each cube now starts a little way out from its light (0.42 m, 0.08 m for a fire, `W.light({ shadowNear })`
+to say otherwise); the lighting pass reads that distance from the fraction of the slot number it is handed. Then the same
+lights in the air, at a lamp beam's gain, filled the whole hall with white in mist. A beam lights a cone, but a fire lights a
+sphere, so at the same gain it brings ten times the air. The air now takes a tenth of that gain, and starts a metre from the
+flame, where the halo sprite's glow ends.
