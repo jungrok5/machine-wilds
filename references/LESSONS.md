@@ -1195,3 +1195,14 @@ Two traps: the light pass already reads sixteen textures — WebGPU's limit for 
 more texture read there; they are a blend pass after it. And the volume, lit by the moon as the flat layer was, came out
 2.5× brighter at night (the flat layer's own shading had kept it dim): measured against the flat layer's sky
 percentiles in the same night frame and dimmed after sunset to match.
+
+**A cheaper light for the bank bought a sharper picture, and the still renders hid both (2026-12-14).** The airship's bank
+(64_cloud) marched four or five density taps toward the sun at every view step; after cloud-lab's idea its sun light is now
+kept in a 96 × 32 × 80 volume over the bank's box (three strengths of the light through it, for the octaves of multiple
+scattering, and the open sky above), redone an eighth of its slices a frame, so a view step reads one texel and one near tap.
+What that saved went into the picture: high and ultra draw the bank at 0.62 and 0.72 of the frame (was 0.5) with the film's
+carving (`CLOUD_SHARP`). Two traps on the way. A still under SwiftShader picks the **medium** tier, where none of that is on:
+a render "with the change" looked exactly like the one before until `--q "q=ultra"` was passed (`scripts/page-eval.mjs`
+prints what the page chose: `--expr "LR.cloud.mCloud.defines"`). And a still bakes every slice every frame (`LR.RENDER`), so
+the live path — a slice a frame, the box moved once a round — is only seen by `scripts/live-frames.mjs`, which draws frames
+as the live page does and hands them to `frame-audit.py`.
