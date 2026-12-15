@@ -1244,3 +1244,16 @@ once with `P.groundAt(x, z, y)` (the deck or slab under it, not the one above). 
 beside the same frames from main, with the clock fixed (`t=10` in the shot: a fire flickers by the page's clock, so two
 renders without it are not the same frame); `?dbg=11` shows the sky's share: blue in the open, yellow-green under a roof).
 
+**A camera's traits, and the one that looked cheap (2026-12-15).** Motion blur used to know only the camera: the frame
+was reprojected through last frame's view, so a machine walking past a still camera stayed sharp and the ground behind
+a panning one smeared into it. Each machine is now drawn a second time into a half-float velocity buffer (75_post
+`R.velocity`) with this frame's bones and last frame's (`M.bonePrevTex`, copied in `M.update` only when the clock moves —
+a film's sub-frames share an instant and must keep the frame before), tested against the G-buffer's depth by hand; a
+16-pixel tile pass keeps the fastest motion near each pixel, and the gather weighs samples by which of the two is in
+front (McGuire's reconstruction), so a leg blurs over the ground and the ground does not blur into the leg. The lens's
+ring halo (the ghosts' wide circle round the middle) drew a full orange ring round the depot's campfire at 0.5: it reads
+as a game's flare, not glass, and is off (`?halo=k` to try). Lateral colour at 0.018 fringed four pixels at the corners
+of a 960-wide frame; 0.008 is about one. And a comment inside a shader is inside a JS template string: a backtick in it
+ends the string, and the page dies with "Unexpected token ';'". Shot T takes longer than ten minutes on a CPU: a run cut
+by `timeout` ends with "Target page, context or browser has been closed", which is not a crash.
+
