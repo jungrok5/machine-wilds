@@ -1292,3 +1292,6 @@ of a triangle grid, each turned and moved, joined by height, the copy's normal t
 layer with a direction (cobbles in rows, rock in beds) keeps its turn (`spin: 0`, the default for cobble and rock — the
 valley's cobble is asphalt, so it sets `spin: 1`). And in a realm's `src`, a line holds several `P(...)` calls: a `//`
 comment after the first one comments out the rest, and the page dies on "unknown material".
+WebGPU's translator (naga) refused the first hex read: `B[i].xy = ...` (a swizzle written into an array element) is
+"Can't lookup field on this type". The read is three calls to one function that adds into running sums instead; the
+weights still come out as (nearness³ × 2^(9h))², normalised. `site-check.mjs --webgpu` caught it; the WebGL checks did not.
