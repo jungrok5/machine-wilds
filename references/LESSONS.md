@@ -1225,3 +1225,22 @@ rust. Dust is about 0.27 linear, earth about 0.11. And streaks laid only under a
 crane's casing: one panel wraps the whole side, so its top edge is a metre up the curve; runs now also start anywhere on a
 standing face and stop a metre or two down. Judge it on the close sheet (`render.mjs --cast <kind> --close`) beside the
 same sheet from main, in clear and in rain — the stills from afar barely move.
+
+**Indoors, the sky comes through the sides, and a fire lights its ceiling (2026-12-15).** The light pass knew only the
+top-down height of built things, so a roof closed every direction: the floor of the open-sided depot at noon had the
+same sixth of the sky in its middle as beside the open side. The rain map is now four channels (70_render `bakeTopo`):
+the top, the lowest face turned down more than a metre off the ground (a second camera looking up; the looking-up camera
+mirrors x, so the join reads it at 1 − u), the distance to the nearest wall, and the wall's top. Walls come from
+`W.solids` (long thin boxes), not the render: seen from straight above or below an upright face has no area. A ray
+walked out from under the roof strides as far as the nearest wall, so it cannot step over one. A fourth ray, a little
+downward, says whether a side is open to the ground outside: without it the side of a beam just under the slab found its
+7° ray shut at once and got no light from the sunlit yard. And what the rays find shut is the room itself, lit by the same
+light: an enclosure of albedo 0.35 open by a fraction f holds 1 / (1 − 0.35 (1 − f)) of what comes in — without that the
+middle of the hall went darker than main, though its light now had a side. Lamps' floor bounce:
+a lamp's pool, as a cosine disc on its floor, has an intensity of about 2ρ times the lamp's, and the room's second
+bounce adds a third again — with concrete at ρ ≈ 0.3 that is near 1, which is the default. Turned up past that it
+would be light with no source (the torch lesson above); at 0.45 it showed nowhere. The floor under each light is read
+once with `P.groundAt(x, z, y)` (the deck or slab under it, not the one above). Judge both on the depot's four stills
+beside the same frames from main, with the clock fixed (`t=10` in the shot: a fire flickers by the page's clock, so two
+renders without it are not the same frame); `?dbg=11` shows the sky's share: blue in the open, yellow-green under a roof).
+
