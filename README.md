@@ -92,6 +92,14 @@ from that side, and the sunlit ground's to a ceiling or a wall facing the openin
 its floor, and that pool lights back up: a broad, unshadowed glow on the ceiling over a fire and the beams round it
 (`?off=skycone`, `?off=lbounce` to compare).
 
+The camera meters like one. Exposure reads an 8 × 8 grid of a small bloom level, weighted to the middle, and leaves out
+what lies far from the rest in log light (a lamp in a corner, a black sky), so one bright thing no longer darkens the
+frame; the eye closes fast when it gets brighter and opens slowly in the dark. The lens adds a faint red–blue fringe toward
+the corners and film's red halation where a hot light meets dark ground (`?off=lens`; the low tier has none; ghosts of
+the brightest lights are there to try with `?ghost=0.05`). In films the shutter blurs what moves by its own motion: every
+machine is drawn once more into a velocity buffer from where its bones were the frame before, so a woodlouse's legs blur
+along their stride while the ground under them stays sharp (`?mblur=1` live, `?off=mvel` for the camera's blur alone).
+
 ### A film the page plays
 
 `lib/89_cine.js` plays a list of shots with free cameras while the walker's machine
