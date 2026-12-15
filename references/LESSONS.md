@@ -1252,7 +1252,10 @@ a film's sub-frames share an instant and must keep the frame before), tested aga
 16-pixel tile pass keeps the fastest motion near each pixel, and the gather weighs samples by which of the two is in
 front (McGuire's reconstruction), so a leg blurs over the ground and the ground does not blur into the leg. The lens's
 ring halo (the ghosts' wide circle round the middle) drew a full orange ring round the depot's campfire at 0.5: it reads
-as a game's flare, not glass, and is off (`?halo=k` to try). Lateral colour at 0.018 fringed four pixels at the corners
+as a game's flare, not glass, and is off (`?halo=k` to try). The ghosts themselves went too: the depot's fire stands
+near the middle of the frame, so its mirrored ghost landed on top of it as a pale green column twice the fire's width —
+the milky wash FEEDBACK forbids, found only by rendering the same still with `?ghost=0`, `?halation=0` and `?off=lens`
+beside it (`?ghost=k` to try). Lateral colour at 0.018 fringed four pixels at the corners
 of a 960-wide frame; 0.008 is about one. And a comment inside a shader is inside a JS template string: a backtick in it
 ends the string, and the page dies with "Unexpected token ';'". Shot T takes longer than ten minutes on a CPU: a run cut
 by `timeout` ends with "Target page, context or browser has been closed", which is not a crash.
