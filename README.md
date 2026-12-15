@@ -23,7 +23,10 @@ automated checks on the bodies pass.
 Each leg is a planar chain of segments solved in closed form. Every powered joint has a
 two-part hydraulic cylinder, and a search places its two anchors so the rod stays at least 15 % inside the barrel over
 the joint's whole range of motion. Fittings (pipes, hoses, rivets, hatches, ladders, rails) are laid on afterwards, and
-each kind has an age that puts rust streaks, grime and moss where water would run.
+each kind has an age that puts rust streaks, grime and moss where water would run. Over that, every part but a lens
+weathers in the machine's own space: its tone and roughness vary across a stride and across a palm, each panel darkens
+toward its foot, streaks of washed-down dirt hang on its standing faces, dust lies on what faces up (mud in the rain),
+mud is thrown up the legs to a sixth of the ride height, and in rain water runs down in threads. Paint stays matte.
 
 ### Pose as a function of time
 
@@ -52,7 +55,8 @@ way, never by loosening a limit.
 
 A deferred WebGL 2 renderer on three.js r170, forked from the `scanned-realm` skill. Surfaces, models
 and leaf atlases are Poly Haven CC0 scans, fetched when a realm is built (not committed) and reduced to levels of
-detail with meshoptimizer at load. Machine lamps are marched through the fog as beams with halos. The weather
+detail with meshoptimizer at load. Machine lamps are marched through the fog as beams with halos. One shadow atlas holds the two brightest beams'
+maps and a cube for each of the nearest lamps and fires, so a fire throws a pillar's shadow on the floor and through the smoke. The weather
 runs through clear, rain, snow, mist and haze, and the hour through a full day.
 
 `?gpu=webgpu` draws the same page on WebGPU (WebGL 2 stays the default and the fallback). The engine's GLSL is
@@ -79,6 +83,32 @@ games do). Every frame each direction sends a few rays that stop on the ground o
 from the shadow map as a height field) and bring back that face's colour in the sun, plus what the probes near it
 held last frame, so light goes round more than once: a sunlit floor warms the underside of a roof, and the roof the
 floor in its shade. The screen's own bounce stays where it sees; the probes fill what it cannot.
+
+Under a roof the sky comes in only through the open sides. The map of built things seen from above also keeps, for each
+column of the world, the underside of what is overhead (drawn from below) and how far the nearest wall is, so the
+light pass walks a few rays out sideways from a point under a roof (eight directions, three heights): a wall, the roof's
+own underside as the ray climbs, or the next house stops it, and what gets out under the eaves brings the sky's light
+from that side, and the sunlit ground's to a ceiling or a wall facing the opening. Every lamp and fire also lights
+its floor, and that pool lights back up: a broad, unshadowed glow on the ceiling over a fire and the beams round it
+(`?off=skycone`, `?off=lbounce` to compare).
+
+The camera meters like one. Exposure reads an 8 × 8 grid of a small bloom level, weighted to the middle, and leaves out
+what lies far from the rest in log light (a lamp in a corner, a black sky), so one bright thing no longer darkens the
+frame; the eye closes fast when it gets brighter and opens slowly in the dark. The lens adds a faint red–blue fringe toward
+the corners and film's red halation where a hot light meets dark ground (`?off=lens`; the low tier has none; ghosts of
+the brightest lights are there to try with `?ghost=0.05`). In films the shutter blurs what moves by its own motion: every
+machine is drawn once more into a velocity buffer from where its bones were the frame before, so a woodlouse's legs blur
+along their stride while the ground under them stays sharp (`?mblur=1` live, `?off=mvel` for the camera's blur alone).
+
+Underfoot the ground has depth and memory. Within 20 m (high and ultra) the eye's ray is walked eight steps down into the
+strongest layer's height, so the stones of a track and the clods of bare earth stand out of the ground and slide as you pass
+(`?off=landpom`). The walker's feet press prints into soil, litter and snow: a ring of the last 64 steps, each an oval
+bowl with a tread, deeper in mud and snow, holding a little water in the rain and filling back in over two minutes
+(`?off=prints`). Every tier but low lays each scan as turned hexagons — three copies per point, each turned and moved
+at random, joined along whichever stands taller — so a road's cracks run every way instead of in rows two metres apart
+(`?off=notile`). The edges between road, litter and turf wander round clods instead of following the 0.5 m paint grid,
+and the finest grain, rain ripples and the water line fade with what a pixel spans, so wet asphalt no longer beats into
+rows of chevrons.
 
 ### A film the page plays
 
@@ -181,8 +211,8 @@ you down. `1` to `4` set the hour, `5` to `8` the weather, `T` cycles both, `M` 
 ## Limits
 
 The stills and films here were rendered on a machine with no GPU, so frame rates on real GPUs have not been measured;
-what is kept in hand is what can be counted (draw calls, triangles, passes; `references/PERF.md`). Machine lamps cast
-no shadows of their own, so a beam can leak past a tree. The machines walk fixed ways and do not avoid each other at
+what is kept in hand is what can be counted (draw calls, triangles, passes; `references/PERF.md`). A beam's shadow map
+holds only the machines, so a beam can leak past a tree; a lamp or fire past the nearest eight (four on medium) has none. The machines walk fixed ways and do not avoid each other at
 run time; the ways are spaced by the offline checks.
 
 ## Where it comes from
@@ -195,7 +225,8 @@ mechanisms and their checks. It moved here with its history. Scans from <https:/
 [AnyMachine](https://github.com/apekshik/anymachine) (MIT) is a reference: `machine-build-reel` follows its method of
 building a machine as a parts list and checking it by script, and its shelled machines prompted the example's shelled
 kinds. [The Golden Line](https://github.com/StarKnightt/golden-line) (MIT) is a reference for drawing a film frame by
-frame from the running page. No code, design or asset of either is used, and none of any game's. `references/SOURCE.md` has the details.
+frame from the running page, and [cloud-lab](https://github.com/lovisdotio/cloud-lab) for how its clouds are shaped and lit
+(ideas only; it has no licence). No code, design or asset of any of them is used, and none of any game's. `references/SOURCE.md` has the details.
 
 ## Licence
 

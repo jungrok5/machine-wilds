@@ -56,6 +56,9 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 
 ## The look of the world
 
+- **The ground never shows its tile** (2026-12-15, "바닥이 너무 퀄리티가 낮네 타일이 보이는건가"): from any height, on
+  any tier an ordinary Mac gets — no scan's stone, crack or leaf repeating in rows. Look from above (`eye=top`) at medium
+  as well as from the eye; the wet look is checked too (a pattern can hide until rain lowers the roughness).
 - **Effects at AAA console-game quality**, the way an Unreal or console game draws them — not photographs of real
   electricity (Tesla coils read as hair: "털 같아보이는데 / 게임 vfx가 정확하지").
 - **Faults (arcs):** thin, crisp, bright blue-white — bluer and thinner than a first try ("더 푸른빛에 더 얄상하고
@@ -80,8 +83,21 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   a third or more near black), shafts come from the froxel air under the crowns, and the deeper grade is for day and dusk
   only — night and snow keep their own floor. Next: many real lights (fireflies, lamps, sparks) from compute, GPU
   particles, wet-ground reflections.
+- **Toward a photoreal, Unreal-grade AAA look, step by step** (2026-12-13, "네가보기에 실사풍 언리얼 aaa 처럼 만들려면 뭘 더하면
+  되겠어?" then "응 순차적으로 다 해보자"): six steps, in this order, each its own PR judged on stills beside the same frame
+  before — (1) the far land worn like real mountains (crests, gullies, rock faces; no smooth cones or noise-grid blocks)
+  and volumetric sky clouds; (2) shadows for every near light and in the air it lights; (3) machine materials weathered
+  (edge wear, chipped paint, roughness breakup, grime, rain streaks); (4) indirect light from glowing surfaces and the sky
+  indoors; (5) a physical camera (exposure, grade, lens, motion blur per object); (6) near detail (grass blades as
+  geometry up close, parallax ground, footprints, puddles). The ordinary-Mac budget still holds: every step has a cheaper
+  tier.
 - **Clouds are high-quality volumes** (2026-11-28, "구름은 더 고퀄리티 부피감 있는 그런 구름 있지 않나"): billowing,
   lit shapes with a silver lining and dark bellies, the way a console game draws them — never a flat or smeary layer.
+- **Clouds after cloud-lab, in our own code** (2026-12-14, "https://github.com/lovisdotio/cloud-lab 구름은 이거 어때보여?" then
+  "그래" to doing it first): a cloud step before AAA step 2. Its ideas, not its code (it has no licence): Perlin-Worley
+  shapes eroded wispy at the base and billowy at the top, several phase lobes with octaves of multiple scattering, and the
+  sun's light through the bank kept in a cached volume so the view march spends its steps on shape. The sky's far cumulus
+  and the airship's bank both; the low tier keeps the old cheap path.
 - **The sky machine must read as a giant inside its cloud** (2026-11-28, "안에 거대한 기계 있다는 느낌도 안 드네"):
   its shape shows through the cloud (a silhouette when lightning flashes behind it, lights glowing through, parts hanging
   out of the base, a glimpse where the cloud thins), with something small nearby to give it scale.
