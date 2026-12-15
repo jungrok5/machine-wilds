@@ -1322,3 +1322,10 @@ comment after the first one comments out the rest, and the page dies on "unknown
 WebGPU's translator (naga) refused the first hex read: `B[i].xy = ...` (a swizzle written into an array element) is
 "Can't lookup field on this type". The read is three calls to one function that adds into running sums instead; the
 weights still come out as (nearness³ × 2^(9h))², normalised. `site-check.mjs --webgpu` caught it; the WebGL checks did not.
+
+**A darker night took the cranes' beams with it (2026-12-15).** Brought up to main (with AAA 5's camera), the night eye
+limit of 1.3 dimmed the whole misty night by a third, and check.mjs failed: Crane 1's lamps changed the picture by 0.54,
+under its 0.6. Taking the ×0.7 off the lamp air moved it to 0.56 only — what the beam adds in that still is mostly the
+light it lays on the ground and the machine, not the air. The crane's searchlight went from 90 to 130 instead (0.67):
+at an eye of 1.3 that is still below what main showed (90 at 2.0), so the night stays night and lit ground does not go
+cream. When the eye's limit moves, re-run check.mjs before judging any lamp by eye.
