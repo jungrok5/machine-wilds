@@ -1295,3 +1295,16 @@ comment after the first one comments out the rest, and the page dies on "unknown
 WebGPU's translator (naga) refused the first hex read: `B[i].xy = ...` (a swizzle written into an array element) is
 "Can't lookup field on this type". The read is three calls to one function that adds into running sums instead; the
 weights still come out as (nearness³ × 2^(9h))², normalised. `site-check.mjs --webgpu` caught it; the WebGL checks did not.
+
+**The grass that remembers (WebGPU, 2026-12-15).** `lib/53_grassbend.js` keeps a 256 × 256 field (0.25 m cells, 64 m,
+set 12 m ahead of the eye) in two rgba16f storage images, read and written in turn; when the field moves by whole cells
+the compute reads the old one at the shifted cell, so what was pressed stays where it was on the land. The grass,
+flowers and ferns read it in their vertex shaders through two uniforms every ground-cover layer shares (`GB.U`); on
+WebGL 2 the field is a 1 × 1 texture with `uBendRect.w = 0`, so nothing changes there. Three things learned:
+a presser the size of the walker's foot (0.75 m) at 3 m in tall grass does not show in a still from eye height — the
+blades in front hide it; test with `scripts/webgpu/grassbend-probe.mjs --r 2.5` first, and read the field back
+(`debugMean` now returns each channel's max too) before judging by eye: a wind-blown meadow differs everywhere between
+two frames, so a picture diff proves nothing. Pressed flat with one lean, the grass read as a smooth carpet; each blade
+now takes the push turned by up to ±35°, its own lean where nothing pushed it, and its own share of the flatness.
+And two WebGPU pages in parallel on SwiftShader (a render and a probe) can kill each other's browser with no error:
+run them one at a time.
