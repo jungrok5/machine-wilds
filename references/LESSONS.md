@@ -1261,3 +1261,37 @@ of a 960-wide frame; 0.008 is about one. And a comment inside a shader is inside
 ends the string, and the page dies with "Unexpected token ';'". Shot T takes longer than ten minutes on a CPU: a run cut
 by `timeout` ends with "Target page, context or browser has been closed", which is not a crash.
 
+
+## The ground underfoot: four things that only showed up close or wet (2026-12-15)
+
+**A dark polygon round the walker was the cloud bank's shadow.** It stayed with `?off=grass` and with the splat flattened,
+and went only with `?off=cloud`: the bank's ground shadow marched four samples along the sun's ray, so its edge was the
+bank's own polygons, crisp on the ground. Eight samples spread sideways across an 18 m disc (64_cloud `keep`) make it a
+soft shade. Switch off one system at a time before tuning anything (`off=shadow` renders all black: a debug oddity, not
+the answer).
+
+**Relief needs the high tier to test.** `render.mjs` and `look.mjs` pick the tier the machine earns, and on SwiftShader
+that is not high: the first relief renders were byte-for-byte the same as main. Pass `q=high`.
+
+**Prints are bent in after the weather.** `applyWeather` lays snow with its own smooth normal, so a print bent in before
+it vanished under snow. The hollow is a surface gradient from screen derivatives (Mikkelsen) applied after the weather;
+its first shape had a flat floor and a narrow wall that read as a white ring laid on the snow — the bowl is wide and soft now.
+A fresh print in the rain pools only in its bottom with a flat normal: a mirror over the tread ridges glinted white pixel by pixel.
+
+**Wet asphalt beat into rows of chevrons, and it was not the rain.** Ripples, the water line and SSR were each switched
+off and the rows stayed; zeroing `wet` alone removed them, and a flat land normal removed them too. The cause was the
+"fine grain underfoot" normal: `uNoise` read at 26 per metre is a 4 cm tile, and a few metres off its period beats
+against the pixel grid; dry and rough it hid, wet and at roughness 0.1 the sky's glint drew it out. Each octave now fades
+with what a pixel spans (`pxFoot`, 05_glsl); the ripples and the water line do the same. Geometric specular AA
+(`specAA`, Tokuyoshi) is on the land too, though it was not the cause. A helper with `dFdx` belongs in a fragment-only
+chunk (`C.gout`): in `C.frame` the vertex shaders fail to compile.
+
+**Offsets alone do not hide a tile with a direction.** The two-copy no-tile kept each copy's grain, so asphalt_02's cracks
+stood in parallel rows from above, on high as on medium (where it was off). Hex-tile bombing (three copies at the corners
+of a triangle grid, each turned and moved, joined by height, the copy's normal turned back by the transpose) fixes it; a
+layer with a direction (cobbles in rows, rock in beds) keeps its turn (`spin: 0`, the default for cobble and rock — the
+valley's cobble is asphalt, so it sets `spin: 1`). And in a realm's `src`, a line holds several `P(...)` calls: a `//`
+comment after the first one comments out the rest, and the page dies on "unknown material".
+WebGPU's translator (naga) refused the first hex read: `B[i].xy = ...` (a swizzle written into an array element) is
+"Can't lookup field on this type". The read is three calls to one function that adds into running sums instead; the
+weights still come out as (nearness³ × 2^(9h))², normalised. `site-check.mjs --webgpu` caught it; the WebGL checks did not.
