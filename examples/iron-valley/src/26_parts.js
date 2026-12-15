@@ -74,7 +74,7 @@ V.parts = {
       k.hatch([0.36, 0.703, 0], [0, 1, 0], 0.5, 0.4, { up: [1, 0, 0], role: 'joint' });
       if (k.mid) { k.mat('dark'); g.box(-0.3, 0.83, 0, 0.5, 0.26, 0.03, { soft: 0.3 }); g.tube([[-0.5, 0.68, 0.3], [-0.62, 1.5, 0.32]], [0.016, 0.006], { sides: 4 }); k.mat('joint'); k.zcyl(-0.27, 0.27, 1.16, -0.06, 0.085, { sides: 8 }); }
     });
-    V.eye(k, 'head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], power: 90, cone: 8, range: 170, lens: 0.36, proud: 0.08, hood: false });
+    V.eye(k, 'head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], power: 130 /* (the eye opens only to 1.3 at night: at 90 its beam no longer showed in the mist — check.mjs) */, cone: 8, range: 170, lens: 0.36, proud: 0.08, hood: false });
     for (const s of [-1, 1]) k.lamp('head', { at: [0.95, 0.2, s * 0.5], dir: [0.8, 0, s * 0.6], color: V.EYE, power: 0.8, range: 10, lens: 0.1, glow: 0.7 });
     // what trails: two feelers under the bill, a whip mast on the tail with a light at its tip
     for (const e of k.S.extras) k.bone(e.name, (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, e.len * 0.5, 0], [0, e.len, 0]], e.name === 'mast' ? [0.07, 0.045, 0.02] : [0.045, 0.03, 0.012], { sides: k.n(6), caps: true }); });
@@ -138,7 +138,7 @@ V.parts = {
       k.mat('shell'); k.loft('x', [[-0.13, 0.08, 0.1, 0.02, 0, 3], [0.02, 0.125, 0.135, 0.03, 0, 3], [0.2, 0.12, 0.125, 0.03, 0, 3], [0.32, 0.07, 0.09, 0.03, 0, 3]], { sides: 12, from: -0.55 * Math.PI, to: 0.55 * Math.PI, caps: false });
       k.mat('joint'); k.along([0.31, -0.01, 0], [1, -0.06, 0], (g2) => { g2.lathe(0, 0, [[0.062, -0.02], [0.074, 0.01], [0.066, 0.035]], { sides: k.n(12) }); }); if (k.fine) { k.mat('dark'); g.tube([[-0.05, 0.15, 0.05], [-0.07, 0.3, 0.055]], [0.005, 0.002], { sides: 4 }); for (const s of [-1, 1]) k.hose([[-0.13, -0.04, s * 0.05], [-0.2, -0.12, s * 0.055], [-0.22, -0.24, s * 0.05]], 0.008); }
     });
-    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.9, 0.72], power: 16, cone: 17, range: 60, lens: 0.06, proud: 0.012 });
+    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 16, cone: 17, range: 60, lens: 0.06, proud: 0.012 });
     for (const s of [-1, 1]) k.lamp('head', { at: [0.2, 0.06, s * 0.118], dir: [0.5, 0, s], color: [1, 0.5, 0.14], power: 0.3, range: 4, lens: 0.016, glow: 0.7 });
     k.lamp('body', { at: [-0.985, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.02, glow: 0.6 });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });

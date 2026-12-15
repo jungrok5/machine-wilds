@@ -3471,7 +3471,7 @@ void main(){
     // contrast is raised where the air would wash the picture flat: after dark (1.35), at dusk and in haze (1.3).  Rain keeps it
     // (a storm at night is black with bright lamps in it, not a grey veil)
     const hazy = LR.sm(0.002, 0.006, c.fog) * (1 - night), dusk = Math.max(golden, LR.sm(0.2, 0.0, sunY) * day);
-    const sat = W.colour * (1 - 0.13 * W.rain - 0.09 * W.snow * (1 - golden) - 0.05 * night), con = W.punch + 0.15 * night + 0.1 * Math.max(dusk, hazy) * (1 - night);
+    const sat = W.colour * (1 - 0.13 * W.rain * (1 - 0.6 * night) - 0.09 * W.snow * (1 - golden) - 0.05 * night)      /* (after dark the rain keeps the lamps' colour: what they light is not grey) */, con = W.punch + 0.15 * night + 0.1 * Math.max(dusk, hazy) * (1 - night);
     P.uFill.value = W.fill * (1 + 0.5 * LR.sat(W.cloud * 1.4 - 0.5)); P.uBounce.value = W.bounce; P.uShaft.value = W.shafts;
     // mist after dark holds a light of its own (the moon and the last of the sky, scattered through it): trunks and machines stand
     // dark against it instead of sinking into it.  W.airGlow sets how much (0.015: a moonlit fog); by day it is nothing
@@ -3487,12 +3487,12 @@ void main(){
     // 8 % grey); the coolness of night goes into the mids (uSplit.y) instead of into a blue floor
     P.uLiftG.value.set(LR.lerp(0.0005, 0.001, night), LR.lerp(0.0008, 0.002, night), LR.lerp(0.0014, 0.004, night));
     P.uSplit.value.set(0.3, 0.5 + 0.5 * night + 0.35 * golden, 0.5 + 0.2 * golden, 0);
-    P.uBlack.value.set(LK.black * dk + 0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.lerp(2.2, 2.0, night), 0, 0);
+    P.uBlack.value.set(LK.black * dk + 0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.qn('adaptmax', LR.lerp(2.2, 1.3, night)), 0, 0);
     // a low sun: the blue of the sky overhead fills the shade (else one orange hue lies over everything)
     { const zf = golden * LR.sm(-0.06, 0.04, sunY) * (1 - 0.7 * LR.sat(W.cloud * 1.4 - 0.4)); P.uZenFill.value.set(0.035 * zf, 0.06 * zf, 0.13 * zf, zf > 0.01 ? 1 : 0); }
     // the far air: full by day; at a low sun the land below the light is a silhouette, not a wall of glowing haze
     P.uAerial.value.w = 1 - 0.65 * golden;
-    P.uBloomMix.value = 0.12 + 0.16 * LR.sat(W.rain + W.snowfall) + 0.16 * night + 0.02 * low;      // (bloom moves light: a lamp in wet night air glares wide; by day it only softens what stands out)
+    P.uBloomMix.value = LR.qn('bloommix', 0.12 + 0.16 * LR.sat(W.rain + W.snowfall) + 0.08 * night + 0.02 * low);      // (bloom moves light: a lamp in wet night air glares wide; by day it only softens what stands out)
     // lightning gains (75_post): surfaces, sky, air, rain
     P.uFlashK.value.set(0.4, 0.1, 0.055, 0.15);
   };
@@ -10864,7 +10864,7 @@ vec3 lampAir(vec3 ro, vec3 rd, float tMax, float jit){
         float ph = 0.045 + 0.75 * hg(dot(lv, -rd), 0.62);
         float vis = sk < 0 || cone <= 0.0 ? 1.0 : beamVis(sk, lp.xyz + p);
         acc += cone * win * win * ph * vis * exp(-dens * dl) / (d2p + 0.6) * (own ? smoothstep(2.0, 6.0, t) * smoothstep(2.5, 8.0, dl) * 0.75 : 1.0); }
-      sum += lc.rgb * acc * ds * dens * Tc * 12.566; } }
+      sum += lc.rgb * acc * ds * dens * Tc * 12.566 * 0.7; } }      // (×0.7: at full strength the air by the lens sat high in AgX's shoulder and went cream, not the lamp's amber)
   return sum;
 }
 // A lamp or fire with a shadow cube, in the air: its light along the eye's ray, walked in ten steps through its reach and asked
@@ -14184,7 +14184,7 @@ V.parts = {
       k.hatch([0.36, 0.703, 0], [0, 1, 0], 0.5, 0.4, { up: [1, 0, 0], role: 'joint' });
       if (k.mid) { k.mat('dark'); g.box(-0.3, 0.83, 0, 0.5, 0.26, 0.03, { soft: 0.3 }); g.tube([[-0.5, 0.68, 0.3], [-0.62, 1.5, 0.32]], [0.016, 0.006], { sides: 4 }); k.mat('joint'); k.zcyl(-0.27, 0.27, 1.16, -0.06, 0.085, { sides: 8 }); }
     });
-    V.eye(k, 'head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], power: 90, cone: 8, range: 170, lens: 0.36, proud: 0.08, hood: false });
+    V.eye(k, 'head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], power: 130 /* (the eye opens only to 1.3 at night: at 90 its beam no longer showed in the mist — check.mjs) */, cone: 8, range: 170, lens: 0.36, proud: 0.08, hood: false });
     for (const s of [-1, 1]) k.lamp('head', { at: [0.95, 0.2, s * 0.5], dir: [0.8, 0, s * 0.6], color: V.EYE, power: 0.8, range: 10, lens: 0.1, glow: 0.7 });
     // what trails: two feelers under the bill, a whip mast on the tail with a light at its tip
     for (const e of k.S.extras) k.bone(e.name, (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, e.len * 0.5, 0], [0, e.len, 0]], e.name === 'mast' ? [0.07, 0.045, 0.02] : [0.045, 0.03, 0.012], { sides: k.n(6), caps: true }); });
@@ -14248,7 +14248,7 @@ V.parts = {
       k.mat('shell'); k.loft('x', [[-0.13, 0.08, 0.1, 0.02, 0, 3], [0.02, 0.125, 0.135, 0.03, 0, 3], [0.2, 0.12, 0.125, 0.03, 0, 3], [0.32, 0.07, 0.09, 0.03, 0, 3]], { sides: 12, from: -0.55 * Math.PI, to: 0.55 * Math.PI, caps: false });
       k.mat('joint'); k.along([0.31, -0.01, 0], [1, -0.06, 0], (g2) => { g2.lathe(0, 0, [[0.062, -0.02], [0.074, 0.01], [0.066, 0.035]], { sides: k.n(12) }); }); if (k.fine) { k.mat('dark'); g.tube([[-0.05, 0.15, 0.05], [-0.07, 0.3, 0.055]], [0.005, 0.002], { sides: 4 }); for (const s of [-1, 1]) k.hose([[-0.13, -0.04, s * 0.05], [-0.2, -0.12, s * 0.055], [-0.22, -0.24, s * 0.05]], 0.008); }
     });
-    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.9, 0.72], power: 16, cone: 17, range: 60, lens: 0.06, proud: 0.012 });
+    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 16, cone: 17, range: 60, lens: 0.06, proud: 0.012 });
     for (const s of [-1, 1]) k.lamp('head', { at: [0.2, 0.06, s * 0.118], dir: [0.5, 0, s], color: [1, 0.5, 0.14], power: 0.3, range: 4, lens: 0.016, glow: 0.7 });
     k.lamp('body', { at: [-0.985, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.02, glow: 0.6 });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });
@@ -14898,12 +14898,13 @@ V.details = () => {
       // the roof came down, and a delivery van at the open side, the flood light on it
       at('depot_engine_hoist', x0 + 2.6, z0 + 3.9, { yaw: 0.8, solid: 'box' }); at('depot_forklift', x0 + 18.5, z0 + 10.5, { yaw: 2.1, solid: 'box' });
       at('depot_van', x0 + 13.5, z0 + 17.2, { y: LR.land.h(x0 + 13.5, z0 + 17.2), yaw: Math.PI / 2 + 0.22, sink: 0.04, solid: 'box' });
-      // the light: cold tubes under the slab (the third flickers on its way out), warm over the bench, a caged lamp, a flood
+      // the light: cold tubes under the slab (the third flickers on its way out), warm over the bench, a caged lamp, an old halogen flood
+      // (a cold-white flood turned the van and the walker's white paint pale at night: FEEDBACK.md, 2026-12-13)
       for (const [k, [x, z]] of [[3, 3.5], [9, 3.5], [3, 10.5], [9, 10.5]].entries()) { at('mounted_fluorescent_lights', x0 + x, z0 + z, { y: ceil - 0.05, yaw: Math.PI / 2, solid: false });
         if (k !== 1) W.light({ x: x0 + x, y: ceil - 0.25, z: z0 + z, r: 7.5, power: k === 2 ? 1.3 : 1.7, color: [0.74, 0.88, 1.0], kind: 'tube', flicker: k === 2 ? 0.95 : 0.03, glow: 0 }); }      /* (the second is dead: the far corner stays dark) */
       at('hanging_industrial_lamp', x0 + 5.1, z0 + 1.2, { y: ceil - 1.36, solid: false }); W.light({ x: x0 + 5.1, y: ceil - 1.45, z: z0 + 1.2, r: 5, power: 2.0, color: [1, 0.66, 0.34], kind: 'lamp', flicker: 0.02, glow: 0.25 });
       at('caged_hanging_light', x0 + 17, z0 + 13.8, { y: beam - 0.75, solid: false }); W.light({ x: x0 + 17, y: beam - 0.7, z: z0 + 13.8, r: 8, power: 1.8, color: [1, 0.72, 0.42], kind: 'lamp', flicker: 0.05, glow: 0.3 });
-      at('flood_lights', x0 + 22.5, z0 + 19.5, { y: LR.land.h(x0 + 22.5, z0 + 19.5), yaw: 2.4 }); W.light({ x: x0 + 21.5, y: LR.land.h(x0 + 21.5, z0 + 18.5) + 1.7, z: z0 + 18.5, r: 18, power: 4.0, color: [0.9, 0.95, 1.0], kind: 'lamp', flicker: 0.01, glow: 0.5 }); } }
+      at('flood_lights', x0 + 22.5, z0 + 19.5, { y: LR.land.h(x0 + 22.5, z0 + 19.5), yaw: 2.4 }); W.light({ x: x0 + 21.5, y: LR.land.h(x0 + 21.5, z0 + 18.5) + 1.7, z: z0 + 18.5, r: 18, power: 4.0, color: [1.0, 0.8, 0.55], kind: 'lamp', flicker: 0.01, glow: 0.5 }); } }
   // crags: the north bank's rock comes through in faces (a scanned rock face, set large, wearing the engine's rock near the eye)
   { const tor = (x, z, s, yaw, o = {}) => MD.place('rock_face_02', x, z, Object.assign({ scale: s, yaw, sink: 0.6, solid: 0.72 }, o)) || P.rocks(x, z, 3, s * 1.2, { size: s * 0.8 });
     for (const [x, z, s, yaw] of [[-118, -66, 4.2, 0.3], [-108, -72, 3.0, 1.9], [-64, -54, 3.6, 4.0], [6, -52, 4.6, 2.4], [16, -56, 3.2, 0.9], [54, -34, 4.0, 5.1], [138, -40, 4.4, 1.2], [148, -36, 3.0, 3.3], [-192, -66, 3.8, 2.7], [-96, 108, 3.4, 0.5], [-90, 100, 2.6, 2.2], [-102, 99, 2.8, 4.4], [200, 34, 3.6, 0.2], [-6, 62, 2.8, 1.1], [72, 62, 3.0, 3.9]]) tor(x, z, s, yaw); }
