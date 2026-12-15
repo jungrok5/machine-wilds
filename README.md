@@ -52,7 +52,8 @@ way, never by loosening a limit.
 
 A deferred WebGL 2 renderer on three.js r170, forked from the `scanned-realm` skill. Surfaces, models
 and leaf atlases are Poly Haven CC0 scans, fetched when a realm is built (not committed) and reduced to levels of
-detail with meshoptimizer at load. Machine lamps are marched through the fog as beams with halos. The weather
+detail with meshoptimizer at load. Machine lamps are marched through the fog as beams with halos. One shadow atlas holds the two brightest beams'
+maps and a cube for each of the nearest lamps and fires, so a fire throws a pillar's shadow on the floor and through the smoke. The weather
 runs through clear, rain, snow, mist and haze, and the hour through a full day.
 
 `?gpu=webgpu` draws the same page on WebGPU (WebGL 2 stays the default and the fallback). The engine's GLSL is
@@ -181,8 +182,8 @@ you down. `1` to `4` set the hour, `5` to `8` the weather, `T` cycles both, `M` 
 ## Limits
 
 The stills and films here were rendered on a machine with no GPU, so frame rates on real GPUs have not been measured;
-what is kept in hand is what can be counted (draw calls, triangles, passes; `references/PERF.md`). Machine lamps cast
-no shadows of their own, so a beam can leak past a tree. The machines walk fixed ways and do not avoid each other at
+what is kept in hand is what can be counted (draw calls, triangles, passes; `references/PERF.md`). A beam's shadow map
+holds only the machines, so a beam can leak past a tree; a lamp or fire past the nearest eight (four on medium) has none. The machines walk fixed ways and do not avoid each other at
 run time; the ways are spaced by the offline checks.
 
 ## Where it comes from

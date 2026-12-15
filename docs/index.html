@@ -10467,6 +10467,10 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
     // shadows of the machines in their own beams (R.beamShadows): up to two lamps a frame, each a small depth map seen from the
     // lamp along its beam — which lamp (index into uLampPos, −1: none) · world → map · near, far of each · a texel
     tBeam: v(null), uBeamMat: v([new T.Matrix4(), new T.Matrix4()]), uBeamIdx: v(new T.Vector4(-1, -1, 1 / 384, 0)), uBeamNF: v(new T.Vector4(1, 100, 1, 100)),
+    // the near lights' shadows (R.pointShadows) share that texture: an atlas whose bottom row holds the two beam maps and the rest
+    // six faces of a cube for each of the nearest lamps and fires — x a beam map's side, y a face's side (shares of the atlas),
+    // z the face's guard (its view reaches a little past 90°, so a filtered tap at the edge stays in its own tile), w a face's texel
+    uShAt: v(new T.Vector4(0.5, 0.125, 1, 1 / 128)),
     uSearchP: v(new T.Vector4(0, 0, 0, 1)), uSearchD: v(new T.Vector4(0, -1, 0, 0)), uSearchK: v(new T.Vector2(0.8, 0.8)),
   });
   const SKY = () => LR.sky.U;
@@ -10486,17 +10490,39 @@ float canopyAt(vec3 p){ return textureLod(tCanopy, (p.xz - uCanopyRect.xy) * uCa
   // the beam shadow test: 1 lit … 0 behind a machine, as seen from lamp slot k; four hardware-filtered taps (a soft edge),
   // each through textureGrad (SampleCmpLevelZero under Direct3D: see shadowTap)
   LR.chunk.beamsh = `
-uniform highp sampler2DShadow tBeam; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF;
+uniform highp sampler2DShadow tBeam; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF, uShAt;
 int beamSlot(int i){ return i == int(uBeamIdx.x) ? 0 : i == int(uBeamIdx.y) ? 1 : -1; }
 float beamVis(int k, vec3 wp){
   vec4 c = uBeamMat[k] * vec4(wp, 1.0); if (c.w <= 0.0) return 1.0; vec2 q = c.xy / c.w; if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) return 1.0;${LR.q && LR.q('beamdbg') === '1' ? ' return 0.0;' : ''}      // (?beamdbg=1: everything the map covers in shadow — to see which lamps have one)
   float n = k == 0 ? uBeamNF.x : uBeamNF.z, f = k == 0 ? uBeamNF.y : uBeamNF.w, z = max(c.w - (0.15 + 0.01 * c.w), n * 1.001), ref = ${LR.q && LR.q('beamdbg') === '2' ? '0.99999' : 'f * (z - n) / (z * (f - n))'}, o = uBeamIdx.z * 1.25, s = 0.0;      // (?beamdbg=2: anything in the map shadows, however far)
   // both maps share one texture (map k in its half, side by side): a WebGPU stage reads sixteen textures at most
-  float hx = float(k) * 0.5; vec2 sc = vec2(0.5, 1.0);
+  float hx = float(k) * uShAt.x; vec2 sc = vec2(uShAt.x);
   s = textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(-o, -o)) * sc, ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(o, -o)) * sc, ref), vec2(0.0), vec2(0.0))
     + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(-o, o)) * sc, ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(o, o)) * sc, ref), vec2(0.0), vec2(0.0));
   return s * 0.25;
 }
+// a near light's shadow: L from the light to the point, slot its place in the atlas, far its reach.  The face is the axis L
+// runs along most; each face is a camera at the light with a 90° view (and a guard), drawn as R.pointShadows draws it
+vec2 pointFace(vec3 L, out float z, out float f){
+  vec3 a = abs(L); vec2 xy;
+  if (a.x >= a.y && a.x >= a.z) { z = a.x; f = L.x > 0.0 ? 0.0 : 1.0; xy = L.x > 0.0 ? vec2(L.z, L.y) : vec2(-L.z, L.y); }
+  else if (a.y >= a.z) { z = a.y; f = L.y > 0.0 ? 2.0 : 3.0; xy = L.y > 0.0 ? vec2(L.x, L.z) : vec2(-L.x, L.z); }
+  else { z = a.z; f = L.z > 0.0 ? 4.0 : 5.0; xy = L.z > 0.0 ? vec2(-L.x, L.y) : vec2(L.x, L.y); }
+  return xy / (z * uShAt.z) * 0.5 + 0.5;
+}
+// (sl: the slot plus one, and as its fraction the near plane: the light's own housing — a lamp's shade, its cage — is left out
+// of its cube by starting it that far from the light)
+vec3 pointAt(float sl, vec3 L, float far, out float ref){
+  float z, f; vec2 q = pointFace(L, z, f); float fi = (floor(sl) - 1.0) * 6.0 + f, col = mod(fi, 8.0), row = floor(fi / 8.0);
+  float n = max(fract(sl), 0.02); z = max(z * 0.985 - 0.02, n * 1.001); ref = far * (z - n) / (z * (far - n));
+  return vec3(vec2(col, row) * uShAt.y + vec2(0.0, uShAt.x) + q * uShAt.y, 0.0);
+}
+float pointVis(float sl, vec3 L, float far){
+  float ref; vec3 c = pointAt(sl, L, far, ref); float o = uShAt.w * 1.25 * uShAt.y;
+  return 0.25 * (textureGrad(tBeam, vec3(c.xy + vec2(-o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(c.xy + vec2(o, -o), ref), vec2(0.0), vec2(0.0))
+    + textureGrad(tBeam, vec3(c.xy + vec2(-o, o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(c.xy + vec2(o, o), ref), vec2(0.0), vec2(0.0)));
+}
+float pointVis1(float sl, vec3 L, float far){ float ref; vec3 c = pointAt(sl, L, far, ref); return textureGrad(tBeam, vec3(c.xy, ref), vec2(0.0), vec2(0.0)); }
 `;
   LR.chunk.half = `
 uniform vec4 uHalf;
@@ -10615,6 +10641,7 @@ ${LR.froxel.lookup}
 #endif
 uniform vec4 uAirGlow;      // rgb: light the mist holds of its own after dark (moon and sky caught in it), a: how much
 uniform vec4 uLampPos[${MAXP}]; uniform vec4 uLampDir[${MAXP}]; uniform vec4 uLampCol[${MAXP}]; uniform int uLampN;
+uniform vec4 uLightPos[${MAXL}]; uniform vec4 uLightCol[${MAXL}]; uniform int uLightN;
 uniform vec4 uFlashP, uFlashK, uAerial; uniform vec3 uFlashC; uniform vec4 uSearchP, uSearchD; uniform vec2 uSearchK;
 float hg(float mu, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * mu, 1.5)); }
 // A lamp in the mist.  Two parts: what spills every way lights the air round the lens (a halo, in closed form: the
@@ -10648,6 +10675,20 @@ vec3 lampAir(vec3 ro, vec3 rd, float tMax, float jit){
         float vis = sk < 0 || cone <= 0.0 ? 1.0 : beamVis(sk, lp.xyz + p);
         acc += cone * win * win * ph * vis * exp(-dens * dl) / (d2p + 0.6) * (own ? smoothstep(2.0, 6.0, t) * smoothstep(2.5, 8.0, dl) * 0.75 : 1.0); }
       sum += lc.rgb * acc * ds * dens * Tc * 12.566; } }
+  return sum;
+}
+// A lamp or fire with a shadow cube, in the air: its light along the eye's ray, walked in ten steps through its reach and asked
+// at each whether the light gets there — so a fire behind a pillar throws the pillar's shadow through the smoke, and a lamp in
+// a window stands in the mist outside as the window's shape.  The glow round the flame itself is the halo sprite's (60_fx):
+// this starts a metre out from it.
+vec3 pointAir(vec3 ro, vec3 rd, float tMax, float jit){
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < ${MAXL}; i++) { if (i >= uLightN) break; vec4 lc = uLightCol[i]; if (lc.a < 0.5) continue; vec4 lp = uLightPos[i]; vec3 co = ro - lp.xyz; float R = lp.w;
+    float b = dot(co, rd), c = dot(co, co) - R * R, disc = b * b - c; if (disc <= 0.0) continue; float sq = sqrt(disc), t0 = max(-b - sq, 0.0), t1 = min(-b + sq, tMax); if (t1 <= t0) continue;
+    float dens = uFog.x * exp(-uFog.y * max(lp.y - uFog.z, -12.0)) + 0.0016, Tc = exp(-dens * 0.5 * (t0 + t1)), ds = (t1 - t0) / 10.0, acc = 0.0;
+    for (int s = 0; s < 10; s++) { float t = t0 + (float(s) + jit) * ds; vec3 p = co + rd * t; float d2 = dot(p, p), dl = sqrt(d2), win = 1.0 - d2 * d2 / (R * R * R * R); if (win <= 0.0) continue;
+      acc += win * win * (0.045 + 0.75 * hg(dot(p / dl, -rd), 0.45)) * smoothstep(0.8, 2.6, dl) * pointVis1(lc.a, p, R) / (d2 + 0.6); }
+    sum += lc.rgb * acc * ds * dens * Tc * 1.25; }      /* (a tenth of a lamp beam's gain: a whole room of lit air at the beam's strength was the milky wash of 2026-12-12 again) */
   return sum;
 }
 void main(){
@@ -10706,6 +10747,7 @@ void main(){
       ins += uSunCol * (acc / ws) * (acc / ws) * glow * hazy * lowSun * through * 0.085 * uShaft * (1.0 - uCloud.x * uCloud.w); } }
 #endif
   if (uLampN > 0) ins += lampAir(uCamPos, rd, min(dist, 900.0), jit);
+  if (uLightN > 0 && uShAt.y > 0.0) ins += pointAir(uCamPos, rd, min(dist, 900.0), jit);
   // a searchlight from high up: a collimated beam (its light falls off slowly, not as 1/d²), the stretch of the eye's ray
   // inside its cone walked in eight steps, brightest looking up it; it ends where the ray meets the land
   if (uSearchD.w > 0.001) { vec3 ld = uSearchD.xyz, co = uCamPos - uSearchP.xyz; float k = uSearchP.w * uSearchP.w, ra = dot(rd, ld), ca = dot(co, ld), A = ra * ra - k, B = 2.0 * (ra * ca - k * dot(rd, co)), C = ca * ca - k * dot(co, co), d2 = B * B - 4.0 * A * C;
@@ -10903,6 +10945,7 @@ void main(){
     // lamps, hearths, torches
     for (int i = 0; i < ${MAXL}; i++) { if (i >= uLightN) break; vec4 lp = uLightPos[i]; vec3 Lv = lp.xyz - wp; float d2 = dot(Lv, Lv), r2 = lp.w * lp.w; if (d2 > r2) continue;
       float dl2 = sqrt(d2); vec3 Lp = Lv / dl2; float win = 1.0 - d2 * d2 / (r2 * r2); float att = win * win / (d2 + 1.3);
+      if (uLightCol[i].a > 0.5) att *= pointVis(uLightCol[i].a, wp + N * (0.03 + 0.012 * dl2) - lp.xyz, lp.w);      // (one of the nearest: what stands between it and the point)
       float nl = trans > 0.0 ? sat((dot(N, Lp) + 0.5) / 1.5) : sat(dot(N, Lp)); vec3 Hp = normalize(Lp + V);
       col += (diff * nl + specGGX(f0, a2, sat(dot(N, Hp)), NoV, nl, sat(dot(V, Hp))) * nl) * uLightCol[i].rgb * att * (0.35 + 0.65 * ao); }
     // a machine's lamps: what stands in a beam is lit by it — and, for the one or two lamps with a shadow map, not what stands
@@ -11179,7 +11222,7 @@ void main(){
     R.mAO = LR.pass(aoFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tG1: PU.tG1, uHalf: PU.uHalf }), { defines: { AO_SLICES: aoQ[0], AO_STEPS: aoQ[1] } });
     R.mAOB = LR.pass(aoBlurFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tAO: v(null), uHalf: PU.uHalf }));
     if (R.giOn) { R.mGI = LR.pass(giFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tG1: PU.tG1, tG2: PU.tG2, tHist: v(null), uHalf: PU.uHalf }), { defines: { GI_RAYS: tier.gi | 0, GI_STEPS: 8, GI_DEBUG: LR.qn('gidbg', 0) | 0 } }); R.mGIB = LR.pass(giBlurFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tGI: v(null), uHalf: PU.uHalf })); }
-    R.mAir = LR.pass(airFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU), S, { tDepth: PU.tDepth, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uShaft: PU.uShaft, uAirGlow: PU.uAirGlow, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uAerial: PU.uAerial, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: { AIR_STEPS: tier.vol, AIR_REACH: '150.0', SHAFT_STEPS: LR.off.has('shafts') ? 0 : tier.vol >= 24 ? 36 : tier.vol >= 16 ? 28 : tier.vol >= 12 ? 20 : 0 } });
+    R.mAir = LR.pass(airFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU), S, { tDepth: PU.tDepth, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uShaft: PU.uShaft, uAirGlow: PU.uAirGlow, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uAerial: PU.uAerial, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uShAt: PU.uShAt }), { defines: { AIR_STEPS: tier.vol, AIR_REACH: '150.0', SHAFT_STEPS: LR.off.has('shafts') ? 0 : tier.vol >= 24 ? 36 : tier.vol >= 16 ? 28 : tier.vol >= 12 ? 20 : 0 } });
     // WebGPU: the near air from a volume filled by compute shaders (74_froxel), not walked per pixel
     if (LR.froxel.init(R, R.mAir.uniforms)) { R.mAir.defines.FROXEL = 1; R.mAir.uniforms.tFroxel = LR.froxel.tFroxel; R.mAir.uniforms.uFx = LR.froxel.uFx; R.mAir.needsUpdate = true; }
     const gssr = !!(LR.ssr && LR.ssr.want()); if (gssr) LR.ssr.init();      // WebGPU: the wet ground's reflections from 78_ssr, in place of the mirror below
@@ -11191,16 +11234,23 @@ void main(){
          steps; the light pass cannot read the two noise volumes itself: it is at WebGPU's sixteen textures) */
       R.mSkyCF = nz ? LR.pass(skyCloudFS, Object.assign({}, R.mSkyC.uniforms, { tSkyHist: v(null), uSkyHistOk: v(0) }), { defines: { SKYC_PASS: 1, SKYC_FILM: 1, CLOUD_STEPS: 56, SKY3D: 1 } }) : null;
       R.mSkyLay = LR.pass(skyLayFS, { tDepth: PU.tDepth, tSkyC: v(null) }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); }
-    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uSkyC: PU.uSkyC }), { defines: Object.assign(R.skyCOn ? { SKYC: 1 } : {}, tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
+    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uShAt: PU.uShAt, uSkyC: PU.uSkyC }), { defines: Object.assign(R.skyCOn ? { SKYC: 1 } : {}, tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
     R.mTAA = LR.pass(taaFS, Object.assign(LR.uni(FRAME), { tCur: PU.tCur, tHist: PU.tHist, tDepth: PU.tDepth, uJit: PU.uJit, uBlend: PU.uBlend, uOut: PU.uOut, uUp: PU.uUp }), { defines: LR.off.has('cubic') ? {} : { HIST_CUBIC: 1 } });
     R.mCopy = LR.pass(copyFS, { tSrc: v(null) });
-    // the beams' shadow maps: on the high and ultra tiers and in a film render (?beamsh=0 or ?off=beamshadow: none); two maps of
-    // BS.size², side by side in one depth texture (compared in hardware; a WebGPU stage reads sixteen textures at most), always bound — a map that is not drawn this frame is just not asked
-    { const ok = !LR.off.has('beamshadow') && LR.q('beamsh') !== '0' && (tier.name === 'high' || tier.name === 'ultra' || LR.RENDER); BS.on = ok;
-      const mk = (sz) => { const dt = new T.DepthTexture(sz * 2, sz); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; return LR.rt(sz * 2, sz, { format: T.RedFormat, type: T.UnsignedByteType, depth: true, depthTexture: dt, filter: T.NearestFilter }); };
-      BS.size = tier.name === 'ultra' || LR.RENDER ? 512 : 384; const s0 = ok ? BS.size : 16;
-      BS.rt = mk(s0); BS.s0 = s0; { const r = G.renderer; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.setRenderTarget(null); }      /* (set up now, whether or not one is ever drawn: a shadow sampler bound to a depth texture never allocated is an invalid draw, and the light pass came out black on the tiers that draw none) */ PU.tBeam.value = BS.rt.depthTexture; PU.uBeamIdx.value.set(-1, -1, 1 / s0, 0);
-      BS.cams = [0, 1].map(() => new T.PerspectiveCamera(30, 1, 1, 100)); }
+    // the local shadow atlas: one depth texture (compared in hardware; a WebGPU stage reads sixteen textures at most), always
+    // bound — a map not drawn this frame is just not asked.  Its bottom row: the two beams' maps (high and ultra tiers and films;
+    // ?beamsh=0 or ?off=beamshadow: none), side by side, B² each.  Above them, cube faces of F² for the nearest lamps and fires
+    // (R.pointShadows; ?off=pointshadow: none): eight to a row, six rows — eight lights, of which a tier uses 4 (medium), 6 (high),
+    // 8 (ultra, films); none on low.  Atlas 1024 (medium) · 1536 (high) · 2048 (ultra, films): B a quarter of it, F an eighth.
+    { const bOk = !LR.off.has('beamshadow') && LR.q('beamsh') !== '0' && (tier.name === 'high' || tier.name === 'ultra' || LR.RENDER); BS.on = bOk;
+      const pN = LR.off.has('pointshadow') || tier.name === 'low' ? 0 : LR.RENDER || tier.name === 'ultra' ? 8 : tier.name === 'high' ? 6 : 4; PS.n = pN;
+      const A = !bOk && !pN ? 16 : LR.RENDER || tier.name === 'ultra' ? 2048 : tier.name === 'high' ? 1536 : 1024;
+      const dt = new T.DepthTexture(A, A); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter;
+      BS.rt = LR.rt(A, A, { format: T.RedFormat, type: T.UnsignedByteType, depth: true, depthTexture: dt, filter: T.NearestFilter });
+      BS.A = A; BS.s0 = A / 4; PS.F = A / 8; PS.g = 1 + 4 / PS.F;      /* (the guard: two texels each side, as a share of the 90° view's half-width) */
+      { const r = G.renderer; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.setRenderTarget(null); }      /* (set up now, whether or not one is ever drawn: a shadow sampler bound to a depth texture never allocated is an invalid draw, and the light pass came out black on the tiers that draw none) */
+      PU.tBeam.value = BS.rt.depthTexture; PU.uBeamIdx.value.set(-1, -1, 1 / BS.s0, 0); PU.uShAt.value.set(0.25, 0.125, PS.g, 1 / PS.F);
+      BS.cams = [0, 1].map(() => new T.PerspectiveCamera(30, 1, 1, 100)); PS.cam = new T.PerspectiveCamera((Math.atan(PS.g) * 360) / Math.PI, 1, 0.05, 10); PS.cam.matrixAutoUpdate = false; PS.slots = new Array(pN).fill(null); PS.dirty = new Array(pN).fill(true); }
     // the shutter: on the higher tiers (or ?mblur=1); used in films (R.film, ?film=1) — or always with ?mblur=1
     { const mq = LR.q('mblur'); R.mbForce = mq === '1'; R.mbOn = !LR.off.has('mblur') && mq !== '0' && G.halfFloat && (R.mbForce || tier.name === 'high' || tier.name === 'ultra');
       if (R.mbOn) { R.mMB = LR.pass(mbFS, Object.assign(LR.uni(FRAME), { tSrc: v(null), tDepth: PU.tDepth, uMBlur: PU.uMBlur, uOut: PU.uOut, uMBInv: v(new T.Matrix4()), uMBPrev: v(new T.Matrix4()) })); if (R.W) R.mbRT = R.mbRT || LR.rt(R.W, R.H, { type: G.hdrType }); } }
@@ -11224,7 +11274,7 @@ void main(){
     list.sort((a, b) => a._d - a.r * 1.5 - (b._d - b.r * 1.5)); const n = Math.min(max, list.length);
     for (let i = 0; i < n; i++) { const l = list[i]; const f = 1 + l.flicker * (Math.sin(time * 9.1 + l.phase) * 0.5 + Math.sin(time * 14.7 + l.phase * 2.3) * 0.3 + Math.sin(time * 3.3 + l.phase * 0.7) * 0.4);
       const p = l.power * l._k * f * LR.sm(75 + l.r, 55, l._d); PU.uLightPos.value[i].set(l.x, l.y, l.z, l.r); PU.uLightCol.value[i].set(l.color[0] * p, l.color[1] * p, l.color[2] * p, 0); }
-    PU.uLightN.value = n; R.info.lights = n;
+    PU.uLightN.value = n; R.info.lights = n; R.pickPointShadows(list, n);
     // moving lamps (LR.mech fills R.lamps each frame): the nearest and brightest
     const lamps = LR.off.has('lamps') ? [] : (R.lamps || []).filter((l) => l.power > 0.002); for (const l of lamps) { l._d = Math.hypot(l.p[0] - cam.position.x, l.p[1] - cam.position.y, l.p[2] - cam.position.z); l._s = l.power * (l.beam ? 6 : 1) / (1 + l._d * 0.02); } lamps.sort((a, b) => b._s - a._s);
     const m = Math.min(MAXP, lamps.length); for (let i = 0; i < m; i++) { const l = lamps[i]; PU.uLampPos.value[i].set(l.p[0], l.p[1], l.p[2], l.self ? -l.range : l.range);      /* a negative range marks the eye's own lamp (lampAir) */ PU.uLampDir.value[i].set(l.d[0], l.d[1], l.d[2], l.beam ? Math.cos(l.cone) : 2); PU.uLampCol.value[i].set(l.color[0] * l.power, l.color[1] * l.power, l.color[2] * l.power, l.eye ? 0 : l.spill === undefined ? (l.beam ? 0.06 : 1) : l.spill); }      /* (from inside its own head a lamp lights no halo round the lens) */
@@ -11257,7 +11307,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       const mat = LR.material({ vertexShader: beamVS, fragmentShader: beamFS, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2.5, uniforms: Object.assign(LR.uni(FRAME), { tBones: { value: LR.mech.boneTex }, uBone: u.uBone, uBeamClip: BS.clip }) }), m = new T.Mesh(src.geometry, mat);
       m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; BS.scene.add(m); BS.meshes.push({ u, m }); } }
     const r = LR.gpu.renderer; r.getClearColor(clr0); const ca0 = r.getClearAlpha();
-    r.setRenderTarget(BS.rt); r.setClearColor(0xffffff, 1); r.clear(true, true, false);
+    r.setClearColor(0xffffff, 1); BS.rt.scissor.set(0, 0, BS.s0 * 2, BS.s0); BS.rt.scissorTest = true; r.setRenderTarget(BS.rt); r.clear(true, true, false); BS.rt.scissorTest = false;      /* (its own row only: the cube faces above it are kept from frame to frame) */
     BS.pick.forEach(({ i, l }, k) => {
       const c = BS.cams[k], R0 = (l.unit.K && l.unit.K.radius) || 4, near = 0.25, far = Math.max(near + 5, l.range || 60), d = l.d; BS.clip.value.set(l.p[0], l.p[1], l.p[2], LR.clamp(R0 * 0.12, 0.6, 5));
       c.fov = Math.min(150, (Math.acos(Math.cos(l.cone) * 0.97) * 2 * 180) / Math.PI * 1.1 + 4);      // (the cone's soft edge reaches out to acos(0.97·cos): the map covers all it lights) c.aspect = 1; c.near = near; c.far = far; c.updateProjectionMatrix();
@@ -11266,9 +11316,45 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       BS.rt.viewport.set(k * BS.s0, 0, BS.s0, BS.s0); r.setRenderTarget(BS.rt); r.render(BS.scene, c);
       PU.uBeamMat.value[k].copy(bsBias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
       if (k === 0) { idx.x = i; PU.uBeamNF.value.x = near; PU.uBeamNF.value.y = far; } else { idx.y = i; PU.uBeamNF.value.z = near; PU.uBeamNF.value.w = far; } BS.drew++; });
-    BS.rt.viewport.set(0, 0, BS.s0 * 2, BS.s0); r.setClearColor(clr0, ca0); R.info.beamShadows = BS.drew;
+    BS.rt.viewport.set(0, 0, BS.A, BS.A); r.setClearColor(clr0, ca0); R.info.beamShadows = BS.drew;
   };
   const clr0 = new T.Color();
+
+  // ── the near lights' shadows ─────────────────────────────────────────────────────────────────────────────────────
+  // Lamps and fires lit everything in their reach, through walls: a camp fire under a slab lit the far side of the pillar it
+  // stood behind, a lamp in the workshop the yard outside.  So the nearest of them (PS.n by tier) each keep a cube of depth
+  // maps in the atlas (R.gatherLights picks them and hands the lighting pass each one's slot in uLightCol.a): six faces, the
+  // casters the sun's shadows draw (W.shadowScene: ruins, props, trees, the machines).  A light stands still, so its cube is
+  // drawn once, when it takes a slot, and again only while a machine is near it (its legs moving through the light); at most
+  // PS.per lights a frame live (every one in a still or a film).  A cube face is a 90° camera with a guard round it; the
+  // lighting pass works out the face and its place in the atlas itself (pointVis in the beamsh chunk).
+  const PS = (R.pointSh = { n: 0, F: 128, g: 1, cam: null, slots: [], dirty: [], per: 2, drew: 0 }), psF = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1], [0, -1, 0, 0, 0, 1], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0]],
+    psX = new T.Vector3(), psY = new T.Vector3(), psZ = new T.Vector3(),
+    // how far from the light its cube starts: past a lamp's own shade or cage (a fire has none; W.light({ shadowNear }) to say)
+    psNear = (l) => Math.min(0.95, l.shadowNear !== undefined ? l.shadowNear : l.kind === 'fire' ? 0.08 : 0.42);
+  // which of the gathered lights (the nearest first) hold a slot: the first PS.n that are lit; a light that left the set gives its slot up
+  R.pickPointShadows = (list, n) => {
+    if (!PS.n) return; const want = list.slice(0, Math.min(n, PS.n)), keep = new Set(want);
+    for (let k = 0; k < PS.n; k++) if (PS.slots[k] && !keep.has(PS.slots[k])) PS.slots[k] = null;
+    for (const l of want) if (!PS.slots.includes(l)) { const k = PS.slots.indexOf(null); if (k < 0) break; PS.slots[k] = l; PS.dirty[k] = true; }
+    for (let i = 0; i < n; i++) PU.uLightCol.value[i].w = 0;
+    for (let k = 0; k < PS.n; k++) { const l = PS.slots[k]; if (!l || PS.dirty[k] === true) continue; const i = list.indexOf(l);      /* (never drawn yet: unshadowed this frame; one waiting to be drawn again keeps the cube it has) */ if (i > -1 && i < n) PU.uLightCol.value[i].w = k + 1 + psNear(l); }
+  };
+  R.pointShadows = () => {
+    PS.drew = 0; if (!PS.n) return; const r = LR.gpu.renderer, units = (LR.mech && LR.mech.units) || [], per = LR.RENDER ? PS.n : PS.per;
+    // a machine near a light: its cube is drawn again (the light's reach and the machine's size apart)
+    for (let k = 0; k < PS.n; k++) { const l = PS.slots[k]; if (!l || PS.dirty[k]) continue; for (const u of units) { const b = u.pose && u.pose.W && u.pose.W.body; if (!b || u.lod < 0) continue;
+      if (Math.hypot(b.p[0] - l.x, b.p[1] - l.y, b.p[2] - l.z) < l.r + ((u.K && u.K.radius) || 4) * 1.6 + 2) { PS.dirty[k] = 'near'; break; } } }
+    r.getClearColor(clr0); const ca0 = r.getClearAlpha(); r.setClearColor(0xffffff, 1); const c = PS.cam, F = PS.F;
+    for (let k = 0; k < PS.n && PS.drew < per; k++) { const l = PS.slots[k]; if (!l || !PS.dirty[k]) continue;
+      c.near = psNear(l); c.far = Math.max(1, l.r); c.updateProjectionMatrix();
+      for (let f = 0; f < 6; f++) { const e = psF[f], fi = k * 6 + f, x = (fi % 8) * F, y = BS.s0 + Math.floor(fi / 8) * F;
+        psZ.set(-e[0], -e[1], -e[2]); psY.set(e[3], e[4], e[5]); psX.crossVectors(psY, psZ);      /* (the camera looks down its −z: z is the face's axis reversed, x = y × z) */
+        c.matrix.makeBasis(psX, psY, psZ); c.matrix.setPosition(l.x, l.y, l.z); c.updateMatrixWorld(true);
+        BS.rt.viewport.set(x, y, F, F); BS.rt.scissor.set(x, y, F, F); BS.rt.scissorTest = true; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.render(LR.world.shadowScene, c); }
+      PS.dirty[k] = false; PS.drew++; }
+    BS.rt.scissorTest = false; BS.rt.viewport.set(0, 0, BS.A, BS.A); r.setRenderTarget(null); r.setClearColor(clr0, ca0); R.info.pointShadows = PS.drew;
+  };
 
   // lightning: the scene's flash (uWx2.w — the strongest of what every driver set this frame) given a place to come from.
   // Candidates: the sky's own report (LR.flashLight = { p, i }, a strike in a realm's cloud), the far bolt (63_glow), a flash
@@ -11329,7 +11415,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     U.uPrevViewProj.value.copy(R.histValid ? prevVP : VPu); prevVP.copy(VPu);
     PU.uJit.value.set(-jx / R.w, -jy / R.h);
     U.uCamPos.value.copy(cam.position); U.uNearFar.value.set(cam.near, cam.far); U.uTime.value = time; U.uFrame.value = R.frame; PU.uDt.value = LR.RENDER && !R.film ? 10 : dt;
-    R.gatherLights(cam, time); R.gatherFlash(cam); R.beamShadows();
+    R.gatherLights(cam, time); R.gatherFlash(cam); R.beamShadows(); R.pointShadows();
     // shadows, then the G-buffer
     PR.poll(); PR.begin('shadows');
     R.updateShadows(cam, LR.RENDER || R.frame < 3); R.info.shadowCalls = r.info.render.calls;      // of the frame's draw calls, how many were shadows (a still draws every cascade, the live page one or two a frame)
