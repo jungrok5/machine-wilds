@@ -1,5 +1,5 @@
 // machine-wilds · cut.mjs — a realm's film cut for social media, drawn in parallel and finished as one MP4:
-//   node scripts/cut.mjs <realm-dir> --ranges <cut.json> [--name social] [--groups 4] [--size 1440x810] [--w 1920] [--no-check] [--sheet]
+//   node scripts/cut.mjs <realm-dir> --ranges <cut.json> [--name social] [--groups 4] [--size 1440x810] [--w 1920] [--no-check] [--sheet] [--webgpu] [--q q=high]
 // <cut.json> is { shot: [fromFrame, toFrame], … } in the order the film plays (24 frames a second; the shots are the realm's
 // own, src/82_trailer.js, drawn by its trailer.mjs).  What it does, in order:
 //   1. builds the page, walks the gym (--course and the realm) and check.mjs: a render waits for `check OK` (--no-check skips it
@@ -14,7 +14,7 @@
 // --plan prints the lists and stops (nothing built or drawn).
 // X takes up to 2:20 and 512 MB: the cut's frames plus the 4 s card must stay under 140 s (it stops before drawing if not).
 // Nothing it writes is committed (out/ is ignored).  A night of rendering on a CPU: about 6 s a frame at 1440x810.
-import { readFileSync, writeFileSync, existsSync, statSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, renameSync, readdirSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,7 @@ if (!existsSync(join(realm, 'trailer.mjs'))) { console.error('no trailer.mjs in 
 const ranges = JSON.parse(readFileSync(resolve(rangesFile), 'utf8')), order = Object.keys(ranges), frames = order.reduce((a, k) => a + ranges[k][1] - ranges[k][0], 0), secs = frames / 24 + 4;
 console.log(`${order.length} shots · ${frames} frames · ${(frames / 24).toFixed(1)} s + 4 s card = ${secs.toFixed(1)} s`);
 if (secs > 140 && !has('long')) { console.error('over X\'s 2:20 (140 s): shorten the cut, or --long for a film that is not for X'); process.exit(1); }
+const pass = [].concat(opt('q') ? ['--q', opt('q')] : [], has('webgpu') ? ['--webgpu'] : []);      // the tier and the backend, handed to trailer.mjs (as film-audit.mjs does)
 const run = (cmd, a, o = {}) => { const r = spawnSync(cmd, a, { stdio: 'inherit', cwd: o.cwd || skill }); if (r.status) { console.error(`${cmd} ${a.join(' ')} failed`); process.exit(1); } };
 const t0 = Date.now(), clock = () => `${((Date.now() - t0) / 60000).toFixed(1)} min`;
 
@@ -45,9 +46,14 @@ if (!has('no-check')) {
 
 // 2. the shots in lists of about equal length (longest first, each to the shortest list so far), drawn at once
 const rel = join('out', name + '-ranges.json'); writeFileSync(join(realm, rel), JSON.stringify(ranges));
-const draw = (list) => new Promise((done) => { let tries = 0; const go = () => { tries++; const p = spawn('node', ['trailer.mjs', '.', '--ranges', rel, '--out', name, '--size', size, '--only', list.shots.join(',')], { cwd: realm, stdio: ['ignore', 'pipe', 'pipe'] });
+// A list that stops is drawn again, and the frames it saved are kept: all but its last one in each shot, which a page losing its
+// GPU can have written black (LESSONS.md "A retried list kept the black frame its dying try wrote").
+const dropLast = (shots, since) => { for (const n of shots) { const d = join(realm, 'out', name, n); if (!existsSync(d)) continue;
+  const f = readdirSync(d).filter((x) => /^f_\d+\.jpg$/.test(x)).map((x) => ({ x, t: statSync(join(d, x)).mtimeMs })).filter((o) => o.t >= since).sort((a, b) => b.t - a.t)[0];
+  if (f) { unlinkSync(join(d, f.x)); console.log(`  [${n}] ${f.x} dropped: the stopped try's last frame`); } } };
+const draw = (list) => new Promise((done) => { let tries = 0, t0; const go = () => { tries++; t0 = Date.now(); const p = spawn('node', ['trailer.mjs', '.', '--ranges', rel, '--out', name, '--size', size, '--only', list.shots.join(',')].concat(pass), { cwd: realm, stdio: ['ignore', 'pipe', 'pipe'] });
   p.stdout.on('data', (d) => { for (const line of String(d).split('\n')) if (/\d+ \/ \d+/.test(line)) process.stdout.write(`  [${list.shots[0]}…] ${line.trim()}\n`); }); p.stderr.on('data', (d) => process.stderr.write(d));
-  p.on('close', (code) => { if (code && tries < 3) { console.log(`  [${list.shots[0]}…] stopped (${code}): again`); go(); } else done(code); }); }; go(); });
+  p.on('close', (code) => { if (code) dropLast(list.shots, t0); if (code && tries < 3) { console.log(`  [${list.shots[0]}…] stopped (${code}): again`); go(); } else done(code); }); }; go(); });
 console.log(lists.map((l, i) => `  list ${i + 1}: ${l.shots.join(',')} (${l.n} frames)`).join('\n'));
 const codes = await Promise.all(lists.map(draw)); if (codes.some((c) => c)) { console.error('a list did not finish: run again (drawn frames are kept)'); process.exit(1); }
 console.log(`drawn · ${clock()}`);
