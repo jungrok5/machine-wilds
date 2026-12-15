@@ -1,7 +1,7 @@
 // machine-wilds · grassbend-probe.mjs — WebGPU: does the grass part and stay pressed where something walks through it
 // (lib/53_grassbend)?
 //   node scripts/webgpu/grassbend-probe.mjs <realm> <out-prefix> [--cam "-86.2,49.9,270,-14"] [--ahead 3.2] [--r 0.75]
-//        [--crush 0.6] [--frames 60] [--after 120] [--flut 0] [--q "..."]
+//        [--crush 0.6] [--frames 60] [--after 120] [--flut 0] [--up m] [--q "..."]
 // Settles a summer still, then walks one presser (a disc --r metres across, leaving the grass --crush flat) across the
 // view --ahead metres in front of the camera over --frames frames, and lets it go for --after frames.  Saves
 // <out-prefix>before.png and <out-prefix><frame>.png along the way; --flut 1 makes it a wing downdraft (no crush) that
@@ -21,7 +21,7 @@ for (let i = 0; i < 450; i++) { if (await p.evaluate(() => window.READY === true
 const on = await p.evaluate(() => !!(window.realm && window.realm.LR.grassBend && window.realm.LR.grassBend.on)); console.log('grass bend field:', on ? 'on' : 'off');
 const snap = async (o) => p.evaluate(async (o) => { const v = document.getElementById('veil'); if (v) v.remove(); window.realm.shot(o); }, o);
 const save = async (name) => { const url = await p.evaluate(() => window.realm.canvas.toDataURL('image/png')); writeFileSync(`${prefix}${name}.png`, Buffer.from(url.split(',')[1], 'base64')); };
-await snap({ cam, tod: 14, weather: 'clear', season: 0.3, frames: 20 }); await save('before');
+await snap(Object.assign({ cam, tod: 14, weather: 'clear', season: 0.3, frames: 20 }, opt('up') ? { up: +opt('up') } : {})); await save('before');
 console.log('grass layers reading it:', JSON.stringify(await p.evaluate(() => { const LR = window.realm.LR, G = LR.grass; return G && G.layers ? G.layers.map((l) => [l.name, l.mat.uniforms.uBendRect ? l.mat.uniforms.uBendRect.value.toArray().map((v) => +v.toFixed(4)) : null, l.mat.uniforms.tBend ? l.mat.uniforms.tBend.value === LR.grassBend.field().texture : null]) : null; })));
 // the presser: across the view from left to right (or hovering in the middle), --ahead metres out
 await p.evaluate(([cam, ahead, R, crush, flut, N]) => { const LR = window.realm.LR, a = cam[2] * Math.PI / 180, fx = Math.sin(a), fz = -Math.cos(a), sx = Math.cos(a), sz = Math.sin(a);
