@@ -100,6 +100,16 @@ the brightest lights are there to try with `?ghost=0.05`). In films the shutter 
 machine is drawn once more into a velocity buffer from where its bones were the frame before, so a woodlouse's legs blur
 along their stride while the ground under them stays sharp (`?mblur=1` live, `?off=mvel` for the camera's blur alone).
 
+Underfoot the ground has depth and memory. Within 20 m (high and ultra) the eye's ray is walked eight steps down into the
+strongest layer's height, so the stones of a track and the clods of bare earth stand out of the ground and slide as you pass
+(`?off=landpom`). The walker's feet press prints into soil, litter and snow: a ring of the last 64 steps, each an oval
+bowl with a tread, deeper in mud and snow, holding a little water in the rain and filling back in over two minutes
+(`?off=prints`). Every tier but low lays each scan as turned hexagons — three copies per point, each turned and moved
+at random, joined along whichever stands taller — so a road's cracks run every way instead of in rows two metres apart
+(`?off=notile`). The edges between road, litter and turf wander round clods instead of following the 0.5 m paint grid,
+and the finest grain, rain ripples and the water line fade with what a pixel spans, so wet asphalt no longer beats into
+rows of chevrons.
+
 ### A film the page plays
 
 `lib/89_cine.js` plays a list of shots with free cameras while the walker's machine

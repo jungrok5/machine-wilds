@@ -56,6 +56,9 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 
 ## The look of the world
 
+- **The ground never shows its tile** (2026-12-15, "바닥이 너무 퀄리티가 낮네 타일이 보이는건가"): from any height, on
+  any tier an ordinary Mac gets — no scan's stone, crack or leaf repeating in rows. Look from above (`eye=top`) at medium
+  as well as from the eye; the wet look is checked too (a pattern can hide until rain lowers the roughness).
 - **Effects at AAA console-game quality**, the way an Unreal or console game draws them — not photographs of real
   electricity (Tesla coils read as hair: "털 같아보이는데 / 게임 vfx가 정확하지").
 - **Faults (arcs):** thin, crisp, bright blue-white — bluer and thinner than a first try ("더 푸른빛에 더 얄상하고
