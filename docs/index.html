@@ -2359,11 +2359,11 @@ struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
       const bpp = bytesPer(g.fmt), bpr = Math.ceil(g.w * bpp / 256) * 256, buf = this.device.createBuffer({ size: bpr * g.h, usage: GU.COPY_DST | GU.MAP_READ });
       this.flush(); const e = this.device.createCommandEncoder(); e.copyTextureToBuffer({ texture: g.tex }, { buffer: buf, bytesPerRow: bpr }, [g.w, g.h]); this.device.queue.submit([e.finish()]);
       await buf.mapAsync(GPUMapMode.READ); const dv = new DataView(buf.getMappedRange().slice(0)); buf.unmap(); buf.destroy();
-      const comps = /^rgba|^bgra/.test(g.fmt) ? 4 : /^rg/.test(g.fmt) ? 2 : 1, cb = bpp / comps, sum = new Array(comps).fill(0); let n = 0;
+      const comps = /^rgba|^bgra/.test(g.fmt) ? 4 : /^rg/.test(g.fmt) ? 2 : 1, cb = bpp / comps, sum = new Array(comps).fill(0), max = new Array(comps).fill(-Infinity); let n = 0;
       const h2f = (x) => { const s = x >> 15, ex = (x >> 10) & 31, m = x & 1023; return (s ? -1 : 1) * (ex === 0 ? m / 1024 / 16384 : ex === 31 ? 0 : Math.pow(2, ex - 15) * (1 + m / 1024)); };
       for (let y = 0; y < g.h; y += 3) for (let x = 0; x < g.w; x += 3) { const o = y * bpr + x * bpp; n++;
-        for (let c = 0; c < comps; c++) sum[c] += cb === 1 ? dv.getUint8(o + c) / 255 : cb === 2 ? h2f(dv.getUint16(o + c * 2, true)) : dv.getFloat32(o + c * 4, true); }
-      return { fmt: g.fmt, w: g.w, h: g.h, mean: sum.map((v) => +(v / n).toFixed(4)) };
+        for (let c = 0; c < comps; c++) { const v = cb === 1 ? dv.getUint8(o + c) / 255 : cb === 2 ? h2f(dv.getUint16(o + c * 2, true)) : dv.getFloat32(o + c * 4, true); sum[c] += v; if (v > max[c]) max[c] = v; } }
+      return { fmt: g.fmt, w: g.w, h: g.h, mean: sum.map((v) => +(v / n).toFixed(4)), max: max.map((v) => +v.toFixed(4)) };
     }
     _later(f) { (this._laterList || (this._laterList = [])).push(f); }
     _present() {
@@ -7698,6 +7698,14 @@ uniform vec4 uTiles[MAXT];
 uniform vec4 uRing;                          // cell size · inner edge (0: none) · outer edge · band at the inner edge
 uniform vec4 uRing2;                         // thinning starts · share kept at the outer edge · band at the outer edge · width scale
 uniform vec4 uGrassOpt;                      // height · density · flower density · fern density
+uniform sampler2D tBend; uniform vec4 uBendRect;   // WebGPU: what went through the grass (53_grassbend); w = 0: nothing
+// xy: which way it leans (and how far), z: how flat it was pressed (0..1); faded out at the field's edge
+vec4 bendAt(vec2 xz){
+  if (uBendRect.w < 0.5) return vec4(0.0);
+  vec2 uv = (xz - uBendRect.xy) * uBendRect.z, e = min(uv, 1.0 - uv);
+  if (min(e.x, e.y) <= 0.0) return vec4(0.0);
+  return textureLod(tBend, uv, 0.0) * smoothstep(0.0, 0.06, min(e.x, e.y));
+}
 vec2 instCell(){ int tile = gl_InstanceID / CELLS, k = gl_InstanceID - tile * CELLS, kz = k / KDIM; return floor(uTiles[tile].xy / uRing.x + 0.5) + vec2(float(k - kz * KDIM), float(kz)); }
 struct Ground { float y, grass, open, built, inside; vec4 cover; };
 Ground groundAt(vec2 xz){
@@ -7770,9 +7778,13 @@ void main(){
   float fl = sin(uTime * (2.6 + h3.z * 3.4) + h3.x * 43.0) * (0.035 + 0.07 * uWind.z);
   vec2 bend = fd * (0.10 + 0.62 * h2.y * h2.y * h2.y + 0.5 * late * (1.0 - 0.7 * sn) + 0.12 * uWx.x + 0.08 * sn + 0.35 * under) + uWind.xy * 0.08 + push + vec2(-fd.y, fd.x) * fl;
   bend *= 1.0 - 0.55 * sn;
+  // parted by what walks through, lying where it was pressed: each blade its own way (the push's, turned up to ±35°; where
+  // nothing leaned it, its own), and not all as flat — some spring back sooner
+  vec4 tb = bendAt(xz); float cz = tb.z * (0.5 + 0.5 * h2.z), ta = (h3.z - 0.5) * 1.2; vec2 tl = mat2(cos(ta), sin(ta), -sin(ta), cos(ta)) * tb.xy;
+  bend = mix(bend, bend * 0.3, cz) + tl * (1.0 + 0.5 * h2.y) + fd * cz * 0.9 * (1.0 - min(length(tb.xy), 1.0));
   float bl = length(bend); bend *= min(bl, 1.25) / max(bl, 1e-4); bl = min(bl, 1.25);
   vec3 p = vec3(xz.x, g.y - 0.025, xz.y);
-  p.xz += bend * H * t * t * (0.75 + 0.5 * t); p.y += H * t * (1.0 - 0.34 * bl * bl * t);
+  p.xz += bend * H * t * t * (0.75 + 0.5 * t); p.y += H * t * (1.0 - 0.34 * bl * bl * t) * (1.0 - (0.5 + 0.3 * h3.x) * cz);
   // the blade turns half toward the eye so it is never seen edge-on; far away it is at least a pixel wide
   vec2 toCam = normalize(uCamPos.xz - xz + 1e-4), cp = vec2(-toCam.y, toCam.x), sd = vec2(-fd.y, fd.x);
   sd = normalize(mix(sd, cp * (dot(sd, cp) < 0.0 ? -1.0 : 1.0), mix(0.3, 0.6, smoothstep(1.5, 8.0, d))));
@@ -7835,6 +7847,7 @@ void main(){
   float tall = g.cover.g, Hf = (mix(0.12, 0.62, tall * tall) * uGrassOpt.x + fp.x * (0.7 + 0.6 * h2.z)) * (0.6 + 0.4 * s);
   float gust = gustAt(xz, uTime);
   vec2 tip = (uWind.xy * gust * (0.4 + 0.2 * tall) + (h3.xy - 0.5) * 0.3 + vec2(sin(uTime * (2.2 + h3.z * 2.0) + h3.x * 31.0), cos(uTime * (1.9 + h3.y * 2.0) + h3.z * 17.0)) * (0.03 + 0.05 * uWind.z)) * Hf * 0.6;
+  vec4 tb = bendAt(xz); tip += tb.xy * Hf * 0.9; Hf *= 1.0 - 0.6 * tb.z;
   vec3 root = vec3(xz.x, g.y - 0.02, xz.y), top = root + vec3(tip.x, Hf, tip.y), p;
   vec2 toCam = normalize(uCamPos.xz - xz + 1e-4); float size = fc.a * (0.8 + 0.4 * h3.z) * s, px = pixAt(d);
   vec3 col = fc.rgb * (0.82 + 0.3 * h2.y) * (1.0 - 0.15 * uWx.x); float ao = 1.0, tr = 0.0;
@@ -7915,6 +7928,7 @@ void main(){
   float hh = L * (cos(a0) - cos(al)) / da, vv = L * (sin(al) - sin(a0)) / da;
   vec3 p = vec3(xz.x, g.y - 0.03, xz.y) + vec3(o.x * hh, vv, o.y * hh);
   p.xz += uWind.xy * gust * 0.10 * L * t * t;
+  vec4 tb = bendAt(xz); p.xz += tb.xy * 0.45 * L * t * t; p.y = mix(p.y, g.y - 0.03 + (p.y - g.y + 0.03) * 0.45, tb.z);
   vec3 nrm = vec3(-o.x * cos(al), sin(al), -o.y * cos(al)), side = vec3(-o.y, 0.0, o.x);
   float wh = L * mix(0.17, 0.30, kind);
   p += side * position.x * wh + nrm * abs(position.x) * wh * 0.2;                           // a shallow V: the pinnae rise from the midrib
@@ -8018,7 +8032,7 @@ void main(){ if (texture(tFern, vUv).a < 0.4) discard; ${LR.SHADOW_OUT} }`;
     const occ = (GR.occ = occupancy());
     const optU = { value: new T.Vector4(o.height, 1, o.flowerDensity, o.fernDensity) };
     const landU = Object.assign({}, L.U, { uHRect: { value: new T.Vector4(L.half, 1 / L.res, 1 / L.n, 0) }, uGrassOpt: optU });
-    const baseU = () => Object.assign(LR.uni(LR.render.FRAME + ' uTopo uTopoRect'), landU);
+    const baseU = () => Object.assign(LR.uni(LR.render.FRAME + ' uTopo uTopoRect'), landU, LR.grassBend ? LR.grassBend.U : {});
     // a layer: one draw call — a list of visible tiles, each KDIM × KDIM cells
     const layer = (name, geo, vs, fs, defs, kdim, cell, ring, ring2, occGrid, extra = {}) => {
       const S = kdim * cell, rout = ring[2], maxT = Math.min(low ? 96 : 160, Math.ceil((Math.PI * (rout + S * 0.75) ** 2) / (S * S)) + 4);
@@ -8090,6 +8104,117 @@ void main(){ if (texture(tFern, vUv).a < 0.4) discard; ${LR.SHADOW_OUT} }`;
   };
 
   LR.on('init', () => { if (GR.enabled && !GR.ready) GR.init(); }, 40);
+}
+
+
+// ── lib/53_grassbend.js ──
+// machine-wilds · 53_grassbend — WebGPU: the grass remembers what went through it.
+// A compute shader keeps a field of cells over the ground round the eye (FIELD × FIELD cells of CELL metres), each holding
+// which way the grass there leans and how flat it was pressed.  Every frame the feet of every machine near the eye, the
+// walker's own feet and body, and the downdraft of the walker's wings push into it: the blades part away from what
+// presses them, fast, and where a foot came down they lie flat.  Let go, they spring halfway back at once and rise the
+// rest of the way over some seconds, so a giant's path and the walker's own track stay written in the meadow behind them.
+// The grass, flowers and ferns (52_grass) read the field in their vertex shaders; WebGL 2 gets an empty field (uBendRect.w
+// = 0) and draws exactly what it drew before.  Nothing comes back to the CPU.  Off with ?grassbend=0 (or on any failure).
+{
+  const T = THREE, GB = (LR.grassBend = { on: false }), NP = 48;
+  const FIELD = 256, CELL = 0.25;                        // 64 m a side; the near grass rings reach about 32 m
+  const LEAD = 12;                                       // the field sits this far ahead of the eye (m)
+  const CRUSH_S = 7.0;                                   // seconds for a pressed patch to rise to a third of its flatness
+
+  // the field the grass reads: on WebGL 2 (and until the first step) an empty one, switched off by uBendRect.w
+  const empty = new T.DataTexture(new Uint8Array(4), 1, 1); empty.needsUpdate = true;
+  GB.U = { tBend: { value: empty }, uBendRect: { value: new T.Vector4(0, 0, 0, 0) } };      // xy: the field's corner (m), z: 1 / its size (m), w: on
+
+  const CS = `//#include head
+//#include hash
+uniform sampler2D tPrev;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(rgba16f) uniform writeonly image2D uOut;
+uniform vec4 uBF;            // x: seconds since the last step, yz: how many cells the field moved (x, z), w: 1 = start afresh
+uniform vec4 uBR;            // xy: the field's corner (m), z: a cell (m), w: cells across
+uniform vec4 uBT;            // x: time (s)
+uniform vec4 uPush[${NP}];      // what presses: x, z (m), its reach (m), its strength (0: none)
+uniform vec4 uPushB[${NP}];     // x: how flat it leaves the grass under it (0..1), y: how much it flutters (a downdraft), zw: unused
+void main(){
+  ivec2 id = ivec2(gl_GlobalInvocationID.xy); int N = int(uBR.w); if (id.x >= N || id.y >= N) return;
+  ivec2 q = id + ivec2(uBF.yz);
+  vec4 prev = (uBF.w > 0.5 || q.x < 0 || q.y < 0 || q.x >= N || q.y >= N) ? vec4(0.0) : texelFetch(tPrev, q, 0);
+  vec2 xz = uBR.xy + (vec2(id) + 0.5) * uBR.z;
+  vec2 want = vec2(0.0); float hold = 0.0, cr = 0.0;
+  for (int k = 0; k < ${NP}; k++) {
+    vec4 P = uPush[k]; if (P.w <= 0.0) continue;
+    vec2 d = xz - P.xy; float l2 = dot(d, d), r2 = P.z * P.z; if (l2 >= r2) continue;
+    float l = sqrt(l2), f = (1.0 - l2 / r2) * P.w; vec2 dir = l > 1e-3 ? d / l : vec2(0.0);
+    vec4 B = uPushB[k];
+    // a downdraft beats: it presses and lets go with the wingbeat, and the blades shiver each their own way
+    if (B.y > 0.0) { float h = hash12(floor(xz * 2.0)); f *= 1.0 - B.y * 0.5 * (0.5 + 0.5 * sin(uBT.x * 9.0 + h * 6.2832 - l * 1.6));
+      dir = normalize(dir + B.y * 0.6 * vec2(sin(uBT.x * 13.0 + h * 40.0), cos(uBT.x * 11.0 + h * 23.0)) + 1e-4); }
+    want += dir * f * 1.3; hold = max(hold, f); cr = max(cr, B.x * smoothstep(0.35, 0.8, f));
+  }
+  float dt = uBF.x, wl = length(want); if (wl > 1.4) want *= 1.4 / wl;
+  vec2 b = prev.xy; float c = max(prev.z * exp(-dt / ${CRUSH_S.toFixed(1)}), cr);
+  // what is left lying: the way it was pushed, as flat as it was pressed
+  float bl = length(b); vec2 lie = bl > 1e-3 ? b / bl * c * 0.9 : vec2(0.0);
+  vec2 target = want + lie * (1.0 - min(hold * 1.5, 1.0));
+  // pressed, a blade goes over in a few hundredths of a second; let go, it springs back to its lie in under a second
+  b = mix(target, b, exp(-dt * (hold > 0.02 ? 14.0 : 2.2)));
+  imageStore(uOut, id, vec4(b, c, 0.0));
+}`;
+
+  GB.init = () => {
+    const r = LR.gpu.renderer;
+    const mk = () => { const t = new T.WebGLRenderTarget(FIELD, FIELD, { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t._wgStorage = true; return t; };
+    const rt = [mk(), mk()];
+    const uPush = { value: Array.from({ length: NP }, () => new T.Vector4()) }, uPushB = { value: Array.from({ length: NP }, () => new T.Vector4()) };
+    const uBF = { value: new T.Vector4(0, 0, 0, 1) }, uBR = { value: new T.Vector4(0, 0, CELL, FIELD) }, uBT = { value: new T.Vector4() };
+    const sim = { name: 'grassbend', version: 0, computeShader: CS, uniforms: { tPrev: { value: rt[0].texture }, uOut: { value: rt[1] }, uBF, uBR, uBT, uPush, uPushB } };
+    const UT = LR.uni('uTime').uTime; let cur = 0, org = null, fresh = true;
+    const fwd = new T.Vector3();
+
+    // what presses this frame, as a list of { x, z, r, s, crush, flut }
+    const pushers = (x0, z0) => {
+      const out = [], M = LR.mech, L = LR.land, Pl = LR.player, S = FIELD * CELL;
+      const add = (x, z, rr, s, crush, flut = 0) => { if (s <= 0.01 || x < x0 - rr || z < z0 - rr || x > x0 + S + rr || z > z0 + S + rr) return; out.push({ x, z, r: rr, s, crush, flut }); };
+      if (M && M.units) for (const u of M.units) {
+        const W = u.pose && u.pose.W; if (!W || u.lod < 0 && !u.avatar) continue; const kin = u.kin;
+        kin.limbs.forEach((l) => {
+          const F = W['foot_' + l.name] && W['foot_' + l.name].p; if (!F) return;
+          const pad = l.ball * 1.15 + l.toeLen * 0.3, clear = F[1] - l.ball - L.h(F[0], F[2]);
+          // a foot parts the grass as it comes near the ground, and flattens it where it stands
+          const s = LR.sm(pad * 1.2 + 0.25, 0.05, clear);
+          add(F[0], F[2], pad * 1.6 + 0.15, s, LR.sm(pad * 0.25 + 0.08, 0.0, clear));
+        });
+        if (u.avatar) {
+          const B = W.body && W.body.p; if (!B) continue; const alt = B[1] - L.h(B[0], B[2]);
+          if (Pl && Pl.flying) {
+            // the wings' downdraft: wider and weaker the higher the walker flies; nothing above ten metres
+            const a = Math.max(0, alt - 1.5); add(B[0], B[2], 2.2 + a * 0.55, LR.sm(10, 2, a) * (Pl.wings && Pl.wings.amp > 0.3 ? 1 : 0.7), 0, 1);
+          } else if (alt < 3.5) add(B[0], B[2], 0.75, 0.85, 0.25);      // its legs and hull push through what its feet miss
+        }
+      }
+      if (GB.probe) for (const q of GB.probe()) add(q.x, q.z, q.r, q.s, q.crush || 0, q.flut || 0);      // (scripts/webgpu/grassbend-probe.mjs)
+      return out.sort((a, b) => b.s - a.s).slice(0, NP);
+    };
+
+    GB.step = (cam, dt) => {
+      if (LR.off.has('grass')) return;
+      cam.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z) || 1;
+      const cx = cam.position.x + (fwd.x / fl) * LEAD, cz = cam.position.z + (fwd.z / fl) * LEAD;
+      const ox = Math.round(cx / CELL) - FIELD / 2, oz = Math.round(cz / CELL) - FIELD / 2;
+      const jump = !org || Math.abs(ox - org[0]) > FIELD / 2 || Math.abs(oz - org[1]) > FIELD / 2;
+      const x0 = ox * CELL, z0 = oz * CELL, list = pushers(x0, z0);
+      for (let i = 0; i < NP; i++) { const p = list[i]; if (!p) { uPush.value[i].set(0, 0, 0, 0); continue; } uPush.value[i].set(p.x, p.z, p.r, p.s); uPushB.value[i].set(p.crush, p.flut, 0, 0); }
+      uBF.value.set(LR.clamp(dt || 0, 0, 0.1), jump ? 0 : ox - org[0], jump ? 0 : oz - org[1], fresh || jump ? 1 : 0);
+      uBR.value.set(x0, z0, CELL, FIELD); uBT.value.x = UT.value;
+      sim.uniforms.tPrev.value = rt[cur].texture; sim.uniforms.uOut.value = rt[1 - cur];
+      try { r.compute(sim, [FIELD / 8, FIELD / 8, 1]); } catch (e) { console.error('grass bend off:', e && e.message); GB.step = null; GB.U.uBendRect.value.w = 0; return; }
+      cur = 1 - cur; org = [ox, oz]; fresh = false;
+      GB.U.tBend.value = rt[cur].texture; GB.U.uBendRect.value.set(x0, z0, 1 / (FIELD * CELL), 1);
+    };
+    GB.reset = () => { fresh = true; }; GB.field = () => rt[cur];      // (what the grass reads now: scripts/webgpu/grassbend-probe.mjs reads it back)
+    GB.on = true;
+  };
 }
 
 
@@ -8550,6 +8675,7 @@ void main(){ float an = seed.w * 6.2832 * 7.0, life = fract(uTime * 0.9 + seed.w
 
     // WebGPU: leaves and snow simulated instead (77_particles): they settle on what they meet, and footfalls throw them up
     if (LR.parts && LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('gpuparts') !== '0' && !LR.off.has('gpuparts')) LR.parts.init(q);
+    if (LR.grassBend && !LR.grassBend.on && LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('grassbend') !== '0' && !LR.off.has('grassbend')) LR.grassBend.init();      // (WebGPU: the grass remembers what went through it: 53_grassbend)
   };
   LR.on('init', () => FX.init(), 60);
   // only draw what the weather needs
@@ -11771,6 +11897,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('forward');
     if (LR.fx && LR.fx.step) LR.fx.step(cam, dt);                                    // (WebGPU: the rain moved against this frame's depth)
     if (LR.parts && LR.parts.step) LR.parts.step(cam, dt);                           // (WebGPU: leaves and snow, the same way: 77_particles)
+    if (LR.grassBend && LR.grassBend.step) LR.grassBend.step(cam, dt);                 // (WebGPU: what went through the grass: 53_grassbend)
     // see-through things: water reads a half-size copy of the lit picture
     if (W.forward.children.length) { R.mCopy.uniforms.tSrc.value = R.hdr.texture; LR.blit(R.mCopy, R.copy); r.setRenderTarget(R.hdr); r.render(W.forward, cam); }
     // what is drawn over the lit world and its see-through things, still on the frame's jitter (lib/64_cloud: a cloud bank, its lightning)

@@ -1329,3 +1329,16 @@ under its 0.6. Taking the ×0.7 off the lamp air moved it to 0.56 only — what 
 light it lays on the ground and the machine, not the air. The crane's searchlight went from 90 to 130 instead (0.67):
 at an eye of 1.3 that is still below what main showed (90 at 2.0), so the night stays night and lit ground does not go
 cream. When the eye's limit moves, re-run check.mjs before judging any lamp by eye.
+
+**The grass that remembers (WebGPU, 2026-12-15).** `lib/53_grassbend.js` keeps a 256 × 256 field (0.25 m cells, 64 m,
+set 12 m ahead of the eye) in two rgba16f storage images, read and written in turn; when the field moves by whole cells
+the compute reads the old one at the shifted cell, so what was pressed stays where it was on the land. The grass,
+flowers and ferns read it in their vertex shaders through two uniforms every ground-cover layer shares (`GB.U`); on
+WebGL 2 the field is a 1 × 1 texture with `uBendRect.w = 0`, so nothing changes there. Three things learned:
+a presser the size of the walker's foot (0.75 m) at 3 m in tall grass does not show in a still from eye height — the
+blades in front hide it; test with `scripts/webgpu/grassbend-probe.mjs --r 2.5` first, and read the field back
+(`debugMean` now returns each channel's max too) before judging by eye: a wind-blown meadow differs everywhere between
+two frames, so a picture diff proves nothing. Pressed flat with one lean, the grass read as a smooth carpet; each blade
+now takes the push turned by up to ±35°, its own lean where nothing pushed it, and its own share of the flatness.
+And two WebGPU pages in parallel on SwiftShader (a render and a probe) can kill each other's browser with no error:
+run them one at a time.

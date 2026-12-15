@@ -71,7 +71,10 @@ writes a light list, another sorts the lights into 16-pixel tiles, and a third l
 reach each tile (`lib/76_lights.js`), so grass, bark and water glow round each one. Autumn leaves and snowflakes are
 carried from frame to frame the same way (`lib/77_particles.js`): each one comes down on whatever it meets — the land,
 a roof, a machine's back — and lies there, falls again if that surface walks away, and is thrown up when a foot lands
-near it.
+near it. The grass remembers what went through it (`lib/53_grassbend.js`): a compute pass keeps a 64 m field of how far
+the grass leans and how flat it was pressed, pushed each frame by every machine's feet, the walker's feet and body and
+the downdraft of its wings. Blades part ahead of a foot and lie flat under it; let go, they spring halfway back at once
+and rise the rest of the way over several seconds, so a giant's path through a meadow stays written behind it.
 Wet ground reflects what is on screen through a compute pass (`lib/78_ssr.js`): each pixel samples one microfacet of
 its own roughness, marches the reflected ray through the depth buffer, and takes the colour it meets from the last
 frame; neighbours of like depth, normal and roughness then share their hits and the result is carried from frame to
