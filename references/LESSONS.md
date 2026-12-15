@@ -1216,3 +1216,12 @@ to say otherwise); the lighting pass reads that distance from the fraction of th
 lights in the air, at a lamp beam's gain, filled the whole hall with white in mist. A beam lights a cone, but a fire lights a
 sphere, so at the same gain it brings ten times the air. The air now takes a tenth of that gain, and starts a metre from the
 flame, where the halo sprite's glow ends.
+
+**Weathering colours are linear albedo, and a big shell is one panel (2026-12-15).** The machines' weather (70_render,
+after the kit's wear: tone and roughness breakup, a darker panel foot, washed-down streaks, dust on tops, mud up the legs,
+threads of rain) went wrong twice on the first close sheet. Dust written as (0.46, 0.41, 0.34) looks right as a colour
+picker reads it but is sRGB thinking: as linear albedo it is a pale clay, and it painted the crane's toes beige over their
+rust. Dust is about 0.27 linear, earth about 0.11. And streaks laid only under a panel's top edge never showed on the
+crane's casing: one panel wraps the whole side, so its top edge is a metre up the curve; runs now also start anywhere on a
+standing face and stop a metre or two down. Judge it on the close sheet (`render.mjs --cast <kind> --close`) beside the
+same sheet from main, in clear and in rain — the stills from afar barely move.
