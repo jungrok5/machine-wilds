@@ -23,7 +23,10 @@ automated checks on the bodies pass.
 Each leg is a planar chain of segments solved in closed form. Every powered joint has a
 two-part hydraulic cylinder, and a search places its two anchors so the rod stays at least 15 % inside the barrel over
 the joint's whole range of motion. Fittings (pipes, hoses, rivets, hatches, ladders, rails) are laid on afterwards, and
-each kind has an age that puts rust streaks, grime and moss where water would run.
+each kind has an age that puts rust streaks, grime and moss where water would run. Over that, every part but a lens
+weathers in the machine's own space: its tone and roughness vary across a stride and across a palm, each panel darkens
+toward its foot, streaks of washed-down dirt hang on its standing faces, dust lies on what faces up (mud in the rain),
+mud is thrown up the legs to a sixth of the ride height, and in rain water runs down in threads. Paint stays matte.
 
 ### Pose as a function of time
 
