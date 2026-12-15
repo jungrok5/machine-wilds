@@ -84,6 +84,14 @@ from the shadow map as a height field) and bring back that face's colour in the 
 held last frame, so light goes round more than once: a sunlit floor warms the underside of a roof, and the roof the
 floor in its shade. The screen's own bounce stays where it sees; the probes fill what it cannot.
 
+Under a roof the sky comes in only through the open sides. The map of built things seen from above also keeps, for each
+column of the world, the underside of what is overhead (drawn from below) and how far the nearest wall is, so the
+light pass walks a few rays out sideways from a point under a roof (eight directions, three heights): a wall, the roof's
+own underside as the ray climbs, or the next house stops it, and what gets out under the eaves brings the sky's light
+from that side, and the sunlit ground's to a ceiling or a wall facing the opening. Every lamp and fire also lights
+its floor, and that pool lights back up: a broad, unshadowed glow on the ceiling over a fire and the beams round it
+(`?off=skycone`, `?off=lbounce` to compare).
+
 ### A film the page plays
 
 `lib/89_cine.js` plays a list of shots with free cameras while the walker's machine
