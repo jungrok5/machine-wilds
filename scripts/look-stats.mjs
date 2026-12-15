@@ -20,7 +20,7 @@ const failed = await p.evaluate(() => window.FAILED || (window.realm ? null : 'n
 // what the torch lights, and what that lights, without the walk (render mode has no live walker)
 if (args.includes('--torch')) await p.evaluate(() => { const LR = window.realm.LR;
   LR.on('frame', (t, dt, cam) => { if (!cam) return; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, fw = [-e[8], -e[9], -e[10]], rt = [e[0], e[1], e[2]];
-    (LR.render.lamps = LR.render.lamps || []).push({ p: [0, 1, 2].map((i) => cam.position.getComponent(i) + rt[i] * 0.3 + fw[i] * 0.2 - (i === 1 ? 0.05 : 0)), d: fw, color: [1, 0.9, 0.72], power: 16, cone: 0.2967, range: 60, beam: true, self: true, eye: true }); }, 25); });
+    (LR.render.lamps = LR.render.lamps || []).push({ p: [0, 1, 2].map((i) => cam.position.getComponent(i) + rt[i] * 0.3 + fw[i] * 0.2 - (i === 1 ? 0.05 : 0)), d: fw, color: [1, 0.8, 0.56], power: 16, cone: 0.2967, range: 60, beam: true, self: true, eye: true }); }, 25); });
 console.log('backend', await p.evaluate(() => (window.realm.LR.gpu.webgpu ? 'webgpu' : 'webgl') + ' · froxel ' + !!(window.realm.LR.froxel && window.realm.LR.froxel.on)));
 for (let i = 0; i < shots.length; i++) {
   const r = await p.evaluate(async (o) => {

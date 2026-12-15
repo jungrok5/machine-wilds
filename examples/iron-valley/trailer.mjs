@@ -72,5 +72,5 @@ for (const n of only) { const N = await page.evaluate((n) => window.cine.frames(
   // of them: the film's history keeps 0.9 of itself a frame, so after 4 two thirds of it was still stale and the picture
   // stepped where the saved frames began (WA, 2026-12-03: 1.7× the change of its neighbours); after 24, under a tenth)
   const LEAD = 24;
-  const [r0, r1] = RANGE[n] || [0, N]; for (let k = 0; k < Math.min(N, r1); k++) { const f = `${sd}/f_${String(k).padStart(5, '0')}.jpg`, skip = k < r0, have = skip || existsSync(f), soon = k >= r0 - LEAD && !existsSync(`${sd}/f_${String(Math.min(N - 1, k + LEAD)).padStart(5, '0')}.jpg`); await page.evaluate((d) => window.cine.tick(d), !have || soon); if (!have) await save(f); if (k % 24 === 0) console.log(n, k, '/', N, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } }
+  const [r0, r1] = RANGE[n] || [0, N]; for (let k = 0; k < Math.min(N, r1); k++) { const f = `${sd}/f_${String(k).padStart(5, '0')}.jpg`, skip = k < r0, have = skip || existsSync(f), soon = k >= r0 - LEAD && !existsSync(`${sd}/f_${String(Math.min(Math.min(N, r1) - 1, k + LEAD)).padStart(5, '0')}.jpg`); await page.evaluate((d) => window.cine.tick(d), !have || soon); if (!have) await save(f); if (k % 24 === 0) console.log(n, k, '/', N, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); } }
 await browser.close(); console.log('done', only.join(','));

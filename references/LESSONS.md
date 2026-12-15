@@ -1160,6 +1160,33 @@ concrete (F0 0.04: a reflection is a few per cent of what it shows) and the meta
 mostly dark room would give a fraction of it. Measure the ceiling of an effect with a one-line stand-in before
 building the machinery for it.
 
+**A retried list kept the black frame its dying try wrote (2026-12-13).** The first WebGPU cut (`cut.mjs --webgpu`,
+four pages on SwiftShader at once) lost one page a minute in: `createBuffer failed, size (16) is too large` — sixteen
+bytes, so the device was out of memory, not the call wrong. `cut.mjs` drew that list again and `trailer.mjs` skips every
+frame already on disk, so RW's `f_00000.jpg`, written black as the device failed, stayed in the film. The cut-in audit
+caught it (`SMEAR RW … 4.20×`: its first frame was black, not smeared). → `cut.mjs` now drops, in each shot of a list
+that stops, the newest frame the stopped try wrote before it draws again. A frame saved by a page that then dies is not
+trusted. On this machine WebGPU draws a 1440×810 frame in about 50 s a page with four pages at once: a 34 s cut took
+4 h 40 min.
+
+**Night was pale round every light because the eye opened twice as far (2026-12-13).** The owner, again: "밤에 빛이
+비추는곳이 허옇게 떠". The earlier fix (the walker's own lamp, 2026-11) was in the light pass; this one was not. Measured on
+four night shots (DV, N1, DW, DS at 960×540, `film-audit.mjs --frames 1`) with one thing off at a time: the moving lamps off
+changed the depot shots little, so it was not the lamps; `off=bloom` halved the median — but that switch also turns off the
+eye (tAdapt falls back to 1), and with the bloom's share alone at 0 (`?bloommix=0`) the median moved 0.101 → 0.098. The
+eye did it: a night frame is dark, so adaptation ran to its cap (`uBlack.y`, 2.0 at night) and doubled every dark tone —
+white paint, the van, the air round each lamp went grey-white, and AgX turned the lamp-lit parts, now high in its
+shoulder, pale. With the cap at 1 the median halved (DV 0.101 → 0.043) and the haze round the walker's lamp went. → The
+night cap is 1.3 (day keeps 2.2), the bloom's night share is halved (0.16 → 0.08), and the walker's torch is warmer
+([1, 0.8, 0.56]: near-white light goes paler still in AgX's shoulder). `?adaptmax=` and `?bloommix=` set either from the
+address. *Rule:* a switch that turns off a pass may turn off what reads from it (the eye reads the bloom's smallest level):
+test one number at a time.
+On WebGPU the same night frames were already three times darker (DV median 0.032 against 0.101), so the eye was not it
+there: the van and the walker's white paint stood pale in the depot's own lights — a cold-white flood ([0.9, 0.95, 1.0],
+power 4) aimed at the van and cold tubes under the slab — and night rain took 13 % of the colour out of everything. `off=lamps`
+does not reach them (static lights are `W.light`, not `R.lamps`). → The flood is an old halogen ([1, 0.8, 0.55]); rain
+takes colour out by a fifth as much after dark. Two backends can fail the same note for different reasons: measure both.
+
 **The far mountains were pyramids because their noise kept to its grid (2026-12-14).** The range beyond the valley was
 `LR.ridge` (ridged value noise, octaves scaled but never turned) at 2 km a cell, on a 64 m mesh. A hillshade of the
 height function alone (a few lines of Node: `V.base` sampled to a PGM, lit from one side) showed square blocks along the
@@ -1295,6 +1322,13 @@ comment after the first one comments out the rest, and the page dies on "unknown
 WebGPU's translator (naga) refused the first hex read: `B[i].xy = ...` (a swizzle written into an array element) is
 "Can't lookup field on this type". The read is three calls to one function that adds into running sums instead; the
 weights still come out as (nearness³ × 2^(9h))², normalised. `site-check.mjs --webgpu` caught it; the WebGL checks did not.
+
+**A darker night took the cranes' beams with it (2026-12-15).** Brought up to main (with AAA 5's camera), the night eye
+limit of 1.3 dimmed the whole misty night by a third, and check.mjs failed: Crane 1's lamps changed the picture by 0.54,
+under its 0.6. Taking the ×0.7 off the lamp air moved it to 0.56 only — what the beam adds in that still is mostly the
+light it lays on the ground and the machine, not the air. The crane's searchlight went from 90 to 130 instead (0.67):
+at an eye of 1.3 that is still below what main showed (90 at 2.0), so the night stays night and lit ground does not go
+cream. When the eye's limit moves, re-run check.mjs before judging any lamp by eye.
 
 **The grass that remembers (WebGPU, 2026-12-15).** `lib/53_grassbend.js` keeps a 256 × 256 field (0.25 m cells, 64 m,
 set 12 m ahead of the eye) in two rgba16f storage images, read and written in turn; when the field moves by whole cells

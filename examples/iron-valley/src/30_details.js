@@ -34,12 +34,13 @@ V.details = () => {
       // the roof came down, and a delivery van at the open side, the flood light on it
       at('depot_engine_hoist', x0 + 2.6, z0 + 3.9, { yaw: 0.8, solid: 'box' }); at('depot_forklift', x0 + 18.5, z0 + 10.5, { yaw: 2.1, solid: 'box' });
       at('depot_van', x0 + 13.5, z0 + 17.2, { y: LR.land.h(x0 + 13.5, z0 + 17.2), yaw: Math.PI / 2 + 0.22, sink: 0.04, solid: 'box' });
-      // the light: cold tubes under the slab (the third flickers on its way out), warm over the bench, a caged lamp, a flood
+      // the light: cold tubes under the slab (the third flickers on its way out), warm over the bench, a caged lamp, an old halogen flood
+      // (a cold-white flood turned the van and the walker's white paint pale at night: FEEDBACK.md, 2026-12-13)
       for (const [k, [x, z]] of [[3, 3.5], [9, 3.5], [3, 10.5], [9, 10.5]].entries()) { at('mounted_fluorescent_lights', x0 + x, z0 + z, { y: ceil - 0.05, yaw: Math.PI / 2, solid: false });
         if (k !== 1) W.light({ x: x0 + x, y: ceil - 0.25, z: z0 + z, r: 7.5, power: k === 2 ? 1.3 : 1.7, color: [0.74, 0.88, 1.0], kind: 'tube', flicker: k === 2 ? 0.95 : 0.03, glow: 0 }); }      /* (the second is dead: the far corner stays dark) */
       at('hanging_industrial_lamp', x0 + 5.1, z0 + 1.2, { y: ceil - 1.36, solid: false }); W.light({ x: x0 + 5.1, y: ceil - 1.45, z: z0 + 1.2, r: 5, power: 2.0, color: [1, 0.66, 0.34], kind: 'lamp', flicker: 0.02, glow: 0.25 });
       at('caged_hanging_light', x0 + 17, z0 + 13.8, { y: beam - 0.75, solid: false }); W.light({ x: x0 + 17, y: beam - 0.7, z: z0 + 13.8, r: 8, power: 1.8, color: [1, 0.72, 0.42], kind: 'lamp', flicker: 0.05, glow: 0.3 });
-      at('flood_lights', x0 + 22.5, z0 + 19.5, { y: LR.land.h(x0 + 22.5, z0 + 19.5), yaw: 2.4 }); W.light({ x: x0 + 21.5, y: LR.land.h(x0 + 21.5, z0 + 18.5) + 1.7, z: z0 + 18.5, r: 18, power: 4.0, color: [0.9, 0.95, 1.0], kind: 'lamp', flicker: 0.01, glow: 0.5 }); } }
+      at('flood_lights', x0 + 22.5, z0 + 19.5, { y: LR.land.h(x0 + 22.5, z0 + 19.5), yaw: 2.4 }); W.light({ x: x0 + 21.5, y: LR.land.h(x0 + 21.5, z0 + 18.5) + 1.7, z: z0 + 18.5, r: 18, power: 4.0, color: [1.0, 0.8, 0.55], kind: 'lamp', flicker: 0.01, glow: 0.5 }); } }
   // crags: the north bank's rock comes through in faces (a scanned rock face, set large, wearing the engine's rock near the eye)
   { const tor = (x, z, s, yaw, o = {}) => MD.place('rock_face_02', x, z, Object.assign({ scale: s, yaw, sink: 0.6, solid: 0.72 }, o)) || P.rocks(x, z, 3, s * 1.2, { size: s * 0.8 });
     for (const [x, z, s, yaw] of [[-118, -66, 4.2, 0.3], [-108, -72, 3.0, 1.9], [-64, -54, 3.6, 4.0], [6, -52, 4.6, 2.4], [16, -56, 3.2, 0.9], [54, -34, 4.0, 5.1], [138, -40, 4.4, 1.2], [148, -36, 3.0, 3.3], [-192, -66, 3.8, 2.7], [-96, 108, 3.4, 0.5], [-90, 100, 2.6, 2.2], [-102, 99, 2.8, 4.4], [200, 34, 3.6, 0.2], [-6, 62, 2.8, 1.1], [72, 62, 3.0, 3.9]]) tor(x, z, s, yaw); }
