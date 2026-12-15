@@ -1186,3 +1186,139 @@ there: the van and the walker's white paint stood pale in the depot's own lights
 power 4) aimed at the van and cold tubes under the slab — and night rain took 13 % of the colour out of everything. `off=lamps`
 does not reach them (static lights are `W.light`, not `R.lamps`). → The flood is an old halogen ([1, 0.8, 0.55]); rain
 takes colour out by a fifth as much after dark. Two backends can fail the same note for different reasons: measure both.
+
+**The far mountains were pyramids because their noise kept to its grid (2026-12-14).** The range beyond the valley was
+`LR.ridge` (ridged value noise, octaves scaled but never turned) at 2 km a cell, on a 64 m mesh. A hillshade of the
+height function alone (a few lines of Node: `V.base` sampled to a PGM, lit from one side) showed square blocks along the
+axes at every octave: value noise interpolated along x and z keeps its lattice, and a ridged sum sharpens it. No mesh
+density or shading fixes that. What fixed it: `LR.range` (each octave turned by a rotation that is not a multiple of 90°,
+and damped where the octaves before it are steep — Inigo Quilez's terrain), raised to a power (a clamp made a table-top, a soft knee
+a dome: neither), then `LR.erode` (gullies down the fall line of the big shape, after Clay John) on a 32 m ring, and
+the same rule at finer octaves in the land shader. Judge a height function from above, lit, before judging it on screen (`scripts/land-map.mjs`),
+and read its gullies' direction from the smooth shape (three octaves), not the full one: from the full one, every crease
+turns the stripes and they read as worms.
+
+**A peak is judged by the angle it stands at, not its height (2026-12-14).** With the range's power curve, the tallest
+peak came out 2 km high 3 km from the valley: 33° over the horizon, a spire that walled off the dawn sky. The range's
+height now grows with the distance (`(r / 7000)^1.3`), so no peak stands much past 15° from the middle of the valley.
+`node scripts/land-map.mjs <realm> --peaks --win -8192,-8192,16384` prints the highest point and its angle in each ring of
+distance: read it after any change to a far shape.
+
+**The dark line on the horizon was the sky table, not the land (2026-12-14).** A thin black band ran across every view at
+eye level, from 2 m up or 700 m (on `main` too). It looked like the land's edge, and pushing the land out to 8 km (a
+128 m ring, and a far plane of 12 km to reach its corners) did not move it. `scripts/probe-pixel.mjs` (a ray through a pixel
+from the shot's camera) found nothing drawn there; colouring every non-sky pixel red showed it was sky; the sky-view table
+comes out nearly black in its last degree over the horizon. `skyAt` now reads the table no lower than 1.15° up. Two more
+found on the way: the air pass clamped depth at 0.99999, which put everything past ~6 km at 6 km (now 0.999999, the sky's own
+threshold), and a horizon line is always worth one shot from high up: what follows the eye shows there from every height.
+
+**The live sky's clouds were a flat layer while the film's were volumes (2026-12-14).** `cloudsVol` (20_sky: cumulus
+marched through 1400–2150 m, lit through themselves) ran only in a film render, at full size in the light pass: too
+slow live, so the page showed the old painted layer, cut-outs against the new mountains. Now a pass marches it at a third
+of the picture (a quarter on medium; 24–44 steps by tier; none on low, `?off=skyc` to compare), starts each ray at a new
+place every frame and keeps the frames before, reprojected by direction alone (the sky is at infinity: `uPrevViewProj *
+vec4(rd, 0)`), and lays it over the sky pixels of the lit picture, premultiplied so its soft edges filter without a rim.
+Two traps: the light pass already reads sixteen textures — WebGPU's limit for one stage — so the clouds could not be one
+more texture read there; they are a blend pass after it. And the volume, lit by the moon as the flat layer was, came out
+2.5× brighter at night (the flat layer's own shading had kept it dim): measured against the flat layer's sky
+percentiles in the same night frame and dimmed after sunset to match.
+
+**A cheaper light for the bank bought a sharper picture, and the still renders hid both (2026-12-14).** The airship's bank
+(64_cloud) marched four or five density taps toward the sun at every view step; after cloud-lab's idea its sun light is now
+kept in a 96 × 32 × 80 volume over the bank's box (three strengths of the light through it, for the octaves of multiple
+scattering, and the open sky above), redone an eighth of its slices a frame, so a view step reads one texel and one near tap.
+What that saved went into the picture: high and ultra draw the bank at 0.62 and 0.72 of the frame (was 0.5) with the film's
+carving (`CLOUD_SHARP`). Two traps on the way. A still under SwiftShader picks the **medium** tier, where none of that is on:
+a render "with the change" looked exactly like the one before until `--q "q=ultra"` was passed (`scripts/page-eval.mjs`
+prints what the page chose: `--expr "LR.cloud.mCloud.defines"`). And a still bakes every slice every frame (`LR.RENDER`), so
+the live path — a slice a frame, the box moved once a round — is only seen by `scripts/live-frames.mjs`, which draws frames
+as the live page does and hands them to `frame-audit.py`.
+
+**A lamp's own shade put its light out, and lit air came back as the milky wash (2026-12-14).** The nearest lamps and fires
+now keep a cube of depth maps in one atlas with the beams' maps: one texture, because the lighting pass already reads
+WebGPU's sixteen. The first render was darker everywhere, not just behind things. A hanging lamp sits inside its shade, a
+caged lamp inside its cage, and both were drawn into their own cubes, so every direction was "behind something". Like the
+beams' clear radius, each cube now starts a little way out from its light (0.42 m, 0.08 m for a fire, `W.light({ shadowNear })`
+to say otherwise); the lighting pass reads that distance from the fraction of the slot number it is handed. Then the same
+lights in the air, at a lamp beam's gain, filled the whole hall with white in mist. A beam lights a cone, but a fire lights a
+sphere, so at the same gain it brings ten times the air. The air now takes a tenth of that gain, and starts a metre from the
+flame, where the halo sprite's glow ends.
+
+**Weathering colours are linear albedo, and a big shell is one panel (2026-12-15).** The machines' weather (70_render,
+after the kit's wear: tone and roughness breakup, a darker panel foot, washed-down streaks, dust on tops, mud up the legs,
+threads of rain) went wrong twice on the first close sheet. Dust written as (0.46, 0.41, 0.34) looks right as a colour
+picker reads it but is sRGB thinking: as linear albedo it is a pale clay, and it painted the crane's toes beige over their
+rust. Dust is about 0.27 linear, earth about 0.11. And streaks laid only under a panel's top edge never showed on the
+crane's casing: one panel wraps the whole side, so its top edge is a metre up the curve; runs now also start anywhere on a
+standing face and stop a metre or two down. Judge it on the close sheet (`render.mjs --cast <kind> --close`) beside the
+same sheet from main, in clear and in rain — the stills from afar barely move.
+
+**Indoors, the sky comes through the sides, and a fire lights its ceiling (2026-12-15).** The light pass knew only the
+top-down height of built things, so a roof closed every direction: the floor of the open-sided depot at noon had the
+same sixth of the sky in its middle as beside the open side. The rain map is now four channels (70_render `bakeTopo`):
+the top, the lowest face turned down more than a metre off the ground (a second camera looking up; the looking-up camera
+mirrors x, so the join reads it at 1 − u), the distance to the nearest wall, and the wall's top. Walls come from
+`W.solids` (long thin boxes), not the render: seen from straight above or below an upright face has no area. A ray
+walked out from under the roof strides as far as the nearest wall, so it cannot step over one. A fourth ray, a little
+downward, says whether a side is open to the ground outside: without it the side of a beam just under the slab found its
+7° ray shut at once and got no light from the sunlit yard. And what the rays find shut is the room itself, lit by the same
+light: an enclosure of albedo 0.35 open by a fraction f holds 1 / (1 − 0.35 (1 − f)) of what comes in — without that the
+middle of the hall went darker than main, though its light now had a side. Lamps' floor bounce:
+a lamp's pool, as a cosine disc on its floor, has an intensity of about 2ρ times the lamp's, and the room's second
+bounce adds a third again — with concrete at ρ ≈ 0.3 that is near 1, which is the default. Turned up past that it
+would be light with no source (the torch lesson above); at 0.45 it showed nowhere. The floor under each light is read
+once with `P.groundAt(x, z, y)` (the deck or slab under it, not the one above). Judge both on the depot's four stills
+beside the same frames from main, with the clock fixed (`t=10` in the shot: a fire flickers by the page's clock, so two
+renders without it are not the same frame); `?dbg=11` shows the sky's share: blue in the open, yellow-green under a roof).
+
+**A camera's traits, and the one that looked cheap (2026-12-15).** Motion blur used to know only the camera: the frame
+was reprojected through last frame's view, so a machine walking past a still camera stayed sharp and the ground behind
+a panning one smeared into it. Each machine is now drawn a second time into a half-float velocity buffer (75_post
+`R.velocity`) with this frame's bones and last frame's (`M.bonePrevTex`, copied in `M.update` only when the clock moves —
+a film's sub-frames share an instant and must keep the frame before), tested against the G-buffer's depth by hand; a
+16-pixel tile pass keeps the fastest motion near each pixel, and the gather weighs samples by which of the two is in
+front (McGuire's reconstruction), so a leg blurs over the ground and the ground does not blur into the leg. The lens's
+ring halo (the ghosts' wide circle round the middle) drew a full orange ring round the depot's campfire at 0.5: it reads
+as a game's flare, not glass, and is off (`?halo=k` to try). The ghosts themselves went too: the depot's fire stands
+near the middle of the frame, so its mirrored ghost landed on top of it as a pale green column twice the fire's width —
+the milky wash FEEDBACK forbids, found only by rendering the same still with `?ghost=0`, `?halation=0` and `?off=lens`
+beside it (`?ghost=k` to try). The blur by each machine's own motion also calms the audit: shot G flickered 23.3 ‰ on main and
+14.7 ‰ here, T 18.2 ‰ and 14.4 ‰ (needles against the sky and the ground behind the legs; both were there before). Lateral colour at 0.018 fringed four pixels at the corners
+of a 960-wide frame; 0.008 is about one. And a comment inside a shader is inside a JS template string: a backtick in it
+ends the string, and the page dies with "Unexpected token ';'". Shot T takes longer than ten minutes on a CPU: a run cut
+by `timeout` ends with "Target page, context or browser has been closed", which is not a crash.
+
+
+## The ground underfoot: four things that only showed up close or wet (2026-12-15)
+
+**A dark polygon round the walker was the cloud bank's shadow.** It stayed with `?off=grass` and with the splat flattened,
+and went only with `?off=cloud`: the bank's ground shadow marched four samples along the sun's ray, so its edge was the
+bank's own polygons, crisp on the ground. Eight samples spread sideways across an 18 m disc (64_cloud `keep`) make it a
+soft shade. Switch off one system at a time before tuning anything (`off=shadow` renders all black: a debug oddity, not
+the answer).
+
+**Relief needs the high tier to test.** `render.mjs` and `look.mjs` pick the tier the machine earns, and on SwiftShader
+that is not high: the first relief renders were byte-for-byte the same as main. Pass `q=high`.
+
+**Prints are bent in after the weather.** `applyWeather` lays snow with its own smooth normal, so a print bent in before
+it vanished under snow. The hollow is a surface gradient from screen derivatives (Mikkelsen) applied after the weather;
+its first shape had a flat floor and a narrow wall that read as a white ring laid on the snow — the bowl is wide and soft now.
+A fresh print in the rain pools only in its bottom with a flat normal: a mirror over the tread ridges glinted white pixel by pixel.
+
+**Wet asphalt beat into rows of chevrons, and it was not the rain.** Ripples, the water line and SSR were each switched
+off and the rows stayed; zeroing `wet` alone removed them, and a flat land normal removed them too. The cause was the
+"fine grain underfoot" normal: `uNoise` read at 26 per metre is a 4 cm tile, and a few metres off its period beats
+against the pixel grid; dry and rough it hid, wet and at roughness 0.1 the sky's glint drew it out. Each octave now fades
+with what a pixel spans (`pxFoot`, 05_glsl); the ripples and the water line do the same. Geometric specular AA
+(`specAA`, Tokuyoshi) is on the land too, though it was not the cause. A helper with `dFdx` belongs in a fragment-only
+chunk (`C.gout`): in `C.frame` the vertex shaders fail to compile.
+
+**Offsets alone do not hide a tile with a direction.** The two-copy no-tile kept each copy's grain, so asphalt_02's cracks
+stood in parallel rows from above, on high as on medium (where it was off). Hex-tile bombing (three copies at the corners
+of a triangle grid, each turned and moved, joined by height, the copy's normal turned back by the transpose) fixes it; a
+layer with a direction (cobbles in rows, rock in beds) keeps its turn (`spin: 0`, the default for cobble and rock — the
+valley's cobble is asphalt, so it sets `spin: 1`). And in a realm's `src`, a line holds several `P(...)` calls: a `//`
+comment after the first one comments out the rest, and the page dies on "unknown material".
+WebGPU's translator (naga) refused the first hex read: `B[i].xy = ...` (a swizzle written into an array element) is
+"Can't lookup field on this type". The read is three calls to one function that adds into running sums instead; the
+weights still come out as (nearness³ × 2^(9h))², normalised. `site-check.mjs --webgpu` caught it; the WebGL checks did not.

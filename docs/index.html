@@ -774,6 +774,31 @@ const LR = { VERSION: '1.0', THREE };
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;      // 0..1
   };
   LR.fbm = (x, y, oct = 5, gain = 0.5, lac = 2.03) => { let s = 0, a = 0.5, n = 0; for (let i = 0; i < oct; i++) { s += a * LR.noise(x, y); n += a; x = x * lac + 17.3; y = y * lac - 9.1; a *= gain; } return s / n; };
+  // gullies down a slope (after Clay John's "Eroded Terrain Noise", the idea of Fewes): in each cell of a jittered grid,
+  // stripes across the fall line, blended by distance — so they run downhill; each octave follows the slope the octaves
+  // before it made, so gullies branch as they climb.  World units: (x, z) metres, (gx, gz) the slope there (rise per metre),
+  // cell the first octave's cell (m), amp its depth (m).  → [height (m, about ±amp·1.5), d/dx, d/dz].  No slope, no gullies.
+  LR.erode = (x, z, gx, gz, cell, amp, oct = 3, o = {}) => {
+    const S = o.stripes || 1.25, B = o.branch === undefined ? 1.2 : o.branch, gain = o.gain || 0.45, TAU = Math.PI * 2; let h = 0, hx = 0, hz = 0, c = cell, A = amp;
+    const steep = LR.sat(Math.hypot(gx, gz) * 2.2);
+    for (let k = 0; k < oct; k++) {
+      const sx = gx + hx * B, sz = gz + hz * B, dx = sz * S, dz = -sx * S;          // across the fall line
+      const px = x / c, pz = z / c, ix = Math.floor(px), iz = Math.floor(pz), fx = px - ix, fz = pz - iz; let v = 0, vx = 0, vz = 0, wt = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const qx = fx - i - h2(ix + i, iz + j + 911) * 0.5 - 0.25, qz = fz - j - h2(ix + i + 577, iz + j) * 0.5 - 0.25, w = Math.exp(-(qx * qx + qz * qz) * 2), m = (qx * dx + qz * dz) * TAU;
+        wt += w; v += Math.cos(m) * w; const s = -Math.sin(m) * w * TAU / c; vx += s * dx; vz += s * dz; }
+      h += A * v / wt * steep; hx += A * vx / wt * steep; hz += A * vz / wt * steep; c *= 0.5; A *= gain; }
+    return [h, hx, hz];
+  };
+  // value noise with its slope: [v (−1..1), dv/dx, dv/dy]
+  LR.noised = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fade(fx), v = fade(fy), du = 30 * fx * fx * (fx * (fx - 2) + 1), dv = 30 * fy * fy * (fy * (fy - 2) + 1);
+    const a = h2(xi, yi), b = h2(xi + 1, yi), c = h2(xi, yi + 1), d = h2(xi + 1, yi + 1), k1 = b - a, k2 = c - a, k4 = a - b - c + d;
+    return [(a + k1 * u + k2 * v + k4 * u * v) * 2 - 1, 2 * du * (k1 + k4 * v), 2 * dv * (k2 + k4 * u)]; };
+  // mountains (after Inigo Quilez's terrain: each octave is damped where the octaves before it are steep, so the slopes stay
+  // clean and the detail gathers on the crests and in the valley floors; each octave turned, so no grid).  About −1..1
+  LR.range = (x, y, oct = 7) => { let s = 0, b = 0.5, dx = 0, dy = 0;
+    for (let i = 0; i < oct; i++) { const n = LR.noised(x, y); dx += n[1]; dy += n[2]; s += b * n[0] / (1 + dx * dx + dy * dy); b *= 0.5; const tx = 1.6 * x - 1.2 * y + 5.2, ty = 1.2 * x + 1.6 * y + 1.7; x = tx; y = ty; }
+    return s; };
   LR.ridge = (x, y, oct = 5) => { let s = 0, a = 0.5, n = 0, w = 1; for (let i = 0; i < oct; i++) { let v = 1 - Math.abs(LR.noise(x, y) * 2 - 1); v *= v * w; w = LR.sat(v * 2); s += a * v; n += a; x = x * 2.07 + 5.2; y = y * 2.07 + 1.7; a *= 0.5; } return s / n; };
 
   // keyframe track: LR.track([[t, v], …]) → f(t); v is a number or an array; smooth between keys
@@ -821,7 +846,7 @@ const LR = { VERSION: '1.0', THREE };
     uWx: v(new THREE.Vector4(0, 0, 0, 0)),                                         // wet, puddle, snow cover, season (0 summer … 1 winter)
     uWx2: v(new THREE.Vector4(0, 0, 0, 0)),                                        // rain rate, snowfall rate, lamps on 0..1, lightning flash
     uWind: v(new THREE.Vector4(0.8, 0.6, 0.3, 0)),                                 // dir x, dir z, strength, spare
-    uTopo: v(null), uTopoRect: v(new THREE.Vector4(-192, -192, 1 / 384, 1 / 384)),
+    uTopo: v(null), uTopoRect: v(new THREE.Vector4(-192, -192, 1 / 384, 1 / 384)), uTopoUnder: v(0),
     uNoise: v(null), uMatA: v(null), uMatB: v(null),
     uSunDir: v(new THREE.Vector3(0.4, 0.8, 0.3)), uSunCol: v(new THREE.Vector3(8, 7.5, 6.5)),   // the key light (sun or moon) as it reaches the ground
     uSkyAmb: v(new THREE.Vector3(0.6, 0.8, 1.1)), uGroundAmb: v(new THREE.Vector3(0.2, 0.2, 0.15)),
@@ -858,8 +883,18 @@ uniform float uTime; uniform float uFrame; uniform vec4 uRes; uniform vec3 uCamP
 #define LODK exp2(uLod)
 uniform mat4 uViewProj, uInvViewProj, uPrevViewProj, uView, uProj, uInvProj;
 uniform vec4 uWx, uWx2, uWind; uniform sampler2D uNoise;
+// how much of a ripple of wavelength wl (in its layer's units scaled to metres) a pixel can hold: a ring a few cm across
+// drawn where a pixel spans more than half of it beats against the pixel grid, and far wet paving showed rows of chevrons
+float pxFoot(vec3 wp, vec3 Ng){ vec3 v = uCamPos - wp; float d = length(v); return d * uRes.w * 1.3 / max(abs(dot(v / d, Ng)), 0.12); }      // metres one pixel spans on a surface
+float rippleKeep(vec3 wp, vec3 Ng, float wl){ return 1.0 - smoothstep(0.25 * wl, 0.55 * wl, pxFoot(wp, Ng)); }
 float viewZ(float d){ return uNearFar.x * uNearFar.y / (uNearFar.y - d * (uNearFar.y - uNearFar.x)); }
 vec3 worldAt(vec2 uv, float d){ vec4 p = uInvViewProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+// where the land's painted layers are read (35_terrain's splat, 0.5 m): a way's side, a drift of leaves, a patch of grass
+// are painted as smooth curves, and read where they lie they were ruled edges and polygons underfoot.  Read a metre or two
+// off by a noise of three sizes, an edge wanders round clods and tufts.  The land and the grass both read it so: the
+// blades stand where the ground under them is drawn as turf.
+vec2 landWarp(vec2 xz){ vec4 a = textureLod(uNoise, xz * 0.093 + 0.17, 0.0), b = textureLod(uNoise, xz * 0.41 + 0.29, 0.0), c = textureLod(uNoise, xz * 1.7 + 0.53, 0.0);
+  return (a.rg - 0.5) * 5.0 + (b.ba - 0.5) * 1.6 + (c.rg - 0.5) * 0.5; }
 `;
   // wind: one travelling gust field shared by grass, leaves, cloth, smoke
   C.wind = `
@@ -875,6 +910,10 @@ float gustAt(vec2 xz, float t){
   C.gout = `
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1; layout(location = 2) out vec4 o2;
 vec3 nrmPack(vec3 n){ vec2 e = floor(octEnc(n) * 4095.0 + 0.5); float xh = floor(e.x / 16.0), xl = e.x - xh * 16.0, yh = floor(e.y / 256.0), yl = e.y - yh * 256.0; return vec3(xh, xl * 16.0 + yh, yl) / 255.0; }
+// geometric specular anti-aliasing (Tokuyoshi & Kaplanyan): a normal that turns a lot inside one pixel widens the highlight
+// as much.  Wet asphalt at roughness 0.1 over its scan's normal map fell as rows of chevrons, the sky's glint sampled
+// between grains; roughness is perceptual (GGX alpha = r squared).  Call it where control flow is uniform (derivatives).
+float specAA(vec3 N, float r){ vec3 a = dFdx(N), b = dFdy(N); float k = min(0.5 * (dot(a, a) + dot(b, b)), 0.18); return sqrt(sqrt(min(r * r * r * r + k, 1.0))); }
 void writeG(vec3 albedo, float ao, vec3 N, float rough, float metal, float trans, float emis, float snow){
   o0 = vec4(sqrt(sat(albedo)), ao); o1 = vec4(nrmPack(N), rough); o2 = vec4(metal, trans, sqrt(sat(emis / 64.0)), snow);
 }
@@ -930,10 +969,13 @@ float applyWeather(inout vec3 albedo, inout vec3 N, inout float rough, inout flo
       // field alone a whole square lay under one sheet (a flood, and the next square dry); with the finer one laid in, the
       // pools are one to four metres, about a fifth of open paving when full, stone tops standing out along their edges
       float lvl = uWx.y * 0.737 - h * 0.55 - (nz.r * 0.55 + nzf * 0.45) + (nz.g - 0.5) * 0.14;
-      float p = smoothstep(0.0, 0.05, lvl) * pud * open * smoothstep(0.85, 0.97, Ng.y);
+      // the water line on the stone's own relief: sharp up close (stone tops out of the water), and wider as a pixel spans
+      // more of that relief: a hard line on asphalt's millimetre grain, seen a few metres off, fell as rows of chevrons
+      float p = smoothstep(0.0, 0.05 + 0.3 * smoothstep(0.002, 0.02, pxFoot(wp, Ng)), lvl) * pud * open * smoothstep(0.85, 0.97, Ng.y);
       if (p > 0.0) {
         vec2 rp = vec2(0.0);
-        if (uWx2.x > 0.02) rp = (rippleLayer(wp.xz * 2.3, uTime * 1.1) + rippleLayer(wp.xz * 4.1 + 7.7, uTime * 1.35) * 0.6) * 0.07 * uWx2.x * open;
+        if (uWx2.x > 0.02) { float k1 = rippleKeep(wp, Ng, 0.06), k2 = rippleKeep(wp, Ng, 0.033);
+          if (k1 > 0.0) rp = (rippleLayer(wp.xz * 2.3, uTime * 1.1) * k1 + (k2 > 0.0 ? rippleLayer(wp.xz * 4.1 + 7.7, uTime * 1.35) * 0.6 * k2 : vec2(0.0))) * 0.07 * uWx2.x * open; }
         vec3 flatN = normalize(vec3(rp.x, 1.0, rp.y));
         N = normalize(mix(N, flatN, p)); rough = mix(rough, 0.035, p); albedo *= mix(1.0, 0.45, p); ao = mix(ao, 1.0, p * 0.7);
       }
@@ -1327,7 +1369,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
   // gi = rays per half-size pixel of the screen-space bounce (0: sky light and occlusion only).
   LR.TIERS = {
     low:    { name: 'low',    mat: 512,  aniso: 4, shadow: 1024, cascades: 2, shadowDist: 70,  shadowTaps: 4, ao: 0, vol: 8,  scaleMin: 0.4,  scaleMax: 1.0,  dprCap: 1.5,  grass: 0.4, grassDist: 40, treeNear: 22, treeMid: 70,  fx: 0.5, bloom: 4, pom: 0, gi: 0, contact: 0, ssr: 0, mirror: 8, lights: 8,  topo: 1024, env: 64,  taaSharp: 0.5 },
-    medium: { name: 'medium', mat: 512,  aniso: 4, shadow: 2048, cascades: 3, shadowDist: 110, shadowTaps: 5, ao: 1, vol: 12, scaleMin: 0.5,  scaleMax: 0.85, dprCap: 1.25, grass: 0.7, grassDist: 55, treeNear: 30, treeMid: 95,  fx: 0.75, bloom: 5, pom: 0, gi: 2, contact: 0, ssr: 12, mirror: 12, lights: 12, topo: 2048, env: 128, taaSharp: 0.5 },
+    medium: { name: 'medium', mat: 512,  aniso: 8, shadow: 2048, cascades: 3, shadowDist: 110, shadowTaps: 5, ao: 1, vol: 12, scaleMin: 0.5,  scaleMax: 0.85, dprCap: 1.25, grass: 0.7, grassDist: 55, treeNear: 30, treeMid: 95,  fx: 0.75, bloom: 5, pom: 0, gi: 2, contact: 0, ssr: 12, mirror: 12, lights: 12, topo: 2048, env: 128, taaSharp: 0.5 },
     high:   { name: 'high',   mat: 768,  aniso: 8, shadow: 2048, cascades: 3, shadowDist: 140, shadowTaps: 8, ao: 2, vol: 16, scaleMin: 0.6,  scaleMax: 1.0,  dprCap: 1.5,  grass: 1.0, grassDist: 70, treeNear: 38, treeMid: 120, fx: 1, bloom: 6, pom: 1, gi: 3, contact: 8, ssr: 18, mirror: 18, lights: 16, topo: 2048, env: 128, taaSharp: 0.45 },
     ultra:  { name: 'ultra',  mat: 1024, aniso: 16, shadow: 4096, cascades: 3, shadowDist: 170, shadowTaps: 8, ao: 3, vol: 24, scaleMin: 0.75, scaleMax: 1.0,  dprCap: 2,    grass: 1.4, grassDist: 85, treeNear: 48, treeMid: 150, fx: 1.25, bloom: 6, pom: 1, gi: 5, contact: 12, ssr: 26, mirror: 24, lights: 24, topo: 2048, env: 256, taaSharp: 0.4 },
   };
@@ -3092,6 +3134,9 @@ void main(){
   // ── what a direction of sky looks like (shared by the picture and the environment map) ───────────────────────────
   LR.chunk.sky = `
 uniform sampler2D uSkyLUT; uniform sampler2D uEnv;
+#ifdef SKYC
+uniform float uSkyC;
+#endif
 uniform vec3 uSunDirT, uMoonDir, uSunDisc, uMoonE, uCloudSun, uCloudDir; uniform mat3 uStarRot; uniform float uNight, uCloudDark;
 vec3 skyLUT(vec3 rd){ float el = asin(clamp(rd.y, -1., 1.)), x = sign(el) * sqrt(abs(el) / (PI * .5)); return textureLod(uSkyLUT, vec2(atan(rd.z, rd.x) / TAU, x * .5 + .5), 0.).rgb; }
 vec3 envAt(vec3 d, float lod){ return textureLod(uEnv, octEnc(d) * (1.0 - 2.0 / 64.0) + 1.0 / 64.0, lod).rgb; }
@@ -3100,6 +3145,27 @@ vec3 envAt(vec3 d, float lod){ return textureLod(uEnv, octEnc(d) * (1.0 - 2.0 / 
 // themselves (bright crisp tops and rims, dark flat undersides) and by the sky above and the land below.  uCloud.z = 1.
 vec4 skyN3(vec3 q, float f, float ds){ float y = q.y * f, y0 = floor(y), fy = y - y0; fy = fy * fy * (3. - 2. * fy); vec2 a = q.xz * f; float lod = max(0., log2(ds * f * 128.));      // (prefiltered to the step: finer than a step is noise)
   return mix(textureLod(uNoise, a + y0 * vec2(0.317, 0.719), lod), textureLod(uNoise, a + (y0 + 1.) * vec2(0.317, 0.719), lod), fy); }
+#ifdef SKY3D
+float hgPh(float mu, float g){ float g2 = g * g; return (1. - g2) / (4. * PI * pow(1. + g2 - 2. * g * mu, 1.5)); }
+// the live sky's cumulus (75_post's cloud pass): the bank's noise volumes (64_cloud, CL.noise) — a Perlin-Worley shape eroded by a
+// Worley fbm, as games draw cloud (Nubis): the map (cloudField) is each column's coverage; the shape is remapped against it so a
+// thin cover leaves only the shape's cores; the detail bites cauliflower into the tops and frays the base into wisps
+uniform highp sampler3D tSkyN3, tSkyDet;
+float skyRm(float v, float a, float b, float c, float d){ return c + (v - a) / (b - a) * (d - c); }
+float skyCu(vec3 q, bool det, float ds){
+  float m = cloudField(q.xz); if (m < 0.004) return 0.;
+  float hg = (q.y - 1400.) / 750.; if (hg <= 0. || hg >= 1.) return 0.;
+  vec3 p = q + vec3(uCloudOff.x, 0., uCloudOff.y) * 9000.;
+  vec4 n = textureLod(tSkyN3, p * vec3(1. / 2600., 1. / 1900., 1. / 2600.), 0.);      // (cells of 200–650 m: towers and their lobes)
+  float lowF = n.g * 0.625 + n.b * 0.25 + n.a * 0.125, sh = sat(skyRm(n.r, lowF - 1., 1., 0., 1.));
+  float top = 0.32 + 0.68 * sat(m * 1.2), prof = smoothstep(0.0, 0.05, hg) * smoothstep(top, top * 0.55, hg) * mix(1.0, 0.8, hg);      // (a flat base, a rounded crown whose height the cover sets)
+  float cov = m * 0.88, d = sat(skyRm(sh * prof, 1. - cov, 1., 0., 1.)) * cov;
+  if (d <= 0. || !det) return d;
+  vec4 e = textureLod(tSkyDet, p / 330. + vec3(uCloudOff.z, 0.13, uCloudOff.w) * 3., 0.);      // (cells of 40–160 m)
+  float fd = e.r * 0.7 + e.g * 0.3; fd = mix(fd, 1. - fd, smoothstep(0.08, 0.3, hg));      // (Worley as it is frays the base into wisps; turned over it leaves round billows above)
+  return sat(skyRm(d, fd * 0.42, 1., 0., 1.));
+}
+#else
 float skyCu(vec3 q, bool det, float ds){
   float m = cloudField(q.xz); if (m < 0.004) return 0.;
   float hg = (q.y - 1400.) / 750., top = 0.3 + 0.7 * sat(m * 1.25);
@@ -3113,11 +3179,34 @@ float skyCu(vec3 q, bool det, float ds){
     d = sat((d - mix(1. - f2, f2, low) * 0.35) / 0.65); }
   return sat(d * 3.2);
 }
+#endif
 vec4 cloudsVol(vec3 rd, vec3 skyc){
   float y0 = 1400. - uCamPos.y, y1 = 2150. - uCamPos.y; if (rd.y < 0.012) return vec4(0.);
-  float ta = y0 / rd.y, tb = min(y1 / rd.y, ta + 9000.); float jit = ign(gl_FragCoord.xy);
-  const int N = 56; float ds = max((tb - ta) / float(N), 12.), T = 1., mu = dot(rd, uCloudDir); vec3 S = vec3(0.), L = uCloudDir;
+  float ta = y0 / rd.y, tb = min(y1 / rd.y, ta + 9000.);
+#if defined(SKYC_PASS) && !defined(SKYC_FILM)
+  float jit = fract(ign(gl_FragCoord.xy) + mod(uFrame, 32.0) * 0.618034);      // (a new start every frame: the history averages them)
+#else
+  float jit = ign(gl_FragCoord.xy);
+#endif
+#ifndef CLOUD_STEPS
+#define CLOUD_STEPS 56
+#endif
+  const int N = CLOUD_STEPS; float ds = max((tb - ta) / float(N), 12.), T = 1., mu = dot(rd, uCloudDir); vec3 S = vec3(0.), L = uCloudDir;
   vec3 up = skyLUT(vec3(0., 1., 0.)) * 1.6, side = skyLUT(normalize(vec3(rd.x, 0.15, rd.z))) * 0.8, below = up * 0.22 + uCloudSun * 0.05;
+#ifdef SKY3D
+  // light: three phase lobes (a broad forward one, a sharp one that silvers an edge against the sun, a back one) for the light
+  // scattered once, and two more octaves of it, each wider and through less of the cloud (light scattered many times: Wrenninge);
+  // powder darkens the thin near side of a cloud, where little light has scattered in yet (not when it is between the eye and the sun)
+  ta = max(ta, 0.); ds = max((tb - ta) / float(N), 10.);
+  float ph0 = (hgPh(mu, 0.6) * 0.62 + hgPh(mu, 0.9) * 0.12 + hgPh(mu, -0.25) * 0.26) * 4. * PI, ph1 = (hgPh(mu, 0.3) * 0.75 + hgPh(mu, -0.12) * 0.25) * 4. * PI, ph2 = hgPh(mu, 0.12) * 4. * PI;
+  for (int i = 0; i < N; i++) { float tq = ta + (float(i) + jit) * ds; if (tq > tb) break; vec3 q = uCamPos + rd * tq; float d = skyCu(q, true, ds) * 2.4; if (d <= 0.) continue;
+    float od = 0., lt = 0., ls = 20.; for (int j = 0; j < 4; j++) { vec3 r = q + L * (lt + ls * 0.5); od += skyCu(r, j == 0, ls) * 2.4 * ls; lt += ls; ls *= 3.; }
+    od *= 0.011; float hg = sat((q.y - 1400.) / 750.);
+    float powder = mix(1. - 0.75 * exp(-od * 5.), 1., smoothstep(-0.2, 0.7, mu));
+    float sun = (exp(-od) * ph0 + 0.5 * exp(-od * 0.35) * ph1 + 0.25 * exp(-od * 0.12) * ph2) * powder;
+    vec3 col = uCloudSun * sun * (1. - 0.75 * uCloudDark) + mix(below, up, smoothstep(0.0, 0.7, hg)) * (0.3 + 0.7 * hg) + side * 0.15;
+    float a = 1. - exp(-d * 0.011 * ds); S += T * a * col; T *= 1. - a; if (T < 0.02) break; }
+#else
   float hgF = (1. - 0.36) / (4. * PI * pow(1. + 0.36 - 1.2 * mu, 1.5)), hgB = (1. - 0.09) / (4. * PI * pow(1. + 0.09 + 0.6 * mu, 1.5)), ph = mix(hgF, hgB, 0.25) * 4. * PI;
   for (int i = 0; i < N; i++) { float tq = ta + (float(i) + jit) * ds; if (tq > tb) break; vec3 q = uCamPos + rd * tq; float d = skyCu(q, true, ds); if (d <= 0.) continue;
     float od = 0.; float lt = 0., ls = 25.; for (int j = 0; j < 3; j++) { vec3 r = q + L * (lt + ls * 0.5); od += skyCu(r, j == 0, ls) * ls; lt += ls; ls *= 3.2; }
@@ -3125,7 +3214,9 @@ vec4 cloudsVol(vec3 rd, vec3 skyc){
     float sun = (exp(-od) + 0.45 * exp(-od * 0.3) + 0.2 * exp(-od * 0.08)) * ph * (1. - exp(-d * 6.) * 0.25);
     vec3 col = uCloudSun * sun * (1. - 0.75 * uCloudDark) + mix(below, up, smoothstep(0.0, 0.7, hg)) * (0.35 + 0.65 * hg) + side * 0.15;
     float a = 1. - exp(-d * 0.011 * ds); S += T * a * col; T *= 1. - a; if (T < 0.02) break; }
+#endif
   float al = 1. - T; if (al < 0.002) return vec4(0.); vec3 col = S / al;
+  col *= mix(1.0, 0.4, smoothstep(-0.02, -0.2, uSunDirT.y));      // (moonlit cumulus stays dim: at full strength they read as day clouds on a night sky, 2.5× the flat layer's)
   float haze = 1. - exp(-ta / 42000.); col = mix(col, skyc * 1.15 + uCloudSun * 0.06, haze);
   return vec4(col, al * (1. - haze * haze * 0.5));
 }
@@ -3182,7 +3273,10 @@ vec3 moonAt(vec3 rd, out float disc){
 }
 // full: stars, discs.  for the environment map pass false.
 vec3 skyAt(vec3 rd, bool full){
-  vec3 c = skyLUT(rd);
+  // the table no lower than 1.15° up: its last degree over the horizon (and its planet below) comes out nearly black, and
+  // past the land's edge, or between peaks where the land is low, that was a dark band at eye level across the whole view
+  // (2026-12-14; scripts/probe-pixel.mjs shows nothing is drawn there).  The world ends in its air, not on a floor.
+  vec3 c = skyLUT(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z)));
   float below = smoothstep(0.0, -0.06, rd.y);
   if (full) {
     float md; vec3 moon = moonAt(rd, md);
@@ -3192,6 +3286,11 @@ vec3 skyAt(vec3 rd, bool full){
     c += uSunDisc * smoothstep(0.999958, 0.999982, mu) * (1. - below);
     c += uSunDisc * 2.2e-5 * pow(sat(mu), 900.) * (1. - below);
   }
+#ifdef SKYC
+  // the live page's sky clouds are real cumulus marched at a quarter of the picture, kept over frames and laid over the sky
+  // after this pass (75_post, the sky-cloud pass: the light pass already reads all the textures a WebGPU stage may)
+  if (full && uSkyC > 0.5) return c;
+#endif
   vec4 cl = cloudsAt(rd, c, full);
   return mix(c, cl.rgb, cl.a);
 }
@@ -3607,6 +3706,13 @@ void main(){
 {
   const T = THREE;
   const L = (LR.land = { half: 256, res: 0.5, far: 4096, waterY: -1e9 });
+  // the walker's prints: where each foot came down (the last 64; the oldest is replaced), pressed into soft ground by the land
+  // shader (70_render, PRINTS).  uPrint: x, z, heading (rad), time it was made · uPrintB: half-length, half-width, centre ahead (m)
+  const NPRINT = (L.NPRINT = 64);
+  L.prints = { n: 0, U: { uPrint: { value: Array.from({ length: NPRINT }, () => new T.Vector4(0, 0, 0, -1e5)) }, uPrintB: { value: Array.from({ length: NPRINT }, () => new T.Vector4(0.2, 0.1, 0, 0)) } } };
+  L.addPrint = (x, z, yaw, t, len = 0.2, wid = 0.1, fwd = 0) => { const k = L.prints.n++ % NPRINT; L.prints.U.uPrint.value[k].set(x, z, yaw, t); L.prints.U.uPrintB.value[k].set(len, wid, fwd, 0); };
+  L.clearPrints = () => { for (const v of L.prints.U.uPrint.value) v.w = -1e5; };
+  LR.on('avatarstep', (e) => L.addPrint(e.p[0], e.p[2], e.yaw || 0, LR.wx ? LR.wx.time || 0 : 0, e.len, e.wid, e.fwd));
 
   // LR.land.create({ height:(x,z)=>m, half:256, res:.5, far:4096, biome:(x,z,h,slope)=>[forest,rock,snow] })
   L.create = (o) => {
@@ -3695,8 +3801,12 @@ void main(){
   const chunk = (x0, z0, size, step, inner, outer, coarse) => {
     const n = Math.round(size / step), row = n + 1;
     const nv = row * row, P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), B = new Uint8Array(nv * 4), I = []; let v = 0, lo = 1e9, hi = -1e9;
-    const raw = inner ? L.h : (x, z) => (Math.max(Math.abs(x), Math.abs(z)) <= L.half ? L.h(x, z) : L.fn(x, z));
+    // outside the edited grid every height is the realm's function, read five times a vertex (normal, four biome reads):
+    // remembered per chunk, the far rings cost a quarter of that
+    const memo = new Map(), fn = (x, z) => { const k = (x + 8192) * 32768 + (z + 8192); let h = memo.get(k); if (h === undefined) { h = L.fn(x, z); memo.set(k, h); } return h; };
+    const raw = inner ? L.h : (x, z) => (Math.max(Math.abs(x), Math.abs(z)) <= L.half ? L.h(x, z) : fn(x, z));
     const hAt = (x, z) => {
+      if (outer >= L.far * 2 - 1e-6 && (Math.abs(Math.abs(x) - outer) < 1e-6 || Math.abs(Math.abs(z) - outer) < 1e-6)) return raw(x, z) - 600;
       if (coarse) { const ex = Math.abs(Math.abs(x) - outer) < 1e-6, ez = Math.abs(Math.abs(z) - outer) < 1e-6;
         if (ex && !ez) { const a = Math.floor(z / coarse) * coarse, t = (z - a) / coarse; if (t > 1e-6) return raw(x, a) * (1 - t) + raw(x, a + coarse) * t; }
         else if (ez && !ex) { const a = Math.floor(x / coarse) * coarse, t = (x - a) / coarse; if (t > 1e-6) return raw(a, z) * (1 - t) + raw(a + coarse, z) * t; } }
@@ -3705,7 +3815,7 @@ void main(){
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
       const x = x0 + i * step, z = z0 + j * step, y = hAt(x, z), e = Math.max(step, 0.75); const dx = raw(x + e, z) - raw(x - e, z), dz = raw(x, z + e) - raw(x, z - e), l = Math.hypot(dx, 2 * e, dz), ny = (2 * e) / l;
       P[v * 3] = x; P[v * 3 + 1] = y; P[v * 3 + 2] = z; N[v * 4] = Math.round((-dx / l) * 127); N[v * 4 + 1] = Math.round(ny * 127); N[v * 4 + 2] = Math.round((-dz / l) * 127);
-      // the far rings' vertices are 8 and 64 m apart: a biome read at each one alone (forest or rock, by its own slope) is
+      // the far rings' vertices are 8 and 32 m apart: a biome read at each one alone (forest or rock, by its own slope) is
       // interpolated into a grid of diamonds you can see from the valley.  There it is the mean of four reads round the vertex.
       let bi = [0, 0, 0]; if (L.biome) { if (inner || step < 8) bi = L.biome(x, z, y, 1 - ny); else { const q = step * 0.5; for (const [ox, oz] of [[-q, -q], [q, -q], [-q, q], [q, q]]) { const px = x + ox, pz = z + oz, h0 = raw(px, pz), ddx = raw(px + q, pz) - raw(px - q, pz), ddz = raw(px, pz + q) - raw(px, pz - q), b = L.biome(px, pz, h0, 1 - (2 * q) / Math.hypot(ddx, 2 * q, ddz)); bi[0] += b[0] / 4; bi[1] += b[1] / 4; bi[2] += b[2] / 4; } } } B[v * 4] = Math.round(LR.sat(bi[0]) * 255); B[v * 4 + 1] = Math.round(LR.sat(bi[1]) * 255); B[v * 4 + 2] = Math.round(LR.sat(bi[2]) * 255); B[v * 4 + 3] = inner ? 255 : 0;
       if (y < lo) lo = y; if (y > hi) hi = y; v++;
@@ -3740,13 +3850,17 @@ void main(){
     const join = (list) => { let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; } const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), B = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0; const box = new T.Box3();
       for (const g of list) { P.set(g.attributes.position.array, v * 3); N.set(g.attributes.normal.array, v * 4); B.set(g.attributes.biome.array, v * 4); const ix = g.index.array; for (let k = 0; k < ix.length; k++) I[i + k] = ix[k] + v; v += g.attributes.position.count; i += ix.length; g.dispose(); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('biome', new T.BufferAttribute(B, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; };
-    // ring 0: 1 m inside ±128 · ring 1: 2 m to ±256 · ring 2: 8 m to ±1024 · ring 3: 64 m to ±far
+    // ring 0: 1 m inside ±128 · ring 1: 2 m to ±256 · ring 2: 8 m to ±1024 · ring 3: 32 m to ±far · ring 4: 128 m to ±2·far (at 64 m the mountains
+    // were facets you could count: a face a kilometre off is a dozen pixels a step)
     const ring = (inner, outer, cs, step, isInner, shadow, coarse, merged) => { const q = [[], [], [], []];
       for (let z = -outer; z < outer; z += cs) for (let x = -outer; x < outer; x += cs) { if (x >= -inner && x + cs <= inner && z >= -inner && z + cs <= inner) continue; const c = chunk(x, z, cs, step, isInner, outer, coarse); tris += c.tris; if (merged) q[(x + cs / 2 > 0 ? 1 : 0) + (z + cs / 2 > 0 ? 2 : 0)].push(c.g); else put(c.g, shadow); }
       if (merged) for (const l of q) if (l.length) put(join(l), false); };
     const r0 = Math.min(128, half);
     ring(0, r0, 64, 1, true, true, half > r0 ? 2 : 8); if (half > r0) ring(r0, half, 128, 2, true, true, 8);
-    ring(half, 1024, 256, 8, false, false, 64, true); ring(1024, L.far, 1024, 64, false, false, 0, true);
+    ring(half, 1024, 256, 8, false, false, 32, true); ring(1024, L.far, 1024, 32, false, false, 128, true);
+    // and out to the horizon: 128 m to twice `far` (the camera sees 9 km; without it, where the land is low, its edge was a
+    // ruled line across the view with sky under it), the last row let down so the land ends below its own skyline
+    ring(L.far, L.far * 2, 2048, 128, false, false, 0, true);
     W.stats.tris += tris; L.tris = tris; L.built = true;
     return L;
   };
@@ -5337,7 +5451,7 @@ void main(){
       else if (this.wasAir) {   // down: both feet take the ground — from a hop under the hips; from a flight where they reached for it — and the knees take the speed
         const fromFlight = this.flyW > 0.3 || (wg.hold || 0) > 0, Ld = st.landing || {}, fs0 = Ld.fs !== undefined ? Ld.fs : sp, vy0 = Ld.vy !== undefined ? Ld.vy : this.vy;
         F.forEach((q, i) => { let p = this.home(L[i], st.x + vx * 0.05, st.z + vz * 0.05, h, k); if (fromFlight) { const hm = p, d = Math.hypot(q.p[0] - hm[0], q.p[2] - hm[1]), lim = a.reach * 1.9; p = d > lim ? [hm[0] + ((q.p[0] - hm[0]) * lim) / d, hm[1] + ((q.p[2] - hm[1]) * lim) / d] : [q.p[0], q.p[2]]; }
-          const gy = floorY(p[0], p[1], this.y + 0.3); q.pitch0 = this.now && this.now.limbs[L[i].name] ? this.now.limbs[L[i].name].pitch || 0 : 0; q.on = true; q.p = [p[0], gy, p[1]]; q.n = floorN(p[0], p[1], gy, L[i].ball * 1.5); q.yaw = h; q.pitch = q.pitch0; q.since = 0; q.u = 1; q.k = ++this.count; this.events.push({ foot: i, p: q.p.slice(), speed: fromFlight ? fs0 : -this.vy }); });
+          const gy = floorY(p[0], p[1], this.y + 0.3); q.pitch0 = this.now && this.now.limbs[L[i].name] ? this.now.limbs[L[i].name].pitch || 0 : 0; q.on = true; q.p = [p[0], gy, p[1]]; q.n = floorN(p[0], p[1], gy, L[i].ball * 1.5); q.yaw = h; q.pitch = q.pitch0; q.since = 0; q.u = 1; q.k = ++this.count; this.events.push({ foot: i, p: q.p.slice(), speed: fromFlight ? fs0 : -this.vy, yaw: h }); });
         if (fromFlight) { this.dipV += LR.clamp(1.5 + 0.12 * fs0 + 0.35 * Math.max(0, -vy0), 0, 3.6); this.landT = 0; this.flyK = 0; this.flyW = 0; this.reachK = 0; }      // (the give: about a fifth of a metre, down in a tenth of a second, up in four)
         else this.dipV += Math.min(2.9, Math.max(0, -this.vy - 1) * a.dip * 0.9);
         this.last = -1; this.airB = 0; this.pc = Math.min(this.pc, this.y + S.ride); }
@@ -5359,7 +5473,7 @@ void main(){
         F.forEach((q, i) => { q.since += dt; if (q.on) return; const l = L[i]; q.u = Math.min(1, q.u + dt / q.T); const rem = (1 - q.u) * q.T, p = this.home(l, st.x + vx * rem, st.z + vz * rem, h, k), tx = p[0] + dir[0] * half, tz = p[1] + dir[1] * half;
           if (!q.from) q.from = q.p.slice(); const gy = floorY(tx, tz, this.y + 0.3), e = q.u * q.u * (3 - 2 * q.u); q.tgt = [tx, gy, tz]; q.e = e; const x = lerp(q.from[0], tx, e), z = lerp(q.from[2], tz, e), s = Math.sin(Math.PI * q.u), lift = lerp(a.lift[0], a.lift[1], k) * (0.55 + 0.45 * sat(sp / a.walk));
           q.p = [x, Math.max(lerp(q.from[1], gy, e) + lift * s, floorY(x, z, this.y + 0.3) + 0.04 * s), z]; q.pitch = Math.min(a.toe, 48 * q.T) * Math.sin(TAU * q.u) * (q.u < 0.5 ? 1 : 0.55) * (0.5 + 0.5 * sat(sp / a.walk)) + (q.liftPitch || 0) * (1 - sm(q.u / 0.35)); q.yaw = (q.fromYaw === undefined ? h : q.fromYaw) + LR.wrapPi(h - (q.fromYaw === undefined ? h : q.fromYaw)) * e; q.n = [0, 1, 0];
-          if (q.u >= 1) { q.on = true; q.p = [tx, gy, tz]; q.n = floorN(tx, tz, gy, l.ball * 1.5); q.yaw = h; q.pitch = 0; q.since = 0; q.from = null; q.k = ++this.count; this.dipV += a.dip * (0.25 + 0.75 * k) * sat(sp / a.walk); this.events.push({ foot: i, p: q.p.slice(), speed: sp }); this.stepT = this.t; this.stepS = i ? -1 : 1; } });
+          if (q.u >= 1) { q.on = true; q.p = [tx, gy, tz]; q.n = floorN(tx, tz, gy, l.ball * 1.5); q.yaw = h; q.pitch = 0; q.since = 0; q.from = null; q.k = ++this.count; this.dipV += a.dip * (0.25 + 0.75 * k) * sat(sp / a.walk); this.events.push({ foot: i, p: q.p.slice(), speed: sp, yaw: h }); this.stepT = this.t; this.stepS = i ? -1 : 1; } });
       }
       for (const q of F) if (q.on && q.pitch0) { q.pitch = q.pitch0 * (1 - sm(q.since / 0.14)); if (q.since >= 0.14) q.pitch0 = 0; }      // (down from the air, a sole comes flat over three frames: it does not snap)
       this.wasAir = air; this.vy = st.vy || 0;
@@ -6337,9 +6451,11 @@ void main(){
   M.start = () => {
     if (!M.units.length || M.boneTex) return; if (!M.planned) M.plan();
     const W = LR.world, data = (M.boneData = new Float32Array(MAXB * 3 * 4 * ROWS)), tex = (M.boneTex = new T.DataTexture(data, MAXB * 3, ROWS, T.RGBAFormat, T.FloatType)); tex.minFilter = tex.magFilter = T.NearestFilter; tex.needsUpdate = true;
+    // the bones as they were the frame before (75_post: what moved, by how much, for the shutter)
+    M.bonePrevData = new Float32Array(data.length); M.bonePrevTex = new T.DataTexture(M.bonePrevData, MAXB * 3, ROWS, T.RGBAFormat, T.FloatType); M.bonePrevTex.minFilter = M.bonePrevTex.magFilter = T.NearestFilter; M.bonePrevTex.needsUpdate = true; M.boneT = NaN;
     if (M.units.length > ROWS) throw new Error(`more than ${ROWS} machines`);
     M.units.forEach((u, i) => { const K = u.K, kin = u.kin; if (kin.nb > MAXB) throw new Error(`machine ${u.kind}: ${kin.nb} bones (at most ${MAXB})`);
-      u.row = i; u.uBone = { value: new T.Vector4(i, 1, 0, u.avatar ? 1 : 0) };      /* (w: the walker's own body — only it carries the fault's veins, 70_render) */ const o = { tBones: { value: tex }, uBone: u.uBone }, mat = LR.render.matMech(o), smat = LR.render.matMechShadow(o); u.meshes = []; u.shadows = [];
+      u.row = i; u.uBone = { value: new T.Vector4(i, 1, 0, u.avatar ? 1 : 0) };      /* (w: the walker's own body — only it carries the fault's veins, 70_render) */ const o = { tBones: { value: tex }, uBone: u.uBone, uSoil: { value: new T.Vector4(K.spec.flight || !(K.spec.ride > 0) || !kin.limbs.length ? 0 : LR.clamp(K.spec.ride * 0.16, 0.45, 3), 0, 0, 0) } },      /* (uSoil.x: how high mud is thrown up its legs, 70_render; nothing on what flies) */ mat = LR.render.matMech(o), smat = LR.render.matMechShadow(o); u.meshes = []; u.shadows = [];
       if (!K.rest) { const rest = kin.pose(kin.restCmd()).W; K.rest = kin.bones.map((b) => rest[b[0]]); const G0 = M.geometry(u.kind, 0); K.radius = Math.max(K.spec.ride * 1.2, Math.hypot(G0.max[0] - G0.min[0], G0.max[1] - G0.min[1], G0.max[2] - G0.min[2]) * 0.6); K.tris = [0, 1, 2].map((l) => M.geometry(u.kind, l).tris); }
       for (let lod = 0; lod < 3; lod++) { const G = M.geometry(u.kind, lod), m = new T.Mesh(G.geometry, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.name = 'mech'; W.scene.add(m); u.meshes.push(m);
         const s = new T.Mesh(G.geometry, smat); s.frustumCulled = false; s.matrixAutoUpdate = false; s.visible = false; W.shadowScene.add(s); u.shadows.push(s); }
@@ -6356,7 +6472,8 @@ void main(){
   const footfallTime = (u, name, k, time) => phaseTime(u, name + ':' + k, k + u.off[name], time);
   M.footfallTime = footfallTime; M.phaseTime = phaseTime;
   M.update = (time, dt, cam) => {
-    if (!M.boneTex) return; const data = M.boneData, R = LR.render, lamps = (M.lamps = []), imp = (M.impacts = []), q = LR.gpu.tier.name === 'low' ? 0.6 : LR.gpu.tier.name === 'medium' ? 0.8 : 1, live = !LR.RENDER || LR.q('aware') === '1' || !!M.awareAt;
+    if (!M.boneTex) return; if (time !== M.boneT) { M.bonePrevData.set(M.boneData); M.bonePrevTex.needsUpdate = true; M.boneT = time; }      // (a film's sub-frame is the same instant: it keeps the frame before)
+    const data = M.boneData, R = LR.render, lamps = (M.lamps = []), imp = (M.impacts = []), q = LR.gpu.tier.name === 'low' ? 0.6 : LR.gpu.tier.name === 'medium' ? 0.8 : 1, live = !LR.RENDER || LR.q('aware') === '1' || !!M.awareAt;
     cam.updateMatrixWorld(); pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(pm); let tris = 0;
     // (the shake of the last frame is taken off only if nobody has placed the eye since: the walker and a film place it every frame)
     if (cam.position.x === shaken[0] && cam.position.y === shaken[1] && cam.position.z === shaken[2]) { cam.position.x -= lastShake[0]; cam.position.y -= lastShake[1]; cam.position.z -= lastShake[2]; }
@@ -6416,7 +6533,7 @@ void main(){
     if (far) { av.reset({ x: P.x, y: P.y, z: P.z, h }); u.pv = [P.x, P.z]; }
     const n = Math.max(1, Math.min(6, Math.ceil(dt / 0.034))), sdt = Math.min(dt, 0.2) / n, vx = dt > 1e-5 ? (P.x - u.pv[0]) / dt : 0, vz = dt > 1e-5 ? (P.z - u.pv[1]) / dt : 0, x0 = u.pv[0], z0 = u.pv[1];
     for (let i = 1; i <= n; i++) av.step(sdt, { x: x0 + ((P.x - x0) * i) / n, y: P.y, z: z0 + ((P.z - z0) * i) / n, h, vx, vz, air: !!P.air, vy: P.vy || 0, prep: P.prep || 0, look: (P.pitch || 0) / D2R, wing: P.wings, landing: P.landing });
-    u.pv = [P.x, P.z]; while (av.events.length) { const e = av.events.shift(); LR.emit('avatarstep', e); } };
+    u.pv = [P.x, P.z]; while (av.events.length) { const e = av.events.shift(), l = u.kin.limbs[e.foot] || u.kin.limbs[0]; e.len = l.ball + l.toeLen * 0.5; e.wid = l.ball * 1.05; e.fwd = l.toeLen * 0.4; LR.emit('avatarstep', e); } };      /* (len, wid: the print's half-size; fwd: its middle ahead of the ball) */
   // what a unit weighs on the page: triangles a level, bones, lamps (the checks and the HUD's numbers read this)
   M.info = () => M.units.map((u) => ({ name: u.name, kind: u.kind, bones: u.kin.nb, tris: u.K.tris, lamps: u.lampDefs ? u.lampDefs.length : 0, lod: u.lod, dist: u.dist }));
 
@@ -7586,7 +7703,7 @@ struct Ground { float y, grass, open, built, inside; vec4 cover; };
 Ground groundAt(vec2 xz){
   Ground g; vec2 luv = (xz - uLandRect.xy) * uLandRect.zw;
   g.inside = step(0.002, luv.x) * step(luv.x, 0.998) * step(0.002, luv.y) * step(luv.y, 0.998);
-  g.grass = textureLod(uSplat, luv, 0.0).a; g.cover = textureLod(uCover, luv, 0.0);
+  g.grass = textureLod(uSplat, luv + landWarp(xz) * uLandRect.zw, 0.0).a; g.cover = textureLod(uCover, luv, 0.0);
   g.y = textureLod(uHeight, ((xz + uHRect.x) * uHRect.y + 0.5) * uHRect.z, 0.0).r;
   vec2 tuv = (xz - uTopoRect.xy) * uTopoRect.zw; float th = textureLod(uTopo, tuv, 0.0).r - g.y;
   float tin = step(0.0, tuv.x) * step(tuv.x, 1.0) * step(0.0, tuv.y) * step(tuv.y, 1.0);
@@ -8019,7 +8136,7 @@ void main(){
   if (vFlow.z > 0.5) { float sp = uTime * 0.12; vec2 uv = vec2(vFlow.x * 1.3, vFlow.y * 0.22); n2 = wn(uv + vec2(0.03 * sin(uTime * 0.7), -sp * 1.7)) * 0.9 + wn(uv * 2.3 + vec2(0.4, -sp * 3.1)) * 0.7; n2 = n2.x * vec2(1.0, 0.0) + n2.y * vec2(0.0, 1.0); }
   else { float w = 0.4 + uWind.z; n2 = (wn(vWorld.xz * 0.17 + uWind.xy * uTime * 0.035 * w) + wn(vWorld.xz * 0.43 - uWind.yx * uTime * 0.05 * w + 0.3) * 0.7) * (0.25 + 0.6 * uWind.z); }
   float open = 1.0; { vec2 tuv = (vWorld.xz - uTopoRect.xy) * uTopoRect.zw; float th = textureLod(uTopo, tuv, 0.0).r; open = smoothstep(1.1, 0.25, th - vWorld.y); }
-  if (uWx2.x > 0.02) n2 += (rippleLayer(vWorld.xz * 2.6, uTime * 1.1) + rippleLayer(vWorld.xz * 4.7 + 5.0, uTime * 1.4)) * 0.5 * uWx2.x * open;
+  if (uWx2.x > 0.02) { vec3 up = vec3(0.0, 1.0, 0.0); float k1 = rippleKeep(vWorld, up, 0.053), k2 = rippleKeep(vWorld, up, 0.029); if (k1 > 0.0) n2 += (rippleLayer(vWorld.xz * 2.6, uTime * 1.1) * k1 + rippleLayer(vWorld.xz * 4.7 + 5.0, uTime * 1.4) * k2) * 0.5 * uWx2.x * open; }
   float ice = smoothstep(0.62, 0.92, uWx.w) * (vFlow.z > 0.5 ? 0.55 : 1.0);
   n2 *= 1.0 - ice * 0.93;
   vec3 N = normalize(vec3(n2.x * 0.35, 1.0, n2.y * 0.35));
@@ -9206,7 +9323,7 @@ void main(){ const vec3 B = vec3(36.0, 8.0, 36.0); float t = uTime * 0.18 + seed
 //   LR.cloud.strikeAt(time) → the strike lighting that time (or null) · LR.cloud.state(time) → the bank's numbers for that weather
 //   LR.flashLight = { p, i } the brightest flash this frame (0 when none) · LR.searchBeam = { p, dir, angle°, i } its searchlight —
 //   for the passes that light surfaces and the air from them
-//   ?off=cloud leaves the bank and its lightning out · ?strike=t:kind:rod,… adds strikes · ?clouddbg=1…4 shows what the march sees
+//   ?off=cloud leaves the bank and its lightning out · ?strike=t:kind:rod,… adds strikes · ?clouddbg=1…5 shows what the march sees (5: the light cache)
 //   ?cloudq=film draws a still with the film's cloud (and the film's sky clouds, lib/20_sky.js) · ?cloudsubs=N
 {
   const T = THREE, CL = (LR.cloud = { host: null, strikes: [], on: false });
@@ -9215,6 +9332,8 @@ void main(){ const vec3 B = vec3(36.0, 8.0, 36.0); float t = uTime * 0.18 + seed
   // may have whatever the screen (a 5K display at a share of 0.5 is 3.7 million rays: long enough for a GPU's watchdog to
   // kill the page — Chrome then blocks WebGL for the site until the browser restarts)
   const Q = { low: [0.34, 22, 3, 0.12e6], medium: [0.5, 32, 4, 0.22e6], high: [0.5, 42, 4, 0.34e6], ultra: [0.5, 54, 5, 0.5e6] };
+  // (with the light cache a step costs one fetch toward the sun, not four or five taps: high and ultra spend that on a sharper picture)
+  const QC = { high: [0.62, 42, 4, 0.55e6], ultra: [0.72, 54, 5, 0.85e6] }, qOf = t => (CL.lcOn && QC[t]) || Q[t];
   // a film drawn frame by frame (trailer.mjs: ?render=1 and the film playing) has no GPU watchdog and no frame time: the cloud at the
   // picture's own resolution and twice the steps — at half resolution a moving camera sees its jitter as a grain of blocks
   const QF = [1, 200, 7, 4.2e6];      // (film: CLOUD_FILM — a 128³ base and a 32³ detail volume, steps of a few metres inside, a fixed jitter that cannot flicker)
@@ -9281,6 +9400,16 @@ void main(){
 uniform highp sampler3D tN3, tDet; uniform vec4 uBC, uBR, uBP, uBW, uBQ, uBV, uGap; uniform mat4 uShip; uniform vec4 uHullC[2], uHullR[2];
 uniform vec4 uFl[3], uGl[3], uGlC[3], uSp, uSd, uClr; uniform sampler2D tFD; uniform mat4 uFVP; uniform vec4 uFI;
 float remap(float v, float a, float b, float c, float d){ return c + (v - a) / (b - a) * (d - c); }
+#if defined(CLOUD_FILM) || defined(CLOUD_SHARP)
+#define DENS_FILM 1
+#endif
+uniform vec4 uLCLo, uLCSz;
+#ifdef LCACHE
+// the light cache (lcFS): for each 7 m cell of the bank's box, what reaches it of the key light past the cloud beyond its first six
+// metres, at three octaves of scattering (each through less of the cloud), and how open the sky above it is
+uniform highp sampler3D tLC;
+vec4 lcAt(vec3 p){ return textureLod(tLC, (p - uLCLo.xyz) * uLCSz.xyz, 0.0); }
+#endif
 // the bank: a footprint (an ellipse whose edge wanders) and in it columns of their own — how much of each is cloud, how high its
 // tower goes (a weather map: two fields of the noise, laid flat) — under a flat base that churns, a storm's top spreading into
 // an anvil, and rags of scud under its base.  h: 0 at the base, 1 at the highest tops.  The noise travels with the bank.
@@ -9312,19 +9441,19 @@ float densAt(vec3 p, float h, float sh, float scud, bool fine){
   // round the host the cloud never opens a hole in a storm (a gap travelling with it would stay in front of it for minutes);
   // on a clear day less so — the cumulus breaks and the hull shows between its towers
   vec3 hl = (uShip * vec4(p, 1.0)).xyz; float lr = length((hl + vec3(0.0, 14.0, 0.0)) / vec3(120.0, 60.0, 78.0));
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
   lr += (0.62 - n.g) * 0.9 + (0.55 - n.b) * 0.35;      // (a film: the core round the hull lobed by the noise's own cells, not a smooth egg the erosion cannot reach)
 #endif
   float core = smoothstep(1.0, 0.3, lr), ck = 0.3 + 0.7 * uBP.z;
   base = mix(base, 0.45 + 0.55 * base, core * ck); float cov = min(0.98, uBP.y * max(sh, core * 0.95 * ck) + core * 0.25 * ck + uBP.z * 0.3 * sh * (1.0 - smoothstep(0.04, 0.3, h)));
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
   float d = sat((base - (1.0 - cov)) / 0.24);      // (a margin of fixed depth: where the outline's coverage runs out the edge stays soft enough for the erosion to carve, not a cliff it cannot bite)
 #else
   float d = remap(base, 1.0 - cov, 1.0, 0.0, 1.0);
 #endif
   if (scud > 0.001) d = max(d, remap(base, 1.0 - scud * 0.55, 1.0, 0.0, 0.7));      // (guarded: with no scud the remap divided by zero — NaN where the noise peaked, seen as rings and bubbles)
   d = max(d, core * smoothstep(0.35, 1.0, uBP.z) * 0.75 * smoothstep(0.0, 0.06, h));
-#ifndef CLOUD_FILM
+#ifndef DENS_FILM
   d *= mix(0.7, 1.0, sat(h * 3.0));
 #endif
   for (int e = 0; e < 4; e++) { vec3 v = hl - vec3(e < 2 ? 9.6 : -16.4, -28.6, (e == 0 || e == 2) ? -23.0 : 23.0); float a = -v.x, rho = length(v.yz);
@@ -9340,17 +9469,17 @@ float densAt(vec3 p, float h, float sh, float scud, bool fine){
 #ifndef CLOUD_CHEAP
   if (fine) {      // cauliflower: lobes carved by a puffy Worley fbm at 10–40 m (high in each cell's middle, eroding along the cells' borders) —
     // wispy instead in the bottom 15 %, where a weak curl of the noise pushes it about
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
     float low = 1.0 - smoothstep(0.0, 0.045, h), wisp = low * low;      // (a film: only the last few metres of the base ragged — seen from below the bank is towers' bulging sides, cauliflower)
 #else
     float low = 1.0 - smoothstep(0.0, 0.15, h), wisp = low * low;
 #endif      // (wisps only in the base: eroding cells' middles anywhere else leaves their walls — rings and bubbles)
     vec3 cu = (textureLod(tN3, np * 1.9 + 0.37, 0.0).gba - 0.5) * 0.03 * wisp;
     vec4 m = textureLod(tN3, np * 2.6 + cu + vec3(0.0, uBW.w * 0.004, uBW.w * 0.002), 0.0); float puff = m.g * 0.55 + m.b * 0.3 + m.a * 0.15;
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
     puff = sat((puff - 0.5) * 3.0 + 0.5);      // (a Worley fbm sits in a narrow band round a half: stretched to the full range, or every threshold is the same and nothing is carved)
 #endif
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
     // a film bites deep: the lobes take up to two thirds of the edge's soft margin (cauliflower 10–40 m), then a second, finer
     // scale (cells of 3–12 m from the detail volume) works their rims — puffy everywhere but the base — so the outline is
     // billows down to the pixel, not a smooth iso-surface; the body far inside (d near 1) is untouched
@@ -9358,13 +9487,13 @@ float densAt(vec3 p, float h, float sh, float scud, bool fine){
 #else
     d = remap(d, mix(1.0 - puff, puff, wisp) * uBP.w * 0.75, 1.0, 0.0, 1.0);      // (before the body is made opaque: the lobes carve the outline itself)
 #endif
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
     if (d > 0.0) { vec4 q = textureLod(tDet, (p - uBW.xyz) / 34.0 + cu * 12.0 + vec3(0.0, uBW.w * 0.02, uBW.w * 0.011), 0.0); float fp = sat((q.r * 0.65 + q.g * 0.35 - 0.5) * 3.0 + 0.5);
       d = remap(d, mix(1.0 - fp, q.b, wisp) * mix(0.42, 0.3, uBP.z), 1.0, 0.0, 1.0); }
 #endif
   }
 #endif
-#ifdef CLOUD_FILM
+#ifdef DENS_FILM
   d = sat(d * mix(12.0, 3.0, uBP.z));      // (the erosion did the shaping: this only makes the body opaque a few metres in, a defined silhouette)
 #else
   d = sat((d * mix(2.6, 1.15, uBP.z) - 0.07 * (1.0 - uBP.z)) * mix(3.2, 1.2, uBP.z));      // (opaque fast: a cumulus is clear air or white, not a film)
@@ -9409,7 +9538,10 @@ void main(){
   vec3 lo = vec3(uBC.x - uBR.x * 1.25, uBR.z - 30.0, uBC.z - uBR.y * 1.25), hi = vec3(uBC.x + uBR.x * 1.25, uBR.w + 6.0, uBC.z + uBR.y * 1.25);
   // what stands under the bank or in it loses some of its sun (the cloud's shadow over the valley, the hull darkened inside it)
   float keep = 1.0;
-  if (!sky) { vec2 hs = hitBox(wp, uSunDir, lo, hi); if (hs.y > max(hs.x, 0.0)) { float a = max(hs.x, 0.0), b = min(hs.y, a + 500.0), od = 0.0; for (int i = 0; i < 4; i++) { vec3 q = wp + uSunDir * mix(a, b, (float(i) + 0.5) / 4.0); float h, sc, sh = shapeAt(q, h, sc); if (sh + sc > 0.001) od += densAt(q, h, sh, sc, false); } od *= (b - a) / 4.0;
+  if (!sky) { vec2 hs = hitBox(wp, uSunDir, lo, hi); if (hs.y > max(hs.x, 0.0)) { float a = max(hs.x, 0.0), b = min(hs.y, a + 500.0), od = 0.0; vec3 sx = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0))), sy = cross(sx, uSunDir);
+      for (int i = 0; i < 8; i++) { float fi = float(i), ang = fi * 2.39996, rr = 18.0 * sqrt((fi + 0.5) / 8.0); vec3 q = wp + uSunDir * mix(a, b, (fi + 0.5) / 8.0) + (sx * cos(ang) + sy * sin(ang)) * rr; float h, sc, sh = shapeAt(q, h, sc); if (sh + sc > 0.001) od += densAt(q, h, sh, sc, false); } od *= (b - a) / 8.0;
+      /* (each sample a little to the side of the ray, in a disc 36 m across: the shadow is the cloud averaged over that, not its
+         detail cut sharp — with four samples straight up the ray its edge was a crisp polygon a few metres across underfoot) */
       keep = mix(1.0, exp(-od * 0.8), 0.75 * (1.0 - uCloud.x * uCloud.w * 0.8) * smoothstep(0.06, 0.3, uSunDir.y)); } }
   #ifdef CLOUD_FILM
   float jit = hash12(gl_FragCoord.xy + 17.0), mu = dot(rd, uSunDir);      // (fixed in the frame, white: a gradient noise's diagonals showed as a moiré on a still frame with no history to hide them)
@@ -9437,8 +9569,19 @@ void main(){
       if (dn <= 0.0) { empty += 1.0; t += ds; continue; } empty = 0.0;
       #ifdef CLOUD_FILM
       float od = lightOD(p, fract(jit * 7.31 + float(i) * 0.6180339));      // (the light's jitter changes along the ray: one per pixel lit whole pixels brighter or darker)
+#elif defined(LCACHE)
+      // the light from the cache past six metres; the first six walked here with the fine detail (the sunlit rim is a few metres deep)
+      vec4 lc = lcAt(p + uSunDir * 6.0); float od = 0.0; { vec3 q = p + uSunDir * (1.5 + 3.0 * jit); float h2, sc2, sh2 = shapeAt(q, h2, sc2); if (sh2 + sc2 > 0.001) od = densAt(q, h2, sh2, sc2, true) * 6.0; }
 #else
       float od = lightOD(p, jit);
+#endif
+#ifdef LCACHE
+#ifdef CLOUD_DEBUG
+      if (uBQ.w > 4.5) { o = vec4(lc.rgb * 0.25, 0.0); return; }      // ?clouddbg=5: what the light cache lets through, at the first cloud on the ray
+#endif
+      float odT = od - log(max(lc.r, 0.004));
+#else
+      float odT = od;
 #endif
       float pw = 1.0 - exp(-dn * 90.0);
       // the key light: three octaves of scattering (each lets more through, spreads wider), a forward and a back lobe — the
@@ -9451,14 +9594,18 @@ void main(){
       float dnn = dn / uBP.x, ip = (0.06 + pow(dnn, mix(0.45, 1.8, sat((h - 0.3) / 0.55)))) * pow(sat((h - 0.01) / 0.13) * 0.85 + 0.15, 0.8);
       vec3 sun = vec3(0.0); float A = 1.0, Bx = 1.0, Cg = 1.0; for (int k = 0; k < 3; k++) { sun += A * mix(mix(hgp(mu, 0.82 * Cg), hgp(mu, -0.25 * Cg), 0.2), 0.0796, 0.4) * exp(-od * Bx) * (k == 0 ? 1.0 : ip * 1.4); A *= 0.32; Bx *= 0.5; Cg *= 0.5; }
       sun *= 2.6;      // (half the light is spread evenly — a thick cloud scatters it many times — and the energy that bouncing keeps: sunlit sides bright against the sky, shadowed ones grey)
+#elif defined(LCACHE)
+      vec3 sun = vec3(0.0); float A = 1.0, Bx = 1.0, Cg = 1.0; for (int k = 0; k < 3; k++) { sun += A * mix(hgp(mu, 0.82 * Cg), hgp(mu, -0.25 * Cg), 0.2) * exp(-od * Bx) * (k == 0 ? lc.r : k == 1 ? lc.g : lc.b); A *= 0.5; Bx *= 0.4; Cg *= 0.5; }
 #else
       vec3 sun = vec3(0.0); float A = 1.0, Bx = 1.0, Cg = 1.0; for (int k = 0; k < 3; k++) { sun += A * mix(hgp(mu, 0.82 * Cg), hgp(mu, -0.25 * Cg), 0.2) * exp(-od * Bx); A *= 0.5; Bx *= 0.4; Cg *= 0.5; }
 #endif
-      sun = sunC * (sun * mix(1.0, pw, 0.45 * sat(0.6 - mu)) + 1.4 * hgp(mu, 0.93) * exp(-od * 0.7) * (1.0 - 0.7 * pw) + 0.04 * exp(-od * 0.25) * (0.5 + 0.5 * pw));      // (the silver edge: light through its thin rim when the sun is behind it)
+      sun = sunC * (sun * mix(1.0, pw, 0.45 * sat(0.6 - mu)) + 1.4 * hgp(mu, 0.93) * exp(-odT * 0.7) * (1.0 - 0.7 * pw) + 0.04 * exp(-odT * 0.25) * (0.5 + 0.5 * pw));      // (the silver edge: light through its thin rim when the sun is behind it)
       // the sky's light by height: as bright as the sky over it at the tops, dark at the base, a little from the land under it
       float hh = sat(h); vec3 amb = mix(ground * 0.8 + skyLow * 0.06, skyUp * 0.78 + skyLow * 0.1, hh) * (1.0 - 0.6 * uBP.z * (1.0 - hh)) * (0.55 + 0.45 * pw) + flash;
 #ifdef CLOUD_FILM
       amb *= 0.35 + 0.5 * ip;      // (the sky's light reaches the folds and the base less: form, not a grey glow)
+#elif defined(LCACHE)
+      amb *= 0.4 + 0.6 * lc.a;      // (as much as the cloud above leaves open: the folds and the base under a tower darker)
 #endif
       vec3 inner = vec3(0.0);
       for (int k = 0; k < 3; k++) { if (uFl[k].w <= 0.0) continue; vec3 v = uFl[k].xyz - p; float l = length(v); float vis = k == 0 && uFI.x > 0.5 ? flashSeen(p) : shipLit(p, uFl[k].xyz);
@@ -9488,6 +9635,20 @@ void main(){
   if (uBQ.w > 1.5) o = vec4(vec3(T) * 0.25, 0.0);      // ?clouddbg=2: what the bank lets through
 #endif
 }`;
+  // the light cache, slice by slice: from each cell's middle toward the key light, past the first six metres, steps each 1.45× the
+  // last out to about a kilometre (the far side of the bank — the live march alone saw a hundred metres of it), and up, for the sky
+  const lcFS = `//#include head
+//#include hash
+//#include frame
+//#include air
+in vec2 vUv; out vec4 o; uniform float uZ;
+${CHUNK}
+void main(){
+  vec3 p = uLCLo.xyz + vec3(vUv, uZ) / uLCSz.xyz; float od = 0.0, t = 6.0, ds = 5.0;
+  for (int i = 0; i < 12; i++) { vec3 q = p + uSunDir * (t + ds * 0.5); float h, sc, sh = shapeAt(q, h, sc); if (sh + sc > 0.001) od += densAt(q, h, sh, sc, false) * ds; t += ds; ds *= 1.45; }
+  float up = 0.0; t = 4.0; ds = 8.0; for (int i = 0; i < 5; i++) { vec3 q = p + vec3(0.0, t + ds * 0.5, 0.0); float h, sc, sh = shapeAt(q, h, sc); if (sh + sc > 0.001) up += densAt(q, h, sh, sc, false) * ds; t += ds; ds *= 1.8; }
+  o = vec4(exp(-od), exp(-od * 0.4), exp(-od * 0.16), exp(-up * 0.5));
+}`;
   // few steps a ray: each frame's march is jittered and joined to the frames before, reprojected (the bank's own distance
   // where it is sky), clamped to what this frame's neighbourhood allows — about eight frames' worth, at no extra steps
   const tempFS = `//#include head
@@ -9496,7 +9657,7 @@ in vec2 vUv; out vec4 o; uniform sampler2D tCur, tHist, tDepth; uniform vec4 uLo
 void main(){ vec4 c = textureLod(tCur, vUv, 0.0), mn = c, mx = c;
   if (uSame > 0.5) { o = mix(c, textureLod(tHist, vUv, 0.0), 1.0 - uBlend); return; }      // (a film's sub-frame: the same instant, the same camera — a plain running mean)
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; vec4 q = textureLod(tCur, vUv + vec2(float(i), float(j)) * uLow.zw, 0.0); mn = min(mn, q); mx = max(mx, q); }
-  float d = textureLod(tDepth, vUv, 0.0).r; vec3 wp = worldAt(vUv, min(d, 0.99999)), rd = normalize(wp - uCamPos); float l = min(length(wp - uCamPos), length(uBankC - uCamPos));
+  float d = textureLod(tDepth, vUv, 0.0).r; vec3 wp = worldAt(vUv, min(d, 0.999999)), rd = normalize(wp - uCamPos); float l = min(length(wp - uCamPos), length(uBankC - uCamPos));
   vec4 pc = uPrevViewProj * vec4(uCamPos + rd * l, 1.0); vec2 puv = pc.xy / pc.w * 0.5 + 0.5; float ok = pc.w > 0.0 && puv.x > 0.0 && puv.y > 0.0 && puv.x < 1.0 && puv.y < 1.0 ? 1.0 : 0.0;
   vec4 hst = clamp(textureLod(tHist, puv, 0.0), mn - (mx - mn) * 0.35, mx + (mx - mn) * 0.35);
   o = mix(c, hst, ok * (1.0 - uBlend)); }`;
@@ -9546,21 +9707,30 @@ void main(){ float zs = viewZ(textureLod(tDepth, gl_FragCoord.xy * uRes.zw, 0.0)
   // ── setting up ──────────────────────────────────────────────────────────────────────────────────────────────────────
   const v = (value) => ({ value }), V4 = (n) => Array.from({ length: n }, () => new T.Vector4());
   const BU = { tN3: v(null), tDet: v(null), uBC: v(new T.Vector4()), uBR: v(new T.Vector4()), uBP: v(new T.Vector4()), uBW: v(new T.Vector4()), uBQ: v(new T.Vector4()), uShip: v(new T.Matrix4()), uHullC: v(V4(2)), uHullR: v(V4(2)), uFl: v(V4(3)), uGl: v(V4(3)), uGlC: v(V4(3)), uSp: v(new T.Vector4()), uSd: v(new T.Vector4()), uBV: v(new T.Vector4()), uGap: v(new T.Vector4()) };
+  Object.assign(BU, { uLCLo: v(new T.Vector4()), uLCSz: v(new T.Vector4(1, 1, 1, 0)) });
   Object.assign(BU, { uFJ: v(0), uFJn: v(1), uClr: v(new T.Vector4()), tFD: v(null), uFVP: v(new T.Matrix4()), uFI: v(new T.Vector4()) });
   // a tileable volume baked once, slice by slice
   const bake = (N, fs) => { const rt3 = new T.WebGL3DRenderTarget(N, N, N, { format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false });
     const tex = rt3.texture; tex.wrapS = tex.wrapT = tex.wrapR = T.RepeatWrapping; tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
     const mN = LR.pass(fs, { uZ: v(0) }); for (let z = 0; z < N; z++) { mN.uniforms.uZ.value = (z + 0.5) / N; LR.blit(mN, rt3, z); } LR.gpu.renderer.setRenderTarget(null); LR.settle(() => mN.dispose()); return tex; };
+  // the noise volumes, baked once and shared: the bank's and the sky's cumulus (20_sky cloudsVol, under SKY3D) read the same two
+  CL.noise = () => CL._noise || (CL._noise = { n3: bake(64, noiseFS), det: bake(32, detFS) });
   CL.U = BU; const sph = new T.Sphere(), frf = new T.Frustum(), pm = new T.Matrix4();
   CL.init = () => {
     if (LR.off.has('cloud') || !CL.host) return; const R = LR.render, G = LR.gpu, q = Q[G.tier.name] || Q.medium;
     // ?strike=12.5:rod:2,40:cloud — strikes at those clock times (to look at one in a still or live)
     for (const e of (LR.q('strike', '') || '').split(',').filter(Boolean)) { const [t, kind, rod] = e.split(':'); if (!isNaN(+t)) CL.strikes.push({ t: +t, kind: kind || undefined, rod: rod === undefined ? undefined : +rod }); }
     // the noise, once: 64 slices of the cube
-    BU.tN3.value = bake(64, noiseFS); BU.tDet.value = bake(32, detFS); CL.q = q; CL.tier = Q[G.tier.name] ? G.tier.name : 'medium';
+    { const nz = CL.noise(); BU.tN3.value = nz.n3; BU.tDet.value = nz.det; } CL.q = q; CL.tier = Q[G.tier.name] ? G.tier.name : 'medium';
     const S = LR.sky.U;
+    // the light cache: 96 × 32 × 80 cells over the bank's box, an eighth of its slices redone each frame (the bank drifts half a metre
+    // in that time, a cell is seven); off on the low tier, and in a film, which marches its light exactly
+    CL.lcOn = G.tier.name !== 'low' && !LR.off.has('lcache'); if (QC[G.tier.name] && CL.lcOn) CL.q = qOf(G.tier.name);
+    if (CL.lcOn) { const N = CL.lcN = [96, 32, 80]; const rt3 = new T.WebGL3DRenderTarget(N[0], N[1], N[2], { format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false }), tex = rt3.texture;
+      tex.wrapS = tex.wrapT = tex.wrapR = T.ClampToEdgeWrapping; tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; CL.lcRT = rt3; BU.tLC = v(tex); CL.lcK = 0;
+      CL.mLC = LR.pass(lcFS, Object.assign(LR.uni('uTime uFrame uRes uCamPos uNearFar uViewProj uInvViewProj uPrevViewProj uView uProj uInvProj uWx uWx2 uWind uNoise uFogCol uFog uSunDir uSunCol uSkyAmb uGroundAmb uCloud uCloudOff uLod'), BU, { uZ: v(0) })); }
     CL.mCloud = LR.pass(cloudFS, Object.assign(LR.uni('uTime uFrame uRes uCamPos uNearFar uViewProj uInvViewProj uPrevViewProj uView uProj uInvProj uWx uWx2 uWind uNoise uFogCol uFog uSunDir uSunCol uSkyAmb uGroundAmb uCloud uCloudOff uLod'), S, BU, { tDepth: R.U.tDepth, uEnvMips: R.U.uEnvMips }),
-      { defines: Object.assign({ STEPS: q[1], LIGHT_STEPS: q[2] }, G.tier.name === 'low' ? { CLOUD_CHEAP: 1 } : {}, LR.q('clouddbg') ? { CLOUD_DEBUG: 1 } : {}) });
+      { defines: Object.assign({ STEPS: q[1], LIGHT_STEPS: q[2] }, G.tier.name === 'low' ? { CLOUD_CHEAP: 1 } : {}, LR.q('clouddbg') ? { CLOUD_DEBUG: 1 } : {}, CL.lcOn ? { LCACHE: 1 } : {}, CL.lcOn && G.tier.name !== 'medium' ? { CLOUD_SHARP: 1 } : {}) });      /* (high and up: the film's carving — two scales of billows and a defined outline — paid for by the light cache) */
     CL.mJoin = LR.pass(joinFS, Object.assign(LR.uni('uTime uFrame uRes uCamPos uNearFar uViewProj uInvViewProj uPrevViewProj uView uProj uInvProj uWx uWx2 uWind uNoise uLod'), { tDepth: R.U.tDepth, tCloud: v(null), uLow: v(new T.Vector4()) }),
       { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
     CL.mTemp = LR.pass(tempFS, Object.assign(LR.uni('uTime uFrame uRes uCamPos uNearFar uViewProj uInvViewProj uPrevViewProj uView uProj uInvProj uWx uWx2 uWind uNoise uLod'), { tDepth: R.U.tDepth, tCur: v(null), tHist: v(null), uLow: v(new T.Vector4()), uBlend: v(1), uSame: v(0), uBankC: v(new T.Vector3()) }));
@@ -9581,6 +9751,10 @@ void main(){ float zs = viewZ(textureLod(tDepth, gl_FragCoord.xy * uRes.zw, 0.0)
     if (!CL.on || !CL.live || !CL.vis) return; const R = LR.render, r = LR.gpu.renderer, rt = size();
     if (BU.uFI.value.x > 0.5 && CL.fdMesh) { r.setRenderTarget(CL.fdRT); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(CL.fdScene, CL.fdCam); }
     CL.subK = CL.q === QF && R.sub && CL.hOk && R.histValid ? (CL.subK || 0) + 1 : 0; BU.uFJ.value = (CL.subK * 0.3819) % 1;      // (a film's sub-frames, ?sub=N: the same instant again with other jitters, averaged in place)
+    if (CL.lcOn && !CL.film) { const N = CL.lcN, lo = BU.uLCLo.value, sz = BU.uLCSz.value, bc = BU.uBC.value, br = BU.uBR.value, all = LR.RENDER || !CL.lcBaked;
+      if (all || CL.lcK % 8 === 0) { lo.set(bc.x - br.x * 1.25, br.z - 30, bc.z - br.y * 1.25, 0); sz.set(1 / (br.x * 2.5), 1 / (br.w + 6 - (br.z - 30)), 1 / (br.y * 2.5), 0); }      /* (the box moves with the bank once a round: half a metre stale at most) */
+      const k0 = all ? 0 : (CL.lcK % 8) * (N[2] / 8), k1 = all ? N[2] : k0 + N[2] / 8; for (let z = k0; z < k1; z++) { CL.mLC.uniforms.uZ.value = (z + 0.5) / N[2]; LR.blit(CL.mLC, CL.lcRT, z); }
+      CL.lcK++; CL.lcBaked = true; }
     LR.blit(CL.mCloud, rt);
     // joined to the frames before (a cut, or the first frame, starts afresh; a still averages its frames; a film keeps about eight)
     const U2 = CL.mTemp.uniforms, dst = CL.flip ? CL.hA : CL.hB, src = CL.flip ? CL.hB : CL.hA; CL.flip = !CL.flip; const fresh = !CL.hOk || !R.histValid; CL.n = fresh ? 1 : (CL.n || 1) + 1;
@@ -9600,8 +9774,8 @@ void main(){ float zs = viewZ(textureLod(tDepth, gl_FragCoord.xy * uRes.zw, 0.0)
     // (not in view: no rays at all; a run of slow frames with it in view: a cheaper tier for the rest of the visit)
     { const B0 = u.pose.W.body, rmax = Math.max(...(H.radii || [260, 0, 210])) * 1.15 * (1 + 0.55 * (LR.wx.rain || 0)); sph.center.set(B0.p[0], B0.p[1], B0.p[2]); sph.radius = rmax * 1.1; cam.updateMatrixWorld(); pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frf.setFromProjectionMatrix(pm); CL.vis = frf.intersectsSphere(sph) && cam.position.distanceTo(sph.center) < 2600;
       if (((LR.RENDER && LR.render.film) || LR.q('cloudq', '') === 'film') && CL.q !== QF) { CL.q = QF; CL.film = true; if (!CL.n128) { CL.n128 = bake(128, noiseFS); } BU.tN3.value = CL.n128;      /* (?cloudq=film: a still drawn as a film draws it) */
-        if (CL.mCloud.defines) { Object.assign(CL.mCloud.defines, { STEPS: QF[1], LIGHT_STEPS: QF[2], CLOUD_FILM: 1, FINE_L: 2, SUBS: 4 });      /* (marches a pixel, at most: uFJn says how many this frame — ?cloudsubs=N, and three in a flash's frames, whose thin lit cloud round the hull speckled) */ delete CL.mCloud.defines.CLOUD_CHEAP; CL.mCloud.needsUpdate = true; } }
-      if (CL.vis && !LR.RENDER) { CL.slow = dt > 0.12 ? (CL.slow || 0) + 1 : 0; if (CL.slow > 4) { const order = ['ultra', 'high', 'medium', 'low'], i = order.indexOf(CL.tier || 'high'); if (i < order.length - 1) { CL.tier = order[i + 1]; CL.q = Q[CL.tier]; if (CL.mCloud.defines) { CL.mCloud.defines.STEPS = CL.q[1]; CL.mCloud.defines.LIGHT_STEPS = CL.q[2]; CL.mCloud.needsUpdate = true; } } CL.slow = 0; } } }
+        if (CL.mCloud.defines) { Object.assign(CL.mCloud.defines, { STEPS: QF[1], LIGHT_STEPS: QF[2], CLOUD_FILM: 1, FINE_L: 2, SUBS: 4 });      /* (marches a pixel, at most: uFJn says how many this frame — ?cloudsubs=N, and three in a flash's frames, whose thin lit cloud round the hull speckled) */ delete CL.mCloud.defines.CLOUD_CHEAP; delete CL.mCloud.defines.LCACHE; CL.mCloud.needsUpdate = true; } }
+      if (CL.vis && !LR.RENDER) { CL.slow = dt > 0.12 ? (CL.slow || 0) + 1 : 0; if (CL.slow > 4) { const order = ['ultra', 'high', 'medium', 'low'], i = order.indexOf(CL.tier || 'high'); if (i < order.length - 1) { CL.tier = order[i + 1]; CL.q = qOf(CL.tier); if (CL.mCloud.defines) { CL.mCloud.defines.STEPS = CL.q[1]; CL.mCloud.defines.LIGHT_STEPS = CL.q[2]; CL.mCloud.needsUpdate = true; } } CL.slow = 0; } } }
     const B = u.pose.W.body, st = CL.state(), c = [B.p[0] + H.offset[0], B.p[1] + H.offset[1], B.p[2] + H.offset[2]], rr = H.radii;
     BU.uBC.value.set(c[0], c[1], c[2], 1 / 300); const wide = 1 + 0.55 * (LR.wx.rain || 0); BU.uBR.value.set(rr[0] * wide, rr[2] * wide, B.p[1] + st.base, B.p[1] + st.top);      /* (a storm's base spreads over the valley) */ BU.uBP.value.set(st.sigma, st.cover, st.storm, st.erode);
     BU.uBQ.value.set(st.anvil, st.scud, st.shafts, +LR.q('clouddbg', 0)); BU.uBV.value.set(0, LR.land.h(c[0], c[2]), 0, 0);
@@ -9717,7 +9891,7 @@ void main(){
 in vec3 vWorld; in vec3 vN; in vec2 vUv; in vec4 vCol; flat in vec4 vMeta;
 uniform vec4 uMatP[48]; uniform vec4 uMatQ[48];
 #ifdef SKIN
-in vec3 vRest; uniform vec4 uBone;      // stains, moss and grain are laid in the machine's own space: they walk with it
+in vec3 vRest; uniform vec4 uBone, uSoil;      // stains, moss and grain are laid in the machine's own space: they walk with it
 in vec4 vEdge; in vec3 vRestN;
 #define SP vRest
 #else
@@ -9788,6 +9962,45 @@ void main(){
       float fineR = texture(uNoise, SP.xz * 2.9 + SP.y * 2.3).b;      // the edge of a rust patch is ragged at the width of a finger
       float rust = smoothstep(0.545, 0.635, r1.r * 0.62 + r2.g * 0.20 + fineR * 0.18 + age * 0.22 - 0.06) * smoothstep(0.0, 0.3, age);      // streaks first, patches only where it is oldest
       albedo = mix(albedo, vec3(0.15, 0.062, 0.03) * (0.65 + 0.7 * r2.b), rust * 0.9); rough = mix(rough, 0.92, rust); metal *= 1.0 - rust * 0.85; } }
+  // what the weather has left on every part but a lens, laid in the machine's own space so it walks with it: no two
+  // hand-spans of a coat catch the light alike (tone and roughness broken at a stride and a palm); a panel darkens toward
+  // its foot, where what runs down it settles; streaks a finger wide hang under every top edge where the rain has washed
+  // the dirt down a standing face; dust lies on what faces up (mud, in the rain); mud is thrown up the legs from the ground
+  // (uSoil.x: how high, in the rest frame where the ground is y = 0; 0 for what flies); in the rain, water runs down in
+  // threads.  All of it matte: an old machine has lost its shine (FEEDBACK, 2026-11-29), only water on it is smooth.
+  if ((flags & 64) == 0) {
+    vec3 nR = normalize(vRestN); vec4 e = vEdge; float age = sat((1.0 - vCol.a) * 1.7 + 0.25), over = max(0.0, e.z), under = max(0.0, e.w - e.z), wet = sat(uWx.x * 1.4);
+    float stand = 1.0 - smoothstep(0.4, 0.8, abs(nR.y)), top = smoothstep(0.35, 0.85, nR.y), fs = length(fwidth(SP));
+    vec4 b0 = texture(uNoise, SP.xz * 0.083 + SP.y * 0.071 + 0.37), b1 = texture(uNoise, SP.xz * 0.37 + SP.y * 0.29 + 0.13), b2 = texture(uNoise, SP.xz * 2.1 - SP.y * 1.7 + 0.61);
+    rough = sat(rough + (b1.r - 0.5) * 0.18 + (b2.g - 0.5) * 0.1 + (b0.a - 0.5) * 0.1);
+    albedo *= (0.84 + 0.32 * b0.b) * (0.93 + 0.14 * b1.b); albedo = mix(albedo, albedo * vec3(0.86, 0.78, 0.64), smoothstep(0.5, 0.8, b0.r * 0.7 + b2.a * 0.3) * 0.55);      // and broad tea-coloured stains
+    float settle = (1.0 - smoothstep(0.0, 0.3 + 1.2 * age, over + (b2.b - 0.5) * 0.35)) * stand * (0.45 + 0.55 * b1.g);
+    albedo *= mix(vec3(1.0), vec3(0.62, 0.56, 0.48), settle * 0.65);
+    float across = mix(SP.x, SP.z, smoothstep(0.35, 0.65, abs(nR.x)));
+    float k1 = texture(uNoise, vec2(across * 3.1 + 0.27, SP.y * 0.021 + 0.5)).r, k2 = texture(uNoise, vec2(across * 9.7 + 0.53, SP.y * 0.05 + 0.1)).g;
+    float reach = mix(0.35, 2.6, texture(uNoise, vec2(across * 0.9 + 0.31, 0.37)).b) * (0.5 + 0.7 * age);
+    float seg = smoothstep(0.48, 0.72, texture(uNoise, vec2(across * 0.71 + 0.13, SP.y * 0.13 + 0.29)).b);      // runs that start anywhere and stop a metre or two down, besides those under an edge
+    float streak = smoothstep(0.5, 0.78, k1 * 0.55 + k2 * 0.45) * max(1.0 - smoothstep(0.0, reach, under + (b2.a - 0.5) * 0.2), seg * 0.75) * stand;
+    streak *= mix(0.45, 1.0, smoothstep(0.03, 0.012, fwidth(across)));      // (a streak thinner than two pixels is drawn as what it averages to, not as one that glints on and off)
+    albedo *= mix(vec3(1.0), mix(vec3(0.60, 0.56, 0.50), vec3(0.50, 0.47, 0.43), wet), streak * (0.45 + 0.4 * age)); rough = mix(rough, min(1.0, rough + 0.1), streak);
+    float dust = top * smoothstep(0.42, 0.7, b1.a * 0.55 + b2.r * 0.3 + age * 0.3 - (h - 0.5) * 0.5) * (1.0 - uWx.z);
+    albedo = mix(albedo, mix(vec3(0.27, 0.235, 0.19), vec3(0.10, 0.08, 0.06), wet) * (0.85 + 0.3 * b2.a), dust * 0.45); rough = mix(rough, mix(0.95, 0.6, wet), dust * 0.75); metal *= 1.0 - dust * 0.7;
+    if (uSoil.x > 0.0) { float y = SP.y / uSoil.x + (b1.g - 0.5) * 0.3;
+#ifdef WEAR_LOW
+      float spk = 0.0;      // (the low tier keeps the caked band and leaves out the spatter and the threads of rain)
+#else
+      float spk = texture(uNoise, SP.xz * 17.0 + SP.y * 13.1 + 0.19).r * 0.6 + texture(uNoise, SP.xz * 41.0 - SP.y * 37.0 + 0.71).g * 0.4;
+#endif
+      float thr = mix(0.6, 0.9, smoothstep(0.1, 1.0, y)), mud = max(1.0 - smoothstep(0.04, 0.14, y + (b2.r - 0.5) * 0.08), smoothstep(thr, thr + 0.05, spk) * step(y, 1.0) * smoothstep(0.04, 0.01, fs));
+      albedo = mix(albedo, vec3(0.11, 0.085, 0.06) * (0.8 + 0.4 * b2.b) * mix(1.0, 0.7, wet), mud * 0.75); rough = mix(rough, mix(0.92, 0.55, wet), mud); metal *= 1.0 - mud; ao *= 1.0 - mud * 0.15; }
+    rough = max(rough, 0.42 * (1.0 - metal));      // (no painted face smoother than this: the rain's own sheen comes after, in applyWeather)
+#ifndef WEAR_LOW
+    if (uWx2.x > 0.01) { float col = floor(across * 34.0), ph = hash11(col * 1.37 + 0.5), tr = fract(SP.y * (0.35 + ph * 0.3) + uTime * (0.5 + ph * 0.6) + ph * 7.0);
+      float thread = (1.0 - smoothstep(0.12, 0.42, abs(fract(across * 34.0) - 0.5) * 2.0 + (b2.g - 0.5) * 0.4)) * step(0.55, hash11(col * 3.71)) * stand;
+      float run = thread * (0.55 + 0.45 * smoothstep(0.75, 1.0, tr)) * uWx2.x * smoothstep(0.012, 0.005, fwidth(across));      // threads of water, each its own pace; a bead at its head
+      albedo *= 1.0 - run * 0.25; rough = mix(rough, 0.16, run * 0.85); }
+#endif
+  }
 #endif
   // old plaster lets go: where it is low, creased or simply unlucky a patch has fallen and the brick behind shows
   if (li == PLASTER_LAYER) {
@@ -9851,8 +10064,8 @@ void main(){
       uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams()) }));
   };
   // a machine's own material (one per unit: its row in the bone texture and its lights' strength are its own uniforms)
-  R.matMech = (o) => { const d = defs(); d.SKIN = 1; return LR.material({ vertexShader: worldVS, fragmentShader: worldFS, defines: d, side: T.DoubleSide,
-    uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams(), { tBones: o.tBones, uBone: o.uBone }) }); };
+  R.matMech = (o) => { const d = defs(); d.SKIN = 1; if (LR.gpu.tier.name === 'low') d.WEAR_LOW = 1; return LR.material({ vertexShader: worldVS, fragmentShader: worldFS, defines: d, side: T.DoubleSide,
+    uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams(), { tBones: o.tBones, uBone: o.uBone, uSoil: o.uSoil || { value: new T.Vector4(0, 0, 0, 0) } }) }); };
   R.matMechShadow = (o) => LR.material({ vertexShader: shadowVS, fragmentShader: shadowFS, defines: { BUILT: 1, SKIN: 1 }, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2.5, uniforms: Object.assign(LR.uni(FRAME), { tBones: o.tBones, uBone: o.uBone }) });
   // depth only, for the shadow atlas
   const shadowVS = `//#include head
@@ -9912,23 +10125,45 @@ in vec3 vWorld; in vec3 vN; in vec4 vBiome;
 uniform sampler2D uSplat, uCover; uniform vec4 uLandRect; uniform float uWaterY; uniform vec4 uMatP[48];
 uniform vec4 uTiles;                                                         // 1/tile of turf, dirt, cobble, litter
 uniform vec4 uTiles2;                                                        // 1/tile of rock, gravel
+#ifdef PRINTS
+uniform vec4 uPrint[NPRINT], uPrintB[NPRINT];
+#endif
 vec3 gAlb; vec3 gNt; float gRough, gAo, gH, gPor, gPud;
 float hb(float w, float hNew, float hOld){ return sat((w - 0.5) * 2.3 + (hNew - hOld) * 1.1 * (1.0 - abs(w * 2.0 - 1.0)) + 0.5); }
 #ifdef NOTILE
-// A tile laid edge to edge shows its repeat from any height: the same dark stone every two metres.  So each layer is
-// read twice, each copy moved by an offset that changes from patch to patch of a slow noise (no two patches alike, and
-// the noise itself never repeats), and the two are joined along whichever stands taller — the join runs round stones
-// and clods, not through them.  Offsets only: the grain keeps its direction and its normals stay true.
+// A tile laid edge to edge shows its repeat from any height: the same dark stone every two metres.  Copies moved by an
+// offset alone still kept their grain's direction, and a road's cracks stood in rows of parallel lines.  So each layer is
+// laid as hexagons (Mikkelsen's hex-tile bombing): three copies at the corners of a triangle grid, each turned (a layer
+// that may: uSpin) and moved at random, joined along whichever stands taller, so the join runs round stones and clods.
+uniform float uSpin[48];
+void hexGrid(vec2 p, out vec3 w, out vec2 v1, out vec2 v2, out vec2 v3){
+  vec2 k = vec2(p.x, 1.15470054 * p.y - 0.57735027 * p.x), b = floor(k); vec3 t = vec3(fract(k), 0.0); t.z = 1.0 - t.x - t.y;
+  float s = step(0.0, -t.z), s2 = 2.0 * s - 1.0; w = vec3(-t.z * s2, s - t.y * s2, s - t.x * s2);
+  v1 = b + vec2(s); v2 = b + vec2(s, 1.0 - s); v3 = b + vec2(1.0 - s, s); }
+mat2 hexRot(vec2 v, float layer){ float a = hash12(v + layer * 7.31) * 6.2831853 * uSpin[int(layer)]; float c = cos(a), n = sin(a); return mat2(c, n, -n, c); }
+vec2 hexOff(vec2 v, float layer){ return hash22(v * 1.37 + layer * 3.17); }
+// the corner nearest p: one copy, for the relief march
+void ntTop(vec2 p, float layer, out mat2 R, out vec2 o){ vec3 w; vec2 v1, v2, v3; hexGrid(p, w, v1, v2, v3);
+  vec2 v = w.x >= w.y && w.x >= w.z ? v1 : (w.y >= w.z ? v2 : v3); R = hexRot(v, layer); o = hexOff(v, layer); }
+// one corner's copy, added in by its weight: its nearness cubed, raised by how tall it stands there, then squared (the taller
+// copy takes the join).  No arrays and no swizzle written into one: WebGPU's translator (naga) refuses both
+void hexTap(float layer, vec2 uv, vec2 dx, vec2 dy, vec2 v, float c, inout vec4 a, inout vec4 b, inout float ws){
+  if (c < 0.004) return;
+  mat2 R = hexRot(v, layer); vec2 u = R * uv + hexOff(v, layer);
+  vec4 A = textureGrad(uMatA, vec3(u, layer), R * dx, R * dy), B = textureGrad(uMatB, vec3(u, layer), R * dx, R * dy);
+  vec2 n = transpose(R) * (B.xy * 2.0 - 1.0);      // the copy's normal turned back into the ground's frame
+  float w = c * exp2(9.0 * A.a); w *= w;
+  a += A * w; b += vec4(n * 0.5 + 0.5, B.zw) * w; ws += w; }
+void ntRead(float layer, vec2 uv, vec2 dx, vec2 dy, vec2 p, out vec4 a, out vec4 b){
+  vec3 w; vec2 v1, v2, v3; hexGrid(p, w, v1, v2, v3);
+  vec3 c = w * w * w; c /= c.x + c.y + c.z;
+  a = vec4(0.0); b = vec4(0.0); float ws = 0.0;
+  hexTap(layer, uv, dx, dy, v1, c.x, a, b, ws); hexTap(layer, uv, dx, dy, v2, c.y, a, b, ws); hexTap(layer, uv, dx, dy, v3, c.z, a, b, ws);
+  a /= max(ws, 1e-12); b /= max(ws, 1e-12); }
+// two copies moved by a slow noise: the turf's far copy, wide patches
 float ntPick(vec2 p, float layer, out vec2 oa, out vec2 ob){
   p += layer * 13.7; float k = vnoise(p) * 0.62 + vnoise(p * 2.7 + 5.3) * 0.38, l = k * 7.0, i = floor(l);
   oa = hash22(vec2(i, layer + 0.5)); ob = hash22(vec2(i + 1.0, layer + 0.5)); return l - i; }
-void ntRead(float layer, vec2 uv, vec2 dx, vec2 dy, vec2 p, out vec4 a, out vec4 b){
-  vec2 oa, ob; float f = ntPick(p, layer, oa, ob);
-  a = textureGrad(uMatA, vec3(uv + oa, layer), dx, dy); vec4 a2 = textureGrad(uMatA, vec3(uv + ob, layer), dx, dy);
-  float m = smoothstep(0.36, 0.64, f + (a2.a - a.a) * 0.35);
-  if (m < 0.002) b = textureGrad(uMatB, vec3(uv + oa, layer), dx, dy); else if (m > 0.998) b = textureGrad(uMatB, vec3(uv + ob, layer), dx, dy);
-  else b = mix(textureGrad(uMatB, vec3(uv + oa, layer), dx, dy), textureGrad(uMatB, vec3(uv + ob, layer), dx, dy), m);
-  a = mix(a, a2, m); }
 #endif
 void lay(float layer, float w, vec2 uv, vec2 dx, vec2 dy){
 #ifdef NOTILE
@@ -9939,10 +10174,57 @@ void lay(float layer, float w, vec2 uv, vec2 dx, vec2 dy){
   float m = hb(w, a.a, gH); vec4 P = uMatP[int(layer)];
   gAlb = mix(gAlb, a.rgb * a.rgb, m); gNt = mix(gNt, nrmDec(b.xy), m); gRough = mix(gRough, b.z, m); gAo = mix(gAo, b.w, m); gH = mix(gH, a.a, m); gPor = mix(gPor, P.x, m); gPud = mix(gPud, P.y, m);
 }
+// a street is relaid in stretches by different hands: other sizes, other directions.  → uv of the cobble layer at xz; J: d uv / d xz
+vec2 pavUV(vec2 xz, out mat2 J){ float pn = texture(uNoise, xz * 0.031 + 0.21).r; J = mat2(uTiles.z);
+  if (pn > 0.57) J = mat2(0.80, 0.60, -0.60, 0.80) * (uTiles.z * 1.31); else if (pn < 0.34) J = mat2(0.94, -0.34, 0.34, 0.94) * (uTiles.z * 0.83);
+  return J * xz + (pn > 0.57 ? vec2(0.37) : vec2(0.0)); }
+#ifdef POM
+float pomH(float layer, vec2 uv, vec2 gx, vec2 gy, mat2 R, vec2 o){ return textureGrad(uMatA, vec3(R * uv + o, layer), R * gx, R * gy).a; }
+#endif
+#ifdef FAR_ERODE
+// the gullies the far mesh is too coarse to carry: the rule of LR.erode (00_core) at the next octaves down, stripes across
+// the fall line in a jittered grid, each octave following the slope the ones before made.  An octave fades out before its
+// cell is fourteen pixels wide (at seven, a range 7 km off was combed in even white stripes).  → x: height (m), yz: its slope
+vec3 erodeG(vec2 p, vec2 g, float cell, float amp, float fade){
+  vec3 h = vec3(0.0); float c = cell, A = amp;
+  for (int k = 0; k < FAR_ERODE; k++) {
+    vec2 sl = g + h.yz * 1.2, dir = vec2(sl.y, -sl.x) * 1.25, q = p / c, ip = floor(q), fp = q - ip; vec3 va = vec3(0.0); float wt = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), pp = fp - o - 0.25 - hash22(ip + o) * 0.5;
+      float w = exp(-dot(pp, pp) * 2.0), m = dot(pp, dir) * 6.2832; wt += w; va += vec3(cos(m), -sin(m) * dir * (6.2832 / c)) * w; }
+    h += A * (va / wt) * smoothstep(fade * 0.5, fade, c); c *= 0.5; A *= 0.45; }
+  return h;
+}
+#endif
 void main(){
-  vec3 Ng = normalize(vN); float dist = distance(vWorld, uCamPos), inner = vBiome.a;
-  vec2 luv = (vWorld.xz - uLandRect.xy) * uLandRect.zw; vec4 sp = texture(uSplat, luv), cv = texture(uCover, luv);
+  vec3 Ng = normalize(vN); float dist = distance(vWorld, uCamPos), inner = vBiome.a, eh = 0.0;
+#ifdef FAR_ERODE
+  { float wE = (1.0 - inner) * smoothstep(600.0, 1000.0, length(vWorld.xz)), px = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
+    if (wE > 0.0) { vec2 g = -Ng.xz / max(Ng.y, 0.25); vec3 e = erodeG(vWorld.xz, g, 65.0, 2.6, px * 14.0) * wE * sat(length(g) * 2.2);
+      eh = e.x; g += e.yz; Ng = normalize(vec3(-g.x, 1.0, -g.y)); } }
+#endif
+  vec2 luv = (vWorld.xz - uLandRect.xy) * uLandRect.zw; vec4 sp = texture(uSplat, luv + landWarp(vWorld.xz) * uLandRect.zw), cv = texture(uCover, luv);
   vec2 xz = vWorld.xz, dx = dFdx(xz) * LODK, dy = dFdy(xz) * LODK;
+#ifdef POM
+  // relief underfoot: the eye's ray walked down into the strongest painted layer's height (eight steps), and every layer is
+  // read where the ray meets it — the stones of a track, the clods of bare earth and the leaves of the litter stand out of the
+  // ground and slide against each other as the walker passes.  Within 20 m, and not under snow.
+  { float wl = sp.b, wd = sp.r, wv = sp.g, wg = cv.b, wm = max(max(wl, wd), max(wv, wg));
+    vec3 V = normalize(uCamPos - vWorld); float vn = dot(V, Ng), fade = smoothstep(20.0, 7.0, dist) * smoothstep(0.25, 0.6, wm) * inner * (1.0 - uWx.z);
+    if (fade > 0.0 && vn > 0.04) {
+      float layer, dep; mat2 J; vec2 uv0;
+      if (wm == wv) { layer = float(L_COBBLE); dep = 0.06; uv0 = pavUV(xz, J); }
+      else if (wm == wg) { layer = float(L_GRAVEL); dep = 0.05; J = mat2(uTiles2.y); uv0 = xz * uTiles2.y; }
+      else if (wm == wd) { layer = float(L_DIRT); dep = 0.06; J = mat2(uTiles.y); uv0 = xz * uTiles.y; }
+      else { layer = float(L_LITTER); dep = 0.05; J = mat2(uTiles.w); uv0 = xz * uTiles.w; }
+      vec2 dirM = -(V.xz - Ng.xz * vn) / max(vn, 0.35), st = J * dirM * (dep / 8.0), gx = J * dx, gy = J * dy, o = vec2(0.0); mat2 R = mat2(1.0);
+#ifdef NOTILE
+      ntTop(xz * NT_PATCH, layer, R, o);
+#endif
+      vec2 cu = uv0; float cur = 0.0, dD = 1.0 - pomH(layer, cu, gx, gy, R, o), prevD = dD, tHit = 0.0;
+      for (int i = 0; i < 8; i++) { if (cur >= dD) break; cu += st; cur += 0.125; prevD = dD; dD = 1.0 - pomH(layer, cu, gx, gy, R, o); }
+      if (cur >= dD && cur > 0.0) { float before = prevD - (cur - 0.125), after = dD - cur; tHit = cur - 0.125 + 0.125 * sat(before / max(before - after, 1e-4)); } else tHit = cur;
+      xz += dirM * dep * tHit * fade; } }
+#endif
   vec4 nz = texture(uNoise, xz * 0.031);
   float slope = 1.0 - Ng.y;
   // turf: the grass colour law, with the texture as detail around it
@@ -9973,9 +10255,7 @@ void main(){
   if (wDirt > 0.004) lay(float(L_DIRT), wDirt, xz * uTiles.y, dx * uTiles.y, dy * uTiles.y);
   if (wShore > 0.004) lay(float(L_GRAVEL), wShore, xz * uTiles2.y, dx * uTiles2.y, dy * uTiles2.y);
   if (wPav > 0.004) {                                                       // a street is relaid in stretches by different hands: other sizes, other directions
-    vec2 uc = xz * uTiles.z; float pn = texture(uNoise, xz * 0.031 + 0.21).r, sc = 1.0;
-    if (pn > 0.57) { uc = mat2(0.80, 0.60, -0.60, 0.80) * uc * 1.31 + 0.37; sc = 1.31; } else if (pn < 0.34) { uc = mat2(0.94, -0.34, 0.34, 0.94) * uc * 0.83; sc = 0.83; }
-    lay(float(L_COBBLE), wPav, uc, dx * uTiles.z * sc, dy * uTiles.z * sc); }
+    mat2 J; vec2 uc = pavUV(xz, J); lay(float(L_COBBLE), wPav, uc, J * dx, J * dy); }
   if (wRock > 0.004) lay(float(L_ROCK), wRock, xz * uTiles2.x + vWorld.y * 0.13, dx * uTiles2.x, dy * uTiles2.x);
   // far country: forest as paint, bare rock, snow line
   float far = 1.0 - inner;
@@ -9995,39 +10275,119 @@ void main(){
     gAlb = mix(gAlb, rc, smoothstep(0.15, 0.85, vBiome.g - bd * 0.8 * (1.0 - abs(vBiome.g * 2.0 - 1.0))) * (1.0 - wRock));
     float scree = smoothstep(0.32, 0.55, slope + (fz.b - 0.5) * 0.35) * far * (1.0 - vBiome.r * 0.75) * (1.0 - vBiome.b);      // scree runs down the steeper far slopes, pale grey-brown
     gAlb = mix(gAlb, vec3(0.17, 0.16, 0.14) * (0.75 + 0.5 * fz2.a), scree * 0.7);
-    gAlb = mix(gAlb, vec3(0.86, 0.89, 0.93), vBiome.b); gRough = mix(gRough, 0.6, vBiome.b);
+    // the worn faces: bare rock stands on the crests between gullies, the gullies hold shade, scree and, high up, snow; a face
+    // too steep for snow sheds it (the snow line is a ragged edge down the gullies, not a contour)
+    float crest = sat(eh / 3.0) * smoothstep(0.12, 0.4, slope), gully = sat(-eh / 3.0);
+    gAlb = mix(gAlb, rc * 0.9, crest * 0.55 * (1.0 - vBiome.r * 0.5)); gAlb *= 1.0 - 0.28 * gully * far;
+    float snowK = sat(vBiome.b * (1.0 + gully * 0.8) + (vBiome.b > 0.02 ? gully * 0.25 : 0.0) - smoothstep(0.62, 0.42, Ng.y) * 0.75 * far);
+    gAlb = mix(gAlb, vec3(0.86, 0.89, 0.93), snowK); gRough = mix(gRough, 0.6, snowK);
   }
   // large-scale light and dark so tiling never shows
   float macro = mix(texture(uNoise, xz * 0.0031).g * 0.6 + nz.b * 0.4, texture(uNoise, mat2(0.28, -0.96, 0.96, 0.28) * xz * 0.00071 + 0.7).r, mix(0.4, 0.85, smoothstep(250.0, 1200.0, dist)));      /* (the 320 m tile fades out with distance: from far off it is a grid) */ gAlb *= mix(0.78, 1.18, macro);
   mat3 tbn = mat3(normalize(cross(vec3(0., 0., 1.), Ng)), normalize(cross(Ng, vec3(1., 0., 0.))), Ng);
   vec3 N = normalize(tbn * mix(gNt, vec3(0., 0., 1.), smoothstep(30.0, 140.0, dist) * 0.8));
-  { float near = smoothstep(8.0, 1.6, dist) * inner; if (near > 0.0) { vec4 d1 = texture(uNoise, xz * 7.3), d2 = texture(uNoise, xz * 26.0 + 0.31);          // the same fine grain underfoot
-      vec2 dg = vec2(d1.r - d1.g + (d2.b - d2.a) * 0.7, d1.b - d1.a + (d2.r - d2.g) * 0.7) * 0.5 * near;
+  // the same fine grain underfoot, each octave only where a pixel still spans less than its grain: the finer one (4 cm
+  // tile) seen past a couple of metres beat into rows of waves across wet asphalt, a moire the sky's glint lit up
+  { float near = smoothstep(8.0, 1.6, dist) * inner, fp = pxFoot(vWorld, Ng), k1 = 1.0 - smoothstep(0.004, 0.012, fp), k2 = 1.0 - smoothstep(0.0012, 0.0035, fp);
+    if (near * k1 > 0.0) { vec4 d1 = texture(uNoise, xz * 7.3), d2 = k2 > 0.0 ? texture(uNoise, xz * 26.0 + 0.31) : vec4(0.5);
+      vec2 dg = vec2((d1.r - d1.g) * k1 + (d2.b - d2.a) * 0.7 * k2, (d1.b - d1.a) * k1 + (d2.r - d2.g) * 0.7 * k2) * 0.5 * near;
       N = normalize(N + tbn[0] * dg.x + tbn[1] * dg.y); gAlb *= 1.0 + (d2.r - 0.5) * 0.2 * near; gRough = sat(gRough + (d1.g - 0.5) * 0.14 * near); } }
+#ifdef PRINTS
+  // the walker's own prints, pressed into what gives: an oval hollow with the tread across it and a pushed-up rim — deeper in
+  // snow and in the wet, shallow in soil and leaves, none on paving or rock.  Old ones fill in over a couple of minutes.  The
+  // hollow bends the normal through its screen derivatives (outside any branch), so no gradient is worked out by hand.
+  float prH = 0.0, prIn = 0.0, give = (1.0 - max(wPav, wRock)) * (1.0 - wShore * 0.5) * inner * (0.6 + 1.4 * uWx.z + 0.6 * uWx.x);
+  if (dist < 40.0 && give > 0.02) for (int i = 0; i < NPRINT; i++) { vec4 P = uPrint[i]; vec2 d = xz - P.xy; if (dot(d, d) > 0.3) continue; float age = uTime - P.w; if (age < 0.0 || age > 150.0) continue;
+    vec4 B = uPrintB[i]; vec2 f = vec2(cos(P.z), sin(P.z)), l = vec2(dot(d, f) - B.z, dot(d, vec2(-f.y, f.x))) / B.xy; float q = length(l); if (q > 1.45) continue;
+    float fill = 1.0 - smoothstep(60.0, 150.0, age), inside = 1.0 - smoothstep(0.15, 1.0, q), rim = smoothstep(0.85, 1.1, q) * (1.0 - smoothstep(1.1, 1.45, q));      // a wide soft bowl: a narrow wall reads as a ring laid on the ground
+    float tread = inside * (0.5 + 0.5 * sin(l.x * B.x * 50.0)) * 0.16;
+    prH = min(prH, (-inside + tread + rim * 0.14) * fill); prIn = max(prIn, inside * fill); }
+  N = normalize(mix(N, Ng, prIn * 0.7)); gAlb *= 1.0 - 0.38 * prIn * min(give * 1.6, 1.0);      // pressed flat, and darker (the damp side of the leaves, packed soil)
+#endif
   // under the water line the bed is dark and wet
   float sub = smoothstep(0.62, 0.98, cv.b) * inner; gAlb *= mix(1.0, 0.45, sub); gRough = mix(gRough, 0.3, sub * 0.6);
   float ao = gAo; vec3 alb = gAlb; float rough = gRough;
   float snow = applyWeather(alb, N, rough, ao, gH, vWorld, Ng, gPor, gPud * (1.0 - sub), mix(1.0, 0.75, vBiome.r) * (1.0 - smoothstep(0.9, 1.0, cv.b) * inner));     // snow lies on the shore, not on the bed
+#ifdef PRINTS
+  // the hollow is bent in after the weather (snow lays its own smooth normal), and a fresh print in the rain holds water: a flat
+  // pool in its bottom (not over the tread ridges, where a mirror of the sky glinted white from pixel to pixel)
+  { float H = prH * 0.03 * give; vec3 sx = dFdx(vWorld), sy = dFdy(vWorld), R1 = cross(sy, N), R2 = cross(N, sx); float det = dot(sx, R1);
+    vec3 grad = sign(det) * (dFdx(H) * R1 + dFdy(H) * R2); if (prIn > 0.0 || prH < 0.0) N = normalize(abs(det) * N - grad);
+    alb *= mix(vec3(1.0), vec3(0.8, 0.86, 0.95), prIn * snow); ao *= 1.0 - 0.35 * prIn;      // the floor of a hollow sees less of the sky
+    float pool = smoothstep(-0.75, -0.95, prH) * smoothstep(0.1, 0.5, uWx.y) * (1.0 - snow); N = normalize(mix(N, Ng, pool)); rough = mix(rough, 0.06, pool * 0.85); alb *= mix(1.0, 0.7, pool); }
+#endif
+  rough = specAA(N, rough);
   writeG(alb, ao, N, rough, 0.0, 0.0, 0.0, snow);
 }`;
   R.matTerrain = () => {
     if (cache.land) return cache.land; const M = LR.mat, Ld = LR.land;
     const d = Object.assign(defs(), { L_TURF: M.L('turf'), L_DIRT: M.L('dirt'), L_COBBLE: M.L('cobble'), L_LITTER: M.L('litter'), L_ROCK: M.L('rock'), L_GRAVEL: M.L('gravel') });
-    // high and ultra read each ground layer twice so its tile never shows a repeat (?off=notile to compare); NT_PATCH: patches per metre
-    if ((LR.gpu.tier.name === 'high' || LR.gpu.tier.name === 'ultra') && !LR.off.has('notile')) { d.NOTILE = 1; d.NT_PATCH = (LR.qn('ntpatch', 0.3)).toFixed(4); }
+    if (LR.gpu.tier.pom && !LR.off.has('landpom')) d.POM = 1;      // relief underfoot (?off=landpom to compare)
+    if (LR.gpu.tier.name !== 'low' && !LR.off.has('prints')) { d.PRINTS = 1; d.NPRINT = Ld.NPRINT; }      // the walker's prints (?off=prints)
+    // the far faces' gullies (?off=erode to compare): octaves by tier
+    if (!LR.off.has('erode')) d.FAR_ERODE = { low: 1, medium: 2 }[LR.gpu.tier.name] || 3;
+    // every tier but low lays each ground layer as turned hexagons so its tile never shows a repeat (?off=notile to compare);
+    // NT_PATCH: hexagon corners per metre.  A layer turns unless it has a direction (cobbles in rows, rock in its beds): spin
+    if (LR.gpu.tier.name !== 'low' && !LR.off.has('notile')) { d.NOTILE = 1; d.NT_PATCH = (LR.qn('ntpatch', 0.45)).toFixed(4); }
     return (cache.land = LR.material({ vertexShader: landVS, fragmentShader: landFS, defines: d,
-      uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams(), Ld.U, {
+      uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams(), Ld.U, Ld.prints.U, {
+        uSpin: { value: Array.from({ length: 48 }, (_, i) => { const m = M.defs[i]; return m && (m.spin !== undefined ? m.spin : !/^(cobble|rock)$/.test(m.name)) ? 1 : 0; }) },
         uTiles: { value: new T.Vector4(1 / M.tile('turf'), 1 / M.tile('dirt'), 1 / M.tile('cobble'), 1 / M.tile('litter')) }, uTiles2: { value: new T.Vector4(1 / M.tile('rock'), 1 / M.tile('gravel'), LR.off.has('grass') ? 0 : LR.gpu.tier.grassDist, 0) } }) }));
   };
 
   // ── the rain map: looking straight down, the height of the highest built surface ────────────────────────────────
+  // .r: the highest built surface.  .g: the underside of what is overhead — the lowest face turned down that is more than a
+  // metre off the ground (a roof, a slab, a beam; not the foot of the floor slab); 500: nothing overhead.  So a column of
+  // the world is one solid slab [.g, .r], and the light pass can tell a roof with open sides (the sky comes in under its
+  // eaves) from open ground (75_post, skyCone).  Looked at from straight above or below an upright face has no area, so the
+  // walls (W.solids: long thin boxes) come in as .b, the distance to the nearest one in metres (to 8), and .a, a wall's top
+  // where one stands: a ray walks toward the sky in strides as long as the way is clear and cannot step over a wall.
+  const underVS = `precision highp float; in vec3 position; in vec4 normal; in vec4 meta; uniform mat4 projectionMatrix, viewMatrix; out vec3 vP; out float vNy; out float vSway;
+void main(){ vP = position; vNy = normal.y; vSway = (int(meta.y + 0.5) & 4) != 0 ? 1.0 : 0.0; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+  const underFS = `precision highp float; in vec3 vP; in float vNy; in float vSway; out vec4 o; uniform sampler2D uHeight; uniform vec4 uLandRect;
+void main(){ if (vSway > 0.5 || vNy > -0.5) discard; float g = textureLod(uHeight, (vP.xz - uLandRect.xy) * uLandRect.zw, 0.0).r; if (vP.y < g + 1.0) discard; o = vec4(vP.y, 0.0, 0.0, 1.0); }`;
+  const joinFS = `//#include head
+in vec2 vUv; out vec4 o; uniform highp sampler2D tTop, tUnder, tWall, uHeight; uniform vec4 uLandRect, uTR;
+void main(){ float top = textureLod(tTop, vUv, 0.0).r, un = textureLod(tUnder, vec2(1.0 - vUv.x, vUv.y), 0.0).r;      // (looking up, x runs the other way)
+  vec2 xz = uTR.xy + vUv / uTR.zw; float g = textureLod(uHeight, (xz - uLandRect.xy) * uLandRect.zw, 0.0).r, wd = textureLod(tWall, vUv, 0.0).r;
+  if (un > 400.0 && top > g + 0.5) un = g - 10.0;           // a solid thing with nothing under it (a block, a heap, a stair): ground to top
+  o = vec4(top, un, wd, wd < 0.01 ? max(top, g + 2.5) : 0.0); }`;
   R.bakeTopo = (half = 192) => {
-    const G = LR.gpu, size = G.tier.topo, r = G.renderer;
-    const rt = LR.rt(size, size, { type: T.HalfFloatType, format: T.RedFormat, depth: true, filter: T.LinearFilter });
+    const G = LR.gpu, size = G.tier.topo, r = G.renderer, W = LR.world, LU = LR.land && LR.land.U;
+    const mk = (f) => LR.rt(size, size, { type: T.HalfFloatType, format: f || T.RedFormat, depth: true, filter: T.LinearFilter });
+    const top = mk(), rt = LU && !LR.off.has('skycone') ? mk(T.RGBAFormat) : top;
     const cam = new T.OrthographicCamera(-half, half, half, -half, 0.5, 600); cam.position.set(0, 400, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    r.setRenderTarget(rt); r.setClearColor(new T.Color(-500, 0, 0), 1); r.clear(true, true, false); r.render(LR.world.topoScene, cam); r.setRenderTarget(null); r.setClearColor(0x000000, 1);
+    r.setRenderTarget(top); r.setClearColor(new T.Color(-500, 0, 0), 1); r.clear(true, true, false); r.render(W.topoScene, cam);
     // looking down with up = -z: texture u runs with +x, v runs with -z → flip v in the rect
-    U.uTopo.value = rt.texture; U.uTopoRect.value.set(-half, half, 1 / (2 * half), -1 / (2 * half)); R.topo = rt;
+    U.uTopoRect.value.set(-half, half, 1 / (2 * half), -1 / (2 * half));
+    if (rt !== top) {
+      const under = mk(), cu = new T.OrthographicCamera(-half, half, half, -half, 0.5, 1200); cu.position.set(0, -500, 0); cu.up.set(0, 0, -1); cu.lookAt(0, 0, 0); cu.updateMatrixWorld(); cu.updateProjectionMatrix();
+      const um = LR.material({ side: T.DoubleSide, vertexShader: underVS, fragmentShader: underFS, uniforms: { uHeight: LU.uHeight, uLandRect: LU.uLandRect } }), swap = [];
+      W.topoScene.traverse((m) => { if (m.isMesh) { swap.push([m, m.material]); m.material = um; } });
+      r.setClearColor(new T.Color(500, 0, 0), 1); r.setRenderTarget(under); r.clear(true, true, false); r.render(W.topoScene, cu);
+      for (const [m, mat] of swap) m.material = mat;
+      // the walls: every long, thin solid box, drawn a texel wider than it is so a ray stepping through cannot miss it
+      const n = size, px = (2 * half) / n, wall = new Uint8Array(n * n);
+      for (const b of W.solids) { if (b.hx === undefined || b.mech) continue; const thin = Math.min(b.hx, b.hz), long = Math.max(b.hx, b.hz); if (thin > 0.35 || long < 0.5) continue;
+        const ex = Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hz + px, ez = Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hz + px;
+        const i0 = Math.max(0, Math.floor((b.x - ex + half) / px)), i1 = Math.min(n - 1, Math.ceil((b.x + ex + half) / px)), j0 = Math.max(0, Math.floor((half - (b.z + ez)) / px)), j1 = Math.min(n - 1, Math.ceil((half - (b.z - ez)) / px));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = -half + (i + 0.5) * px - b.x, z = half - (j + 0.5) * px - b.z, lx = x * b.c - z * b.s, lz = x * b.s + z * b.c;
+          if (Math.abs(lx) <= b.hx + px && Math.abs(lz) <= b.hz + px) wall[j * n + i] = 255; } }
+      // distance to the nearest wall: two passes of a 3-4 chamfer (within a few per cent of the true distance), capped at 8 m
+      const D = new Float32Array(n * n), BIG = 8 / px, a1 = 1, a2 = Math.SQRT2;
+      for (let i = 0; i < n * n; i++) D[i] = wall[i] ? 0 : BIG;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i; let d = D[k]; if (d === 0) continue;
+        if (i > 0) d = Math.min(d, D[k - 1] + a1); if (j > 0) { d = Math.min(d, D[k - n] + a1); if (i > 0) d = Math.min(d, D[k - n - 1] + a2); if (i < n - 1) d = Math.min(d, D[k - n + 1] + a2); } D[k] = d; }
+      for (let j = n - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) { const k = j * n + i; let d = D[k]; if (d === 0) continue;
+        if (i < n - 1) d = Math.min(d, D[k + 1] + a1); if (j < n - 1) { d = Math.min(d, D[k + n] + a1); if (i < n - 1) d = Math.min(d, D[k + n + 1] + a2); if (i > 0) d = Math.min(d, D[k + n - 1] + a2); } D[k] = d; }
+      for (let i = 0; i < n * n; i++) D[i] = Math.min(8, D[i] * px);
+      const wt = new T.DataTexture(D, n, n, T.RedFormat, T.FloatType); wt.minFilter = wt.magFilter = T.NearestFilter; wt.flipY = false; wt.needsUpdate = true;
+      const jm = LR.pass(joinFS, { tTop: { value: top.texture }, tUnder: { value: under.texture }, tWall: { value: wt }, uHeight: LU.uHeight, uLandRect: LU.uLandRect, uTR: { value: U.uTopoRect.value.clone() } });
+      LR.blit(jm, rt);
+      LR.settle(() => { top.dispose(); under.dispose(); wt.dispose(); jm.dispose(); um.dispose(); });
+    }
+    r.setRenderTarget(null); r.setClearColor(0x000000, 1);
+    U.uTopo.value = rt.texture; R.topo = rt; R.topoUnder = rt !== top; U.uTopoUnder.value = R.topoUnder ? 1 : 0;
   };
 
   // ── cascaded shadow atlas ───────────────────────────────────────────────────────────────────────────────────────
@@ -10278,10 +10638,10 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
   const T = THREE, U = LR.U, R = LR.render, FRAME = R.FRAME;
   const v = (value) => ({ value }), MAXL = 24, MAXP = 12;
   const PU = (R.U = {
-    tG0: v(null), tG1: v(null), tG2: v(null), tDepth: v(null), tAO: v(null), tAir: v(null), tGI: v(null), uBounce: v(1), tHistL: v(null), tHDR: v(null), tCur: v(null), tFocus: v(null), uDof: v(new T.Vector4(0, 8, 0, 0)), tHist: v(null), tCopy: v(null), tBloom: v(null), tAdapt: v(null),
+    uSkyC: v(0), tG0: v(null), tG1: v(null), tG2: v(null), tDepth: v(null), tAO: v(null), tAir: v(null), tGI: v(null), uBounce: v(1), tHistL: v(null), tHDR: v(null), tCur: v(null), tFocus: v(null), uDof: v(new T.Vector4(0, 8, 0, 0)), tHist: v(null), tCopy: v(null), tBloom: v(null), tAdapt: v(null),
     uHalf: v(new T.Vector4(1, 1, 1, 1)), uOut: v(new T.Vector4(1, 1, 1, 1)), uScout: v(new T.Vector4(0, 0, 0, 0)), uJit: v(new T.Vector2()), uUp: v(new T.Vector3(1, 1, 0)), uEnvMips: v(7),
     tCanopy: v(null), uCanopyRect: v(new T.Vector4(-256, -256, 1 / 512, 1 / 512)), uCanopy: v(new T.Vector4(0, 0, 0, 0)), uSplit: v(new T.Vector4(0.3, 0.5, 0.5, 0)),
-    uLightPos: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightCol: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightN: v(0),
+    uLightPos: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightCol: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightBnc: v(Array.from({ length: MAXL }, () => new T.Vector4())), uLightN: v(0),
     // lamps that move (a machine's eyes and search lights): where, how far · which way, the cosine of the cone's half angle (2: no cone) · colour, how much spills every way
     uLampPos: v(Array.from({ length: MAXP }, () => new T.Vector4())), uLampDir: v(Array.from({ length: MAXP }, () => new T.Vector4())), uLampCol: v(Array.from({ length: MAXP }, () => new T.Vector4())), uLampN: v(0),
     uExposure: v(0.3), uKey: v(0.18), uGrade: v(new T.Vector4(1, 1, 0.3, 0.02)), uTintG: v(new T.Vector3(1, 1, 1)), uLiftG: v(new T.Vector3(0, 0, 0)), uBloomMix: v(0.06), uFill: v(0.62), uAirGlow: v(new T.Vector4(0.5, 0.62, 0.8, 0)), uShaft: v(1), uHistOk: v(0), uSharp: v(0.4), uBlend: v(0.1), uDt: v(0.016),
@@ -10297,6 +10657,10 @@ vec3 froxelFwd(){ return -vec3(uView[0][2], uView[1][2], uView[2][2]); }
     // shadows of the machines in their own beams (R.beamShadows): up to two lamps a frame, each a small depth map seen from the
     // lamp along its beam — which lamp (index into uLampPos, −1: none) · world → map · near, far of each · a texel
     tBeam: v(null), uBeamMat: v([new T.Matrix4(), new T.Matrix4()]), uBeamIdx: v(new T.Vector4(-1, -1, 1 / 384, 0)), uBeamNF: v(new T.Vector4(1, 100, 1, 100)),
+    // the near lights' shadows (R.pointShadows) share that texture: an atlas whose bottom row holds the two beam maps and the rest
+    // six faces of a cube for each of the nearest lamps and fires — x a beam map's side, y a face's side (shares of the atlas),
+    // z the face's guard (its view reaches a little past 90°, so a filtered tap at the edge stays in its own tile), w a face's texel
+    uShAt: v(new T.Vector4(0.5, 0.125, 1, 1 / 128)),
     uSearchP: v(new T.Vector4(0, 0, 0, 1)), uSearchD: v(new T.Vector4(0, -1, 0, 0)), uSearchK: v(new T.Vector2(0.8, 0.8)),
   });
   const SKY = () => LR.sky.U;
@@ -10316,17 +10680,39 @@ float canopyAt(vec3 p){ return textureLod(tCanopy, (p.xz - uCanopyRect.xy) * uCa
   // the beam shadow test: 1 lit … 0 behind a machine, as seen from lamp slot k; four hardware-filtered taps (a soft edge),
   // each through textureGrad (SampleCmpLevelZero under Direct3D: see shadowTap)
   LR.chunk.beamsh = `
-uniform highp sampler2DShadow tBeam; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF;
+uniform highp sampler2DShadow tBeam; uniform mat4 uBeamMat[2]; uniform vec4 uBeamIdx, uBeamNF, uShAt;
 int beamSlot(int i){ return i == int(uBeamIdx.x) ? 0 : i == int(uBeamIdx.y) ? 1 : -1; }
 float beamVis(int k, vec3 wp){
   vec4 c = uBeamMat[k] * vec4(wp, 1.0); if (c.w <= 0.0) return 1.0; vec2 q = c.xy / c.w; if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) return 1.0;${LR.q && LR.q('beamdbg') === '1' ? ' return 0.0;' : ''}      // (?beamdbg=1: everything the map covers in shadow — to see which lamps have one)
   float n = k == 0 ? uBeamNF.x : uBeamNF.z, f = k == 0 ? uBeamNF.y : uBeamNF.w, z = max(c.w - (0.15 + 0.01 * c.w), n * 1.001), ref = ${LR.q && LR.q('beamdbg') === '2' ? '0.99999' : 'f * (z - n) / (z * (f - n))'}, o = uBeamIdx.z * 1.25, s = 0.0;      // (?beamdbg=2: anything in the map shadows, however far)
   // both maps share one texture (map k in its half, side by side): a WebGPU stage reads sixteen textures at most
-  float hx = float(k) * 0.5; vec2 sc = vec2(0.5, 1.0);
+  float hx = float(k) * uShAt.x; vec2 sc = vec2(uShAt.x);
   s = textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(-o, -o)) * sc, ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(o, -o)) * sc, ref), vec2(0.0), vec2(0.0))
     + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(-o, o)) * sc, ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(vec2(hx, 0.0) + (q + vec2(o, o)) * sc, ref), vec2(0.0), vec2(0.0));
   return s * 0.25;
 }
+// a near light's shadow: L from the light to the point, slot its place in the atlas, far its reach.  The face is the axis L
+// runs along most; each face is a camera at the light with a 90° view (and a guard), drawn as R.pointShadows draws it
+vec2 pointFace(vec3 L, out float z, out float f){
+  vec3 a = abs(L); vec2 xy;
+  if (a.x >= a.y && a.x >= a.z) { z = a.x; f = L.x > 0.0 ? 0.0 : 1.0; xy = L.x > 0.0 ? vec2(L.z, L.y) : vec2(-L.z, L.y); }
+  else if (a.y >= a.z) { z = a.y; f = L.y > 0.0 ? 2.0 : 3.0; xy = L.y > 0.0 ? vec2(L.x, L.z) : vec2(-L.x, L.z); }
+  else { z = a.z; f = L.z > 0.0 ? 4.0 : 5.0; xy = L.z > 0.0 ? vec2(-L.x, L.y) : vec2(L.x, L.y); }
+  return xy / (z * uShAt.z) * 0.5 + 0.5;
+}
+// (sl: the slot plus one, and as its fraction the near plane: the light's own housing — a lamp's shade, its cage — is left out
+// of its cube by starting it that far from the light)
+vec3 pointAt(float sl, vec3 L, float far, out float ref){
+  float z, f; vec2 q = pointFace(L, z, f); float fi = (floor(sl) - 1.0) * 6.0 + f, col = mod(fi, 8.0), row = floor(fi / 8.0);
+  float n = max(fract(sl), 0.02); z = max(z * 0.985 - 0.02, n * 1.001); ref = far * (z - n) / (z * (far - n));
+  return vec3(vec2(col, row) * uShAt.y + vec2(0.0, uShAt.x) + q * uShAt.y, 0.0);
+}
+float pointVis(float sl, vec3 L, float far){
+  float ref; vec3 c = pointAt(sl, L, far, ref); float o = uShAt.w * 1.25 * uShAt.y;
+  return 0.25 * (textureGrad(tBeam, vec3(c.xy + vec2(-o, -o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(c.xy + vec2(o, -o), ref), vec2(0.0), vec2(0.0))
+    + textureGrad(tBeam, vec3(c.xy + vec2(-o, o), ref), vec2(0.0), vec2(0.0)) + textureGrad(tBeam, vec3(c.xy + vec2(o, o), ref), vec2(0.0), vec2(0.0)));
+}
+float pointVis1(float sl, vec3 L, float far){ float ref; vec3 c = pointAt(sl, L, far, ref); return textureGrad(tBeam, vec3(c.xy, ref), vec2(0.0), vec2(0.0)); }
 `;
   LR.chunk.half = `
 uniform vec4 uHalf;
@@ -10445,6 +10831,7 @@ ${LR.froxel.lookup}
 #endif
 uniform vec4 uAirGlow;      // rgb: light the mist holds of its own after dark (moon and sky caught in it), a: how much
 uniform vec4 uLampPos[${MAXP}]; uniform vec4 uLampDir[${MAXP}]; uniform vec4 uLampCol[${MAXP}]; uniform int uLampN;
+uniform vec4 uLightPos[${MAXL}]; uniform vec4 uLightCol[${MAXL}]; uniform int uLightN;
 uniform vec4 uFlashP, uFlashK, uAerial; uniform vec3 uFlashC; uniform vec4 uSearchP, uSearchD; uniform vec2 uSearchK;
 float hg(float mu, float g){ float g2 = g * g; return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * mu, 1.5)); }
 // A lamp in the mist.  Two parts: what spills every way lights the air round the lens (a halo, in closed form: the
@@ -10480,9 +10867,25 @@ vec3 lampAir(vec3 ro, vec3 rd, float tMax, float jit){
       sum += lc.rgb * acc * ds * dens * Tc * 12.566 * 0.7; } }      // (×0.7: at full strength the air by the lens sat high in AgX's shoulder and went cream, not the lamp's amber)
   return sum;
 }
+// A lamp or fire with a shadow cube, in the air: its light along the eye's ray, walked in ten steps through its reach and asked
+// at each whether the light gets there — so a fire behind a pillar throws the pillar's shadow through the smoke, and a lamp in
+// a window stands in the mist outside as the window's shape.  The glow round the flame itself is the halo sprite's (60_fx):
+// this starts a metre out from it.
+vec3 pointAir(vec3 ro, vec3 rd, float tMax, float jit){
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < ${MAXL}; i++) { if (i >= uLightN) break; vec4 lc = uLightCol[i]; if (lc.a < 0.5) continue; vec4 lp = uLightPos[i]; vec3 co = ro - lp.xyz; float R = lp.w;
+    float b = dot(co, rd), c = dot(co, co) - R * R, disc = b * b - c; if (disc <= 0.0) continue; float sq = sqrt(disc), t0 = max(-b - sq, 0.0), t1 = min(-b + sq, tMax); if (t1 <= t0) continue;
+    float dens = uFog.x * exp(-uFog.y * max(lp.y - uFog.z, -12.0)) + 0.0016, Tc = exp(-dens * 0.5 * (t0 + t1)), ds = (t1 - t0) / 10.0, acc = 0.0;
+    for (int s = 0; s < 10; s++) { float t = t0 + (float(s) + jit) * ds; vec3 p = co + rd * t; float d2 = dot(p, p), dl = sqrt(d2), win = 1.0 - d2 * d2 / (R * R * R * R); if (win <= 0.0) continue;
+      acc += win * win * (0.045 + 0.75 * hg(dot(p / dl, -rd), 0.45)) * smoothstep(0.8, 2.6, dl) * pointVis1(lc.a, p, R) / (d2 + 0.6); }
+    sum += lc.rgb * acc * ds * dens * Tc * 1.25; }      /* (a tenth of a lamp beam's gain: a whole room of lit air at the beam's strength was the milky wash of 2026-12-12 again) */
+  return sum;
+}
 void main(){
   float d = halfDepth(tDepth, vUv); vec2 uvd = vUv + uRes.zw * 0.25;
-  vec3 wp = worldAt(uvd, min(d, 0.99999)); vec3 rd = wp - uCamPos; float dist = length(rd); rd /= dist; if (d >= 0.999999) dist = 60000.0;
+  // (clamped just under the sky, not lower: at 0.99999 everything past ~6 km was put at 6 km, and the far land between the
+  // peaks showed as a dark slab without its air)
+  vec3 wp = worldAt(uvd, min(d, 0.999999)); vec3 rd = wp - uCamPos; float dist = length(rd); rd /= dist; if (d >= 0.999999) dist = 60000.0;
   float mu = dot(rd, uSunDir), ph = min(mix(hg(mu, 0.74), hg(mu, -0.18), 0.22), 0.9) * 0.7 + 0.024;      // a little of the light goes every way: shafts read from the side too
   vec3 keyIn = uSunCol * PI * ph, amb = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 0.9 + uAirGlow.rgb * uAirGlow.a;
   float tMax = min(dist, AIR_REACH), jit = ign(gl_FragCoord.xy + mod(uFrame, 32.0) * vec2(5.588, 3.371));
@@ -10534,6 +10937,7 @@ void main(){
       ins += uSunCol * (acc / ws) * (acc / ws) * glow * hazy * lowSun * through * 0.085 * uShaft * (1.0 - uCloud.x * uCloud.w); } }
 #endif
   if (uLampN > 0) ins += lampAir(uCamPos, rd, min(dist, 900.0), jit);
+  if (uLightN > 0 && uShAt.y > 0.0) ins += pointAir(uCamPos, rd, min(dist, 900.0), jit);
   // a searchlight from high up: a collimated beam (its light falls off slowly, not as 1/d²), the stretch of the eye's ray
   // inside its cone walked in eight steps, brightest looking up it; it ends where the ray meets the land
   if (uSearchD.w > 0.001) { vec3 ld = uSearchD.xyz, co = uCamPos - uSearchP.xyz; float k = uSearchP.w * uSearchP.w, ra = dot(rd, ld), ca = dot(co, ld), A = ra * ra - k, B = 2.0 * (ra * ca - k * dot(rd, co)), C = ca * ca - k * dot(co, co), d2 = B * B - 4.0 * A * C;
@@ -10548,6 +10952,27 @@ void main(){
       ins += acc * ds * uSearchD.w * uSearchK.x; } }
   o = vec4(ins, Tr);
 }`;
+
+  // ── the sky's clouds on the live page: the film's marched cumulus (20_sky cloudsVol) at a quarter of the picture, a new
+  // start along each ray every frame and the frames before reprojected by direction (the sky is at infinity: only the
+  // camera's turn moves it), then laid over the sky pixels of the lit picture, premultiplied
+  const skyCloudFS = `//#include head
+//#include hash
+//#include pack
+//#include frame
+//#include air
+//#include sky
+in vec2 vUv; out vec4 o; uniform sampler2D tSkyHist; uniform float uSkyHistOk;
+void main(){
+  vec4 p = uInvViewProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 rd = normalize(p.xyz / p.w - uCamPos);
+  vec4 cl = cloudsVol(rd, skyLUT(rd)); cl.rgb *= cl.a;
+  if (uSkyHistOk > 0.5) { vec4 pc = uPrevViewProj * vec4(rd, 0.0); vec2 pu = pc.xy / pc.w * 0.5 + 0.5;
+    if (pc.w > 0.0 && pu.x > 0.0 && pu.y > 0.0 && pu.x < 1.0 && pu.y < 1.0) cl = mix(textureLod(tSkyHist, pu, 0.0), cl, 0.2); }
+  o = cl;
+}`;
+  const skyLayFS = `//#include head
+in vec2 vUv; out vec4 o; uniform sampler2D tDepth, tSkyC;
+void main(){ if (textureLod(tDepth, vUv, 0.0).r < 0.999999) discard; o = textureLod(tSkyC, vUv, 0.0); }`;
 
   // ── lighting ────────────────────────────────────────────────────────────────────────────────────────────────────
   const lightFS = `//#include head
@@ -10564,7 +10989,7 @@ void main(){
 in vec2 vUv; out vec4 o;
 uniform sampler2D tG0, tG1, tG2, tDepth, tAO, tAir, tGI, tHist; uniform float uEnvMips, uBounce, uHistOk;
 uniform float uFill;                                                                  // how much of the sky's light fills the shade
-uniform vec4 uLightPos[${MAXL}]; uniform vec4 uLightCol[${MAXL}]; uniform int uLightN;
+uniform vec4 uLightPos[${MAXL}]; uniform vec4 uLightCol[${MAXL}]; uniform int uLightN; uniform vec4 uLightBnc[${MAXL}];
 uniform vec4 uLampPos[${MAXP}]; uniform vec4 uLampDir[${MAXP}]; uniform vec4 uLampCol[${MAXP}]; uniform int uLampN;
 uniform vec4 uFlashP, uFlashK, uZenFill; uniform vec3 uFlashC; uniform vec4 uSearchP, uSearchD; uniform vec2 uSearchK;
 vec3 envBRDF(vec3 f0, float rough, float NoV){ vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022), c1 = vec4(1.0, 0.0425, 1.04, -0.04); vec4 r = rough * c0 + c1; float a004 = min(r.x * r.x, exp2(-9.28 * NoV)) * r.x + r.y; vec2 AB = vec2(-1.04, 1.04) * a004 + r.zw; return f0 * AB.x + AB.y; }
@@ -10593,6 +11018,33 @@ float skyShare(vec3 wp, vec3 N, float rnd){
     vis += (1.0 - tn / sqrt(1.0 + tn * tn)) * w; ws += w; }
   return vis / ws;
 }
+#if SKY_CONE > 0
+// under a roof: how much sky its open sides let in, and from where.  The rain map holds each column of the built world as
+// one slab (.g its underside, .r its top) and the walls as a distance (.b) and a height (.a), so a ray walked out
+// sideways from a point under a roof is stopped by a wall, by the roof's own underside as it climbs, or by the next
+// house — and gets out under the eaves.  SKY_CONE azimuths, three heights each (7°, 22°, 45°; the cap above is the roof)
+// and one a little downward, which says whether the side is open to the ground outside (the floor itself is not in the map:
+// only walls and solid things stop it), strides as long as the way to the nearest wall.  up: the open sky's mean direction (.xyz) and share of the light (.w);
+// lo: the same for the sunlit ground seen out of the openings, which is what lights a ceiling and the inside of a wall.
+uniform float uTopoUnder;
+float skyCone(vec3 wp, vec3 N, float rnd, out vec4 up, out vec4 lo){
+  const vec4 TN = vec4(0.12, 0.40, 1.0, -0.1); const vec3 CO = vec3(0.9929, 0.9285, 0.7071), SI = vec3(0.1191, 0.3714, 0.7071), BW = vec3(0.259, 0.271, 0.336);
+  vec2 p0 = wp.xz + N.xz * 0.3; float y0 = wp.y + 0.15 + max(N.y, 0.0) * 0.1, a0 = rnd * 6.2832 / float(SKY_CONE);
+  vec3 bu = vec3(0.0, 1e-3, 0.0), bl = vec3(0.0, -1e-3, 0.0); float vu = 0.0, wu = 0.134 * max(N.y, 0.0) * float(SKY_CONE), vl = 0.0, wl = 0.0;
+  for (int i = 0; i < SKY_CONE; i++) {
+    float a = a0 + float(i) * 6.2832 / float(SKY_CONE); vec2 d = vec2(cos(a), sin(a)); vec4 open = vec4(1.0); float r = 0.45 + rnd * 0.25;
+    for (int k = 0; k < CONE_STEPS; k++) {
+      vec4 t = textureLod(uTopo, (p0 + d * r - uTopoRect.xy) * uTopoRect.zw, 0.0); vec4 ys = y0 + r * TN - vec4(0.0, 0.0, 0.0, 0.35);
+      vec4 hit = max(step(t.b, 0.12) * step(ys, vec4(t.a)), step(vec4(t.g - 0.05), ys) * step(ys, vec4(t.r + 0.1)));
+      open *= 1.0 - hit; r += clamp(t.b * 0.9, 0.4, 2.5);
+    }
+    for (int e = 0; e < 3; e++) { vec3 D = vec3(d.x * CO[e], SI[e], d.y * CO[e]); float w = BW[e] * max(dot(N, D), 0.0); vu += open[e] * w; wu += w; bu += open[e] * w * D; }
+    vec3 Dg = vec3(d.x * 0.912, -0.41, d.y * 0.912); float wg = max(dot(N, Dg), 0.0); vl += open.w * wg; wl += wg; bl += open.w * wg * Dg;
+  }
+  float W = max(wu + wl, 1e-4); up = vec4(normalize(bu), vu / W); lo = vec4(normalize(bl), vl / W);
+  return vu / max(wu, 1e-4);
+}
+#endif
 // is the way toward the flash open: four reaches over the height map of built things (a roof, an arch, the wall of a lane
 // between the point and the flash throw their shadow; a flash high overhead is cut only by what is overhead)
 float flashOpen(vec3 wp, vec3 Lf, float rnd){
@@ -10645,6 +11097,9 @@ void main(){
   float z = viewZ(d), rnd = ign(gl_FragCoord.xy + mod(uFrame, 64.0) * vec2(5.588, 3.193));
   // half-size buffers, joined with depth so edges stay clean
   float ssao = 0.0; vec4 air = vec4(0.0); vec3 gi = vec3(0.0);
+#ifdef DEBUG_VIEW
+  vec3 dbgC = vec3(0.0);      // 11: the sky's share (blue: in the open, by skyShare; yellow-green: under a roof, by skyCone, green the ground seen)
+#endif
   { vec2 f = vUv * uHalf.xy - 0.5, b = floor(f), fr = f - b; float ws = 0.0;
     for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { vec2 c = (b + vec2(float(i), float(j)) + 0.5) * uHalf.zw; float zs = viewZ(halfDepth(tDepth, c));
       float w = (i == 0 ? 1.0 - fr.x : fr.x) * (j == 0 ? 1.0 - fr.y : fr.y); w = max(w / (0.02 + abs(zs - z) / z * 40.0), 1e-6);
@@ -10685,9 +11140,27 @@ void main(){
     vec3 irr = envAt(N, uEnvMips - 2.0) * 0.6 + envAt(normalize(N + vec3(0.0, 0.6, 0.0)), uEnvMips - 1.0) * 0.4;
     float cv = canopyAt(wp), skyVis = 1.0 - uCanopy.x * cv, share = 1.0;                    // under the crowns only part of the sky is seen
 #if SKY_REACH > 0
-    share = dist < 90.0 ? mix(1.0, skyShare(wp, N, rnd), 0.85 * smoothstep(90.0, 60.0, dist)) : 1.0; skyVis *= share;   // and between houses only a strip of it
+    share = dist < 90.0 ? mix(1.0, skyShare(wp, N, rnd), 0.85 * smoothstep(90.0, 60.0, dist)) : 1.0;   // and between houses only a strip of it
 #endif
-    irr = irr * skyVis + vec3(0.34, 0.42, 0.18) * uSunCol * (0.25 + max(uSunDir.y, 0.0)) * cv * 0.085;   // and what comes through the leaves is green
+    irr *= share;
+#ifdef DEBUG_VIEW
+    dbgC = vec3(share * 0.4, share * 0.4, share);
+#endif
+#if SKY_CONE > 0
+    if (uTopoUnder > 0.5 && dist < 60.0) {                                          // under a roof: the sky and the sunlit ground through its open sides
+      vec4 t0 = textureLod(uTopo, (wp.xz + N.xz * 0.3 - uTopoRect.xy) * uTopoRect.zw, 0.0);
+      if (t0.g < 400.0 && (t0.g > wp.y + 0.2 || (N.y < -0.5 && abs(t0.g - wp.y) < 0.3))) {   /* (or it is the roof's underside) */ vec4 cu, cl; float sv = skyCone(wp, N, rnd, cu, cl), k = smoothstep(60.0, 45.0, dist);
+        // what the rays found closed is the room's own walls, floor and roof, lit by the same light and giving back their
+        // albedo's share of it, over and over: an enclosure of albedo 0.35 that is open by a fraction f holds 1 / (1 − 0.35 (1 − f))
+        irr = mix(irr, (envAt(cu.xyz, uEnvMips - 2.0) * cu.w + envAt(cl.xyz, uEnvMips - 1.5) * cl.w) / (1.0 - 0.35 * (1.0 - cu.w - cl.w)), k); share = mix(share, sv, k);
+#ifdef DEBUG_VIEW
+        dbgC = vec3(sv, sv + cl.w, sv * 0.3);
+#endif
+      }
+    }
+#endif
+    skyVis *= share;
+    irr = irr * (1.0 - uCanopy.x * cv) + vec3(0.34, 0.42, 0.18) * uSunCol * (0.25 + max(uSunDir.y, 0.0)) * cv * 0.085;   // and what comes through the leaves is green
     col += diff * (irr * uFill + vec3(0.012, 0.014, 0.018) * (0.4 + uSunCol.g)) * aoc;
     if (uZenFill.a > 0.0) col += diff * uZenFill.rgb * sat(N.y * 0.5 + 0.5) * skyVis * aoc * (1.0 - 0.7 * sat(NoL * sh * 2.0));    // a low sun: the blue overhead in the shade (one hue over everything reads as a filter)
     col += diff * gi * uBounce;                                                        // light that has already met a surface (screen space)
@@ -10710,8 +11183,19 @@ void main(){
     // lamps, hearths, torches
     for (int i = 0; i < ${MAXL}; i++) { if (i >= uLightN) break; vec4 lp = uLightPos[i]; vec3 Lv = lp.xyz - wp; float d2 = dot(Lv, Lv), r2 = lp.w * lp.w; if (d2 > r2) continue;
       float dl2 = sqrt(d2); vec3 Lp = Lv / dl2; float win = 1.0 - d2 * d2 / (r2 * r2); float att = win * win / (d2 + 1.3);
+      if (uLightCol[i].a > 0.5) att *= pointVis(uLightCol[i].a, wp + N * (0.03 + 0.012 * dl2) - lp.xyz, lp.w);      // (one of the nearest: what stands between it and the point)
       float nl = trans > 0.0 ? sat((dot(N, Lp) + 0.5) / 1.5) : sat(dot(N, Lp)); vec3 Hp = normalize(Lp + V);
       col += (diff * nl + specGGX(f0, a2, sat(dot(N, Hp)), NoV, nl, sat(dot(V, Hp))) * nl) * uLightCol[i].rgb * att * (0.35 + 0.65 * ao); }
+#if LIGHT_BOUNCE > 0
+    // what a lamp or a fire lights is a lamp in turn: the pool of light on the floor under it throws a broad, dim glow back
+    // up — onto the ceiling over a fire, the walls round it, the underside of a beam.  One soft light per lamp, lying on its
+    // floor (uLightBnc.x) and facing up: a disc, so the light leaves it by the cosine, and as broad as the lamp is high.  No
+    // shadow, but a face turned away from the pool gets none, so a wall's outside stays dark.  .y: how much (a light's .bounce, ?lbounce=k)
+    for (int i = 0; i < ${MAXL}; i++) { if (i >= uLightN) break; vec4 lp = uLightPos[i], lb = uLightBnc[i]; if (lb.y <= 0.0) continue;
+      float h = max(lp.y - lb.x, 0.3); vec3 Lv = vec3(lp.x, lb.x + 0.02, lp.z) - wp; float d2 = dot(Lv, Lv), r2 = lp.w * lp.w * 0.6; if (d2 > r2) continue;
+      vec3 Lb = Lv * inversesqrt(max(d2, 1e-4)); float win = 1.0 - d2 * d2 / (r2 * r2);
+      col += diff * sat(dot(N, Lb)) * sat(-Lb.y + 0.15) * uLightCol[i].rgb * (lb.y * win * win / (d2 + h * h + 0.5)) * (0.35 + 0.65 * ao); }
+#endif
     // a machine's lamps: what stands in a beam is lit by it — and, for the one or two lamps with a shadow map, not what stands
     // behind a machine's leg or works as the lamp sees it
     for (int i = 0; i < ${MAXP}; i++) { if (i >= uLampN) break; vec4 lp = uLampPos[i], ld = uLampDir[i], lc = uLampCol[i]; vec3 Lv = lp.xyz - wp; float d2 = dot(Lv, Lv), r2 = lp.w * lp.w; if (d2 > r2) continue;
@@ -10743,7 +11227,7 @@ void main(){
 #ifdef DEBUG_VIEW
   if (!isSky) { vec4 g0 = texture(tG0, vUv), g1 = texture(tG1, vUv), g2 = texture(tG2, vUv); vec3 N = nrmUnpack(g1.rgb); float k = 3.0;
     if (DEBUG_VIEW == 1) col = g0.rgb * g0.rgb * k; if (DEBUG_VIEW == 2) col = pow(N * 0.5 + 0.5, vec3(2.2)) * k; if (DEBUG_VIEW == 3) col = vec3(g1.a * g1.a) * k; if (DEBUG_VIEW == 4) col = vec3(ssao * ssao) * k; if (DEBUG_VIEW == 5) col = vec3(g0.a * g0.a) * k;
-    if (DEBUG_VIEW == 6) col = vec3(shadowAt(wp, N, dot(N, uSunDir), rnd, SHADOW_TAPS) * cloudShadow(wp)) * k; if (DEBUG_VIEW == 7) col = air.rgb * 4.0; if (DEBUG_VIEW == 8) col = vec3(g2.a, g2.g, g2.b) * k; if (DEBUG_VIEW == 9) col = envAt(N, uEnvMips - 2.0) * 3.0; if (DEBUG_VIEW == 10) col = gi * k; }
+    if (DEBUG_VIEW == 6) col = vec3(shadowAt(wp, N, dot(N, uSunDir), rnd, SHADOW_TAPS) * cloudShadow(wp)) * k; if (DEBUG_VIEW == 7) col = air.rgb * 4.0; if (DEBUG_VIEW == 8) col = vec3(g2.a, g2.g, g2.b) * k; if (DEBUG_VIEW == 9) col = envAt(N, uEnvMips - 2.0) * 3.0; if (DEBUG_VIEW == 10) col = gi * k; if (DEBUG_VIEW == 11) col = dbgC * dbgC * k; }
 #endif
   o = vec4(max(col, vec3(0.0)), 1.0);
 }`;
@@ -10774,7 +11258,7 @@ void main(){
   vec2 uv = vUv + uJit, tx = uRes.zw;
   float dmin = textureLod(tDepth, uv, 0.0).r;
   dmin = min(dmin, min(min(textureLod(tDepth, uv + vec2(tx.x, 0.0), 0.0).r, textureLod(tDepth, uv - vec2(tx.x, 0.0), 0.0).r), min(textureLod(tDepth, uv + vec2(0.0, tx.y), 0.0).r, textureLod(tDepth, uv - vec2(0.0, tx.y), 0.0).r)));
-  vec3 wp = worldAt(uv, min(dmin, 0.99999)); if (dmin >= 0.999999) wp = uCamPos + (wp - uCamPos) * 1e4;
+  vec3 wp = worldAt(uv, min(dmin, 0.999999)); if (dmin >= 0.999999) wp = uCamPos + (wp - uCamPos) * 1e4;
   vec4 pc = uPrevViewProj * vec4(wp, 1.0); vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
   vec3 c = ycc(tm(textureLod(tCur, uv, 0.0).rgb)), m1 = c, m2 = c * c;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; vec3 s = ycc(tm(textureLod(tCur, uv + vec2(float(i), float(j)) * tx, 0.0).rgb)); m1 += s; m2 += s * s; }
@@ -10790,27 +11274,61 @@ void main(){
   if (puv.x < 0.0 || puv.y < 0.0 || puv.x > 1.0 || puv.y > 1.0 || pc.w <= 0.0) a = 1.0;
   o = vec4(itm(rgb(mix(h, c, a))), 1.0);
 }`;
-  // ── the shutter: a film camera's 180° motion blur, from the depth and where the camera was a frame ago ───────────
-  // Only the camera's own motion (machines carry no velocities of their own), so what the camera rides with or follows
-  // closely must stay sharp: the smear fades out nearer than ~10 m (a body followed at a few metres is held, the land
-  // behind it streams), and a sharp thing in front is not gathered into the blur behind it.  Taps along the motion,
-  // centred on the pixel, turned by a per-pixel noise the resolve has already been given; at most uMBlur.z px.  Films only
-  // (and ?mblur=1): live play on a weak card pays nothing.
+  // ── the shutter: a film camera's 180° motion blur ───────────────────────────────────────────────────────────────
+  // What moved since the last frame, and how far on the screen.  The world stands still, so for most of the picture that
+  // is the camera's own motion, read from the depth and where the camera was; a machine moves under its own power, so its
+  // pixels carry their own (velFS: each vertex through this frame's bones and the last's, the machines drawn again into a
+  // small target).  What the camera rides with or follows stays sharp either way: a machine's own motion is measured
+  // against the camera, and the world nearer than ~10 m is held still (a body followed at a few metres is held, the land
+  // behind it streams).  The gather is McGuire's reconstruction: the direction is the fastest motion among the 16 px tiles
+  // round the pixel, so a leg swinging past smears over the ground behind it, not only over itself; a sample in front of
+  // the pixel counts as far as its own motion reaches, one behind as far as the pixel's does.  At most uMBlur.z px.  Films
+  // only (and ?mblur=1): live play on a weak card pays nothing.
+  const velVS = `//#include head
+//#include frame
+in vec3 position; in float bone; uniform mat4 projectionMatrix, viewMatrix, uVPc, uVPp; uniform highp sampler2D tBones, tBonesPrev; uniform vec4 uBone; out vec4 vC, vP;
+void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5));
+  vec4 r0 = texelFetch(tBones, q, 0), r1 = texelFetch(tBones, q + ivec2(1, 0), 0), r2 = texelFetch(tBones, q + ivec2(2, 0), 0);
+  vec3 w = vec3(dot(r0.xyz, position) + r0.w, dot(r1.xyz, position) + r1.w, dot(r2.xyz, position) + r2.w);
+  r0 = texelFetch(tBonesPrev, q, 0); r1 = texelFetch(tBonesPrev, q + ivec2(1, 0), 0); r2 = texelFetch(tBonesPrev, q + ivec2(2, 0), 0);
+  vec3 wp = vec3(dot(r0.xyz, position) + r0.w, dot(r1.xyz, position) + r1.w, dot(r2.xyz, position) + r2.w);
+  vC = uVPc * vec4(w, 1.0); vP = uVPp * vec4(wp, 1.0); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`;
+  const velFS = `//#include head
+//#include frame
+in vec4 vC, vP; uniform sampler2D tDepth; uniform float uVelK; out vec4 o;
+void main(){ float d = texelFetch(tDepth, ivec2(gl_FragCoord.xy), 0).r; if (viewZ(gl_FragCoord.z) > viewZ(d) * 1.02 + 0.05) discard;      // (only where the machine is what the eye sees)
+  vec2 c = vC.xy / vC.w * 0.5 + 0.5, p = vP.xy / max(vP.w, 1e-4) * 0.5 + 0.5; o = vec4((c - p) * uVelK, 1.0, 1.0); }`;
+  // the fastest machine motion in each 16 px tile (.b: there is one)
+  const velTileFS = `//#include head
+in vec2 vUv; out vec4 o; uniform sampler2D tVel;
+void main(){ ivec2 t = ivec2(gl_FragCoord.xy) * 16, sz = textureSize(tVel, 0) - 1; vec2 best = vec2(0.0); float bl = -1.0;
+  for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) { vec4 v = texelFetch(tVel, min(t + ivec2(i, j), sz), 0); float l = dot(v.xy, v.xy); if (v.b > 0.5 && l > bl) { bl = l; best = v.xy; } }
+  o = vec4(best, bl >= 0.0 ? 1.0 : 0.0, 1.0); }`;
   const mbFS = `//#include head
 //#include hash
 //#include frame
-in vec2 vUv; out vec4 o; uniform sampler2D tSrc, tDepth; uniform vec4 uMBlur, uOut; uniform mat4 uMBInv, uMBPrev;
+in vec2 vUv; out vec4 o; uniform sampler2D tSrc, tDepth, tVel, tVelTile; uniform vec4 uMBlur, uOut; uniform mat4 uMBInv, uMBPrev; uniform float uVelOn;
 float nearK(float z){ return smoothstep(5.0, 14.0, z); }
+vec2 lim(vec2 v){ float L = length(v * uOut.xy); return L > uMBlur.z ? v * (uMBlur.z / L) : v; }
+vec2 velAt(vec2 uv, float d, float z){
+  if (uVelOn > 0.5) { vec4 m = textureLod(tVel, uv, 0.0); if (m.b > 0.5) return lim(m.xy * uMBlur.y); }
+  vec4 q = uMBInv * vec4(uv * 2.0 - 1.0, min(d, 0.999999) * 2.0 - 1.0, 1.0); vec3 wp = q.xyz / q.w; if (d >= 0.999999) wp = uCamPos + normalize(wp - uCamPos) * 1e5;
+  vec4 pc = uMBPrev * vec4(wp, 1.0); if (pc.w <= 0.0) return vec2(0.0);
+  return lim((uv - (pc.xy / pc.w * 0.5 + 0.5)) * uMBlur.y * (d >= 0.999999 ? 1.0 : nearK(z)));
+}
+float cone(float d, float l){ return sat(1.0 - d / max(l, 1e-3)); }
+float cyl(float d, float l){ return 1.0 - smoothstep(0.95 * l, 1.05 * l + 1e-3, d); }
 void main(){
   vec3 c0 = textureLod(tSrc, vUv, 0.0).rgb; float d = textureLod(tDepth, vUv, 0.0).r, z = viewZ(d);
-  vec4 q = uMBInv * vec4(vUv * 2.0 - 1.0, min(d, 0.99999) * 2.0 - 1.0, 1.0); vec3 wp = q.xyz / q.w; if (d >= 0.999999) wp = uCamPos + normalize(wp - uCamPos) * 1e5;
-  vec4 pc = uMBPrev * vec4(wp, 1.0); if (pc.w <= 0.0) { o = vec4(c0, 1.0); return; }
-  vec2 v = (vUv - (pc.xy / pc.w * 0.5 + 0.5)) * uMBlur.y * (d >= 0.999999 ? 1.0 : nearK(z)); float L = length(v * uOut.xy);
-  if (L < 0.6) { o = vec4(c0, 1.0); return; }
-  if (L > uMBlur.z) v *= uMBlur.z / L;
-  float n = ign(gl_FragCoord.xy + mod(uFrame, 16.0) * vec2(5.588, 3.193)) - 0.5, ws = 1.0; vec3 acc = c0; int N = int(uMBlur.w);
-  for (int i = 0; i < 12; i++) { if (i >= N) break; vec2 uv = vUv + v * ((float(i) + 0.5 + n) / float(N) - 0.5);
-    float zs = viewZ(textureLod(tDepth, uv, 0.0).r), w = zs < z * 0.8 ? nearK(zs) : 1.0;
+  vec2 vX = velAt(vUv, d, z), vN = vX; float lX = length(vX * uOut.xy), lN = lX;
+  if (uVelOn > 0.5) { vec2 ts = 1.0 / vec2(textureSize(tVelTile, 0));
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec4 m = textureLod(tVelTile, vUv + vec2(float(i), float(j)) * ts, 0.0); if (m.b < 0.5) continue;
+      vec2 v = lim(m.xy * uMBlur.y); float l = length(v * uOut.xy); if (l > lN) { lN = l; vN = v; } } }
+  if (lN < 0.6) { o = vec4(c0, 1.0); return; }
+  float n = ign(gl_FragCoord.xy + mod(uFrame, 16.0) * vec2(5.588, 3.193)) - 0.5, wX = 1.0 / max(lX, 1.0), ws = wX; vec3 acc = c0 * wX; int N = int(uMBlur.w);
+  for (int i = 0; i < 12; i++) { if (i >= N) break; float t = (float(i) + 0.5 + n) / float(N) - 0.5; vec2 uv = vUv + vN * t; float dist = abs(t) * lN;
+    float dY = textureLod(tDepth, uv, 0.0).r, zY = viewZ(dY), lY = length(velAt(uv, dY, zY) * uOut.xy), sz = z * 0.03 + 0.05;
+    float w = sat(1.0 - (zY - z) / sz) * cone(dist, lY) + sat(1.0 - (z - zY) / sz) * cone(dist, lX) + cyl(dist, lY) * cyl(dist, lX) * 2.0;
     acc += min(textureLod(tSrc, uv, 0.0).rgb, vec3(32.0)) * w; ws += w; }
   o = vec4(acc / ws, 1.0);
 }`;
@@ -10828,17 +11346,23 @@ in vec2 vUv; out vec4 o; uniform sampler2D tSrc, tAdd; uniform vec4 uT;
 void main(){ vec2 h = uT.xy * 0.5; vec3 s = texture(tSrc, vUv + vec2(-h.x * 2.0, 0.0)).rgb + texture(tSrc, vUv + vec2(h.x * 2.0, 0.0)).rgb + texture(tSrc, vUv + vec2(0.0, -h.y * 2.0)).rgb + texture(tSrc, vUv + vec2(0.0, h.y * 2.0)).rgb;
   s += (texture(tSrc, vUv + vec2(-h.x, h.y)).rgb + texture(tSrc, vUv + h).rgb + texture(tSrc, vUv + vec2(h.x, -h.y)).rgb + texture(tSrc, vUv - h).rgb) * 2.0;
   o = vec4(s / 12.0 * uT.w + texture(tAdd, vUv).rgb * uT.z, 1.0); }`;      // uT.z: the weight of the level added here, uT.w: of the one coming up (only the smallest is weighted on its way)
-  // the eye: average brightness of the smallest bloom level → exposure correction, eased over time
+  // the eye: a camera's meter.  The log of the brightness over a grid of a small bloom level, weighted to the middle; then
+  // what lies far out of that spread is pulled in to its edge before the mean is taken, as a meter's histogram drops its
+  // top and bottom percent — the sun, a lamp in the frame or a black doorway do not swing the whole picture.  The eye
+  // closes on light faster than it opens in the dark (a camera's adaptation, up and down: 3 and 1.2 a second)
   const adaptFS = `//#include head
 in vec2 vUv; out vec4 o; uniform sampler2D tSrc, tPrev; uniform float uExposure, uKey, uDt; uniform vec4 uBlack;
-void main(){ float s = 0.0, ws = 0.0;
-  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec2 p = vec2(float(i), float(j)); vec3 c = textureLod(tSrc, (p + 0.5) / 4.0, 0.0).rgb; float w = 1.0 - 0.4 * length(p - 1.5) / 2.12; s += log(max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4)) * w; ws += w; }
+void main(){ float s = 0.0, s2 = 0.0, ws = 0.0; float L[64]; float W[64];
+  for (int j = 0; j < 8; j++) for (int i = 0; i < 8; i++) { vec2 p = vec2(float(i), float(j)); vec3 c = textureLod(tSrc, (p + 0.5) / 8.0, 0.0).rgb; float w = 1.0 - 0.55 * length(p - 3.5) / 4.95, l = log(max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+    L[j * 8 + i] = l; W[j * 8 + i] = w; s += l * w; s2 += l * l * w; ws += w; }
+  float mu = s / ws, sd = sqrt(max(s2 / ws - mu * mu, 0.0)), lo = mu - 1.5 * sd, hi = mu + 1.0 * sd; s = 0.0;
+  for (int k = 0; k < 64; k++) s += clamp(L[k], lo, hi) * W[k];
   float avg = exp(s / ws), target = clamp(uKey / max(avg * uExposure, 1e-4), 0.42, uBlack.y);      // (after dark the eye may not open all the way: night stays night)
   float prev = texture(tPrev, vec2(0.5)).r; if (prev <= 0.0) prev = target;
-  o = vec4(mix(prev, target, sat(1.0 - exp(-uDt * 1.6))), 0.0, 0.0, 1.0); }`;
+  o = vec4(mix(prev, target, sat(1.0 - exp(-uDt * (target < prev ? 3.0 : 1.2)))), 0.0, 0.0, 1.0); }`;
   const finalFS = `//#include head
 //#include hash
-in vec2 vUv; out vec4 o; uniform sampler2D tColor, tBloom, tAdapt; uniform vec4 uOut; uniform float uExposure, uBloomMix, uSharp, uTime; uniform vec4 uGrade, uSplit, uScout, uBlack; uniform vec3 uTintG, uLiftG;      // uScout: the scout's camera — how much, its fault now
+in vec2 vUv; out vec4 o; uniform sampler2D tColor, tBloom, tAdapt, tGhost; uniform vec4 uOut, uLens; uniform float uExposure, uBloomMix, uSharp, uTime; uniform vec4 uGrade, uSplit, uScout, uBlack; uniform vec3 uTintG, uLiftG;      // uScout: the scout's camera — how much, its fault now
 // AgX display transform (Troy Sobotka; the constants as in three.js, MIT) with a look applied in its log space:
 // power = contrast, satK = colour.  Bright saturated light goes pale instead of clipping to a flat primary.
 vec3 agxCurve(vec3 x){ vec3 x2 = x * x, x4 = x2 * x2; return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232; }
@@ -10858,13 +11382,29 @@ void main(){
   if (sc > 0.0) { vec2 p = (vUv - 0.5) * vec2(asp, 1.0); float r2 = dot(p, p), k = 0.2 * sc; uv = p * (1.0 + k * r2) / (1.0 + k * (0.25 * asp * asp + 0.25)) / vec2(asp, 1.0) + 0.5;      /* (scaled so the corners stay in the picture: no black edge) */
     if (uScout.y > 0.0) { float band = floor(vUv.y * 36.0) + floor(uTime * 24.0) * 7.0; if (hash12(vec2(band, 3.1)) < uScout.y * 0.3) uv.x += (hash12(vec2(band, 7.7)) - 0.5) * 0.05 * uScout.y; } }
   vec3 c = texture(tColor, uv).rgb;
+  // the lens.  uLens.x: lateral colour — red and blue focus at a slightly different size, so toward the corners the edges
+  // part by a pixel or two (with the square of the distance from the middle, as a real lens's)
+  if (uLens.x > 0.0 && sc <= 0.0) { vec2 cq = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * uLens.x; c.r = texture(tColor, uv - cq).r; c.b = texture(tColor, uv + cq).b; }
   if (sc > 0.0) { vec2 cq = (uv - 0.5) * (0.0045 * sc + 0.012 * uScout.y); c.r = texture(tColor, uv + cq).r; c.b = texture(tColor, uv - cq).b; }
   if (uSharp > 0.0) { vec2 t = uOut.zw; vec3 n = texture(tColor, uv + vec2(t.x, 0.0)).rgb, s = texture(tColor, uv - vec2(t.x, 0.0)).rgb, e = texture(tColor, uv + vec2(0.0, t.y)).rgb, w = texture(tColor, uv - vec2(0.0, t.y)).rgb;
     vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w))); c = clamp(c + (c - (n + s + e + w) * 0.25) * uSharp, mn, mx); }
   // bloom moves light, it does not add a veil: what this pixel gave to the blur is taken off it, what its surround gave is
   // laid on.  A broad field the same everywhere (a white sky, a dark wood) is left as it was; a lamp spreads into the dark
   vec3 b = texture(tBloom, uv).rgb; { float l = max(c.r, max(c.g, c.b)); c = max(c + (b - c * (smoothstep(0.5, 3.0, l) * 0.92 + 0.08) / (1.0 + l * 0.03)) * uBloomMix, 0.0); }
-  c *= uExposure * texture(tAdapt, vec2(0.5)).r;
+  float ex = uExposure * texture(tAdapt, vec2(0.5)).r; c *= ex;
+  // uLens.y: ghosts (off by default: a fire near the middle of the frame lays its ghost over itself as a milky column, ?ghost=k) — what is far brighter than the picture (the sun, a lamp) is reflected between the glass surfaces and
+  // shows as faint coloured discs on the line through the middle of the frame, and a ring round the middle (uLens.z: off by default — a full ring round a campfire reads as a cheap flare, ?halo=k).
+  // From a small bloom level, only what is over the white point; each ghost a little dispersed (red outside, blue in)
+  if (uLens.y > 0.0) { vec2 fu = 1.0 - vUv, gv = (0.5 - fu) * 0.42; vec3 gh = vec3(0.0);
+    const vec3 tint[4] = vec3[4](vec3(1.0, 0.75, 0.45), vec3(0.45, 0.8, 1.0), vec3(0.8, 1.0, 0.6), vec3(1.0, 0.55, 0.8));
+    for (int i = 0; i < 4; i++) { vec2 g = fu + gv * float(i) * (i == 0 ? 0.6 : 1.0); float w = pow(sat(1.0 - length(0.5 - g) / 0.707), 6.0);
+      vec2 dd = (g - 0.5) * 0.012; vec3 q = vec3(textureLod(tGhost, g + dd, 0.0).r, textureLod(tGhost, g, 0.0).g, textureLod(tGhost, g - dd, 0.0).b) * ex;
+      gh += max(q - 1.2, 0.0) * w * tint[i] * (i == 0 ? 0.6 : 0.35); }
+    vec2 hn = normalize(gv + 1e-5) * 0.36, hg = fu + hn; float hw = pow(sat(1.0 - length(0.5 - hg) / 0.5), 4.0);
+    gh += max(textureLod(tGhost, hg, 0.0).rgb * ex - 1.2, 0.0) * hw * vec3(0.7, 0.85, 1.0) * uLens.z;
+    c += gh * uLens.y; }
+  // uLens.w: halation — film's red glow where a bright light meets the dark round it (the light scatters off the film base)
+  if (uLens.w > 0.0) { vec3 bl = b * ex; c += max(bl - c, 0.0) * vec3(0.9, 0.22, 0.04) * uLens.w * smoothstep(0.6, 3.0, max(bl.r, max(bl.g, bl.b))); }
   c *= uTintG;
   vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * uGrade.z * 1.6;
   c = agx(c, uGrade.x, uGrade.y);
@@ -10962,13 +11502,14 @@ void main(){
   R.setScale = (s, force) => {
     const G = LR.gpu; R.giOn = G.tier.gi > 0 && !LR.off.has('gi'); s = LR.clamp(s, 0.35, LR.RENDER ? 2 : 1);      /* (a film drawn frame by frame may draw bigger than its picture and shrink it: supersampling, for what moves and so gets no help from the history) */ const w = Math.max(8, Math.round(R.W * s)), h = Math.max(8, Math.round(R.H * s));
     if (!force && w === R.w && h === R.h) return; R.scale = s; R.w = w; R.h = h;
-    [R.gbuf, R.hdr, R.ao, R.aoB, R.air, R.copy, R.gi, R.giB, R.dofRT, R.dofTile, R.dofTileB].forEach(disp);
+    [R.gbuf, R.hdr, R.ao, R.aoB, R.air, R.copy, R.gi, R.giB, R.dofRT, R.dofTile, R.dofTileB, R.skyA, R.skyB, R.skyF].forEach(disp);
     const dt = new T.DepthTexture(w, h); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.minFilter = dt.magFilter = T.NearestFilter;
     R.gbuf = LR.rt(w, h, { count: 3, depth: true, depthTexture: dt, filter: T.NearestFilter });
     R.hdr = LR.rt(w, h, { type: G.hdrType });
     const hw = Math.max(4, w >> 1), hh = Math.max(4, h >> 1);
     R.ao = LR.rt(hw, hh, { format: T.RedFormat, filter: T.NearestFilter }); R.aoB = LR.rt(hw, hh, { format: T.RedFormat, filter: T.NearestFilter });
     R.air = LR.rt(hw, hh, { type: G.hdrType, filter: T.NearestFilter }); R.copy = LR.rt(hw, hh, { type: G.hdrType });
+    if (R.skyCOn) { const dv = G.tier.name === 'medium' ? 4 : 3, sw = Math.max(4, Math.ceil(w / dv)), sh = Math.max(4, Math.ceil(h / dv)); R.skyA = LR.rt(sw, sh, { type: G.hdrType }); R.skyB = LR.rt(sw, sh, { type: G.hdrType }); R.skyCWas = false; }
     if (R.giOn) { R.gi = LR.rt(hw, hh, { type: G.hdrType, filter: T.NearestFilter }); R.giB = LR.rt(hw, hh, { type: G.hdrType, filter: T.NearestFilter }); }
     if (R.lens.on) { const tw = Math.max(1, Math.ceil(w / 8)), th = Math.max(1, Math.ceil(h / 8)); R.dofRT = LR.rt(w, h, { type: G.hdrType }); R.dofTile = LR.rt(tw, th, { format: T.RedFormat, filter: T.NearestFilter }); R.dofTileB = LR.rt(tw, th, { format: T.RedFormat }); }
     PU.tG0.value = R.gbuf.textures[0]; PU.tG1.value = R.gbuf.textures[1]; PU.tG2.value = R.gbuf.textures[2]; PU.tDepth.value = dt; PU.tAir.value = R.air.texture; PU.tHDR.value = R.hdr.texture; PU.tCur.value = R.hdr.texture; PU.tCopy.value = R.copy.texture;
@@ -10985,23 +11526,39 @@ void main(){
     R.mAO = LR.pass(aoFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tG1: PU.tG1, uHalf: PU.uHalf }), { defines: { AO_SLICES: aoQ[0], AO_STEPS: aoQ[1] } });
     R.mAOB = LR.pass(aoBlurFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tAO: v(null), uHalf: PU.uHalf }));
     if (R.giOn) { R.mGI = LR.pass(giFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tG1: PU.tG1, tG2: PU.tG2, tHist: v(null), uHalf: PU.uHalf }), { defines: { GI_RAYS: tier.gi | 0, GI_STEPS: 8, GI_DEBUG: LR.qn('gidbg', 0) | 0 } }); R.mGIB = LR.pass(giBlurFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tGI: v(null), uHalf: PU.uHalf })); }
-    R.mAir = LR.pass(airFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU), S, { tDepth: PU.tDepth, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uShaft: PU.uShaft, uAirGlow: PU.uAirGlow, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uAerial: PU.uAerial, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: { AIR_STEPS: tier.vol, AIR_REACH: '150.0', SHAFT_STEPS: LR.off.has('shafts') ? 0 : tier.vol >= 24 ? 36 : tier.vol >= 16 ? 28 : tier.vol >= 12 ? 20 : 0 } });
+    R.mAir = LR.pass(airFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU), S, { tDepth: PU.tDepth, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uShaft: PU.uShaft, uAirGlow: PU.uAirGlow, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uAerial: PU.uAerial, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uShAt: PU.uShAt }), { defines: { AIR_STEPS: tier.vol, AIR_REACH: '150.0', SHAFT_STEPS: LR.off.has('shafts') ? 0 : tier.vol >= 24 ? 36 : tier.vol >= 16 ? 28 : tier.vol >= 12 ? 20 : 0 } });
     // WebGPU: the near air from a volume filled by compute shaders (74_froxel), not walked per pixel
     if (LR.froxel.init(R, R.mAir.uniforms)) { R.mAir.defines.FROXEL = 1; R.mAir.uniforms.tFroxel = LR.froxel.tFroxel; R.mAir.uniforms.uFx = LR.froxel.uFx; R.mAir.needsUpdate = true; }
     const gssr = !!(LR.ssr && LR.ssr.want()); if (gssr) LR.ssr.init();      // WebGPU: the wet ground's reflections from 78_ssr, in place of the mirror below
-    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF }), { defines: Object.assign(tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
+    // the sky's clouds as volumes on the live page (not low; ?off=skyc for the flat layer): steps by tier
+    R.skyCOn = tier.name !== 'low' && !LR.off.has('skyc');
+    if (R.skyCOn) { const nz = LR.cloud && LR.cloud.noise && !LR.off.has('sky3d') ? LR.cloud.noise() : null;      /* (the bank's noise volumes: Perlin-Worley cumulus; ?off=sky3d for the old stacked-slice noise) */
+      R.mSkyC = LR.pass(skyCloudFS, Object.assign(LR.uni(FRAME + ' ' + AIRU), S, { tSkyHist: v(null), uSkyHistOk: v(0) }, nz ? { tSkyN3: v(nz.n3), tSkyDet: v(nz.det) } : {}), { defines: Object.assign({ SKYC_PASS: 1, CLOUD_STEPS: { medium: 24, high: 36 }[tier.name] || 44 }, nz ? { SKY3D: 1 } : {}) });
+      /* (a film: the same pass at full size, a fixed start along each ray and no history — each frame stands alone — and the film's
+         steps; the light pass cannot read the two noise volumes itself: it is at WebGPU's sixteen textures) */
+      R.mSkyCF = nz ? LR.pass(skyCloudFS, Object.assign({}, R.mSkyC.uniforms, { tSkyHist: v(null), uSkyHistOk: v(0) }), { defines: { SKYC_PASS: 1, SKYC_FILM: 1, CLOUD_STEPS: 56, SKY3D: 1 } }) : null;
+      R.mSkyLay = LR.pass(skyLayFS, { tDepth: PU.tDepth, tSkyC: v(null) }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); }
+    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect uTopoUnder'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightBnc: PU.uLightBnc, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uShAt: PU.uShAt, uSkyC: PU.uSkyC }), { defines: Object.assign(R.skyCOn ? { SKYC: 1 } : {}, tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, SKY_CONE: LR.off.has('skyshare') || LR.off.has('skycone') || !(tier.ao > 0) ? 0 : tier.gi >= 3 ? 8 : 6, CONE_STEPS: tier.gi >= 3 ? 8 : 6, LIGHT_BOUNCE: LR.off.has('lbounce') || !(tier.gi >= 2) ? 0 : 1, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
     R.mTAA = LR.pass(taaFS, Object.assign(LR.uni(FRAME), { tCur: PU.tCur, tHist: PU.tHist, tDepth: PU.tDepth, uJit: PU.uJit, uBlend: PU.uBlend, uOut: PU.uOut, uUp: PU.uUp }), { defines: LR.off.has('cubic') ? {} : { HIST_CUBIC: 1 } });
     R.mCopy = LR.pass(copyFS, { tSrc: v(null) });
-    // the beams' shadow maps: on the high and ultra tiers and in a film render (?beamsh=0 or ?off=beamshadow: none); two maps of
-    // BS.size², side by side in one depth texture (compared in hardware; a WebGPU stage reads sixteen textures at most), always bound — a map that is not drawn this frame is just not asked
-    { const ok = !LR.off.has('beamshadow') && LR.q('beamsh') !== '0' && (tier.name === 'high' || tier.name === 'ultra' || LR.RENDER); BS.on = ok;
-      const mk = (sz) => { const dt = new T.DepthTexture(sz * 2, sz); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter; return LR.rt(sz * 2, sz, { format: T.RedFormat, type: T.UnsignedByteType, depth: true, depthTexture: dt, filter: T.NearestFilter }); };
-      BS.size = tier.name === 'ultra' || LR.RENDER ? 512 : 384; const s0 = ok ? BS.size : 16;
-      BS.rt = mk(s0); BS.s0 = s0; { const r = G.renderer; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.setRenderTarget(null); }      /* (set up now, whether or not one is ever drawn: a shadow sampler bound to a depth texture never allocated is an invalid draw, and the light pass came out black on the tiers that draw none) */ PU.tBeam.value = BS.rt.depthTexture; PU.uBeamIdx.value.set(-1, -1, 1 / s0, 0);
-      BS.cams = [0, 1].map(() => new T.PerspectiveCamera(30, 1, 1, 100)); }
+    // the local shadow atlas: one depth texture (compared in hardware; a WebGPU stage reads sixteen textures at most), always
+    // bound — a map not drawn this frame is just not asked.  Its bottom row: the two beams' maps (high and ultra tiers and films;
+    // ?beamsh=0 or ?off=beamshadow: none), side by side, B² each.  Above them, cube faces of F² for the nearest lamps and fires
+    // (R.pointShadows; ?off=pointshadow: none): eight to a row, six rows — eight lights, of which a tier uses 4 (medium), 6 (high),
+    // 8 (ultra, films); none on low.  Atlas 1024 (medium) · 1536 (high) · 2048 (ultra, films): B a quarter of it, F an eighth.
+    { const bOk = !LR.off.has('beamshadow') && LR.q('beamsh') !== '0' && (tier.name === 'high' || tier.name === 'ultra' || LR.RENDER); BS.on = bOk;
+      const pN = LR.off.has('pointshadow') || tier.name === 'low' ? 0 : LR.RENDER || tier.name === 'ultra' ? 8 : tier.name === 'high' ? 6 : 4; PS.n = pN;
+      const A = !bOk && !pN ? 16 : LR.RENDER || tier.name === 'ultra' ? 2048 : tier.name === 'high' ? 1536 : 1024;
+      const dt = new T.DepthTexture(A, A); dt.type = T.UnsignedIntType; dt.format = T.DepthFormat; dt.compareFunction = T.LessEqualCompare; dt.minFilter = dt.magFilter = T.LinearFilter;
+      BS.rt = LR.rt(A, A, { format: T.RedFormat, type: T.UnsignedByteType, depth: true, depthTexture: dt, filter: T.NearestFilter });
+      BS.A = A; BS.s0 = A / 4; PS.F = A / 8; PS.g = 1 + 4 / PS.F;      /* (the guard: two texels each side, as a share of the 90° view's half-width) */
+      { const r = G.renderer; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.setRenderTarget(null); }      /* (set up now, whether or not one is ever drawn: a shadow sampler bound to a depth texture never allocated is an invalid draw, and the light pass came out black on the tiers that draw none) */
+      PU.tBeam.value = BS.rt.depthTexture; PU.uBeamIdx.value.set(-1, -1, 1 / BS.s0, 0); PU.uShAt.value.set(0.25, 0.125, PS.g, 1 / PS.F);
+      BS.cams = [0, 1].map(() => new T.PerspectiveCamera(30, 1, 1, 100)); PS.cam = new T.PerspectiveCamera((Math.atan(PS.g) * 360) / Math.PI, 1, 0.05, 10); PS.cam.matrixAutoUpdate = false; PS.slots = new Array(pN).fill(null); PS.dirty = new Array(pN).fill(true); }
     // the shutter: on the higher tiers (or ?mblur=1); used in films (R.film, ?film=1) — or always with ?mblur=1
     { const mq = LR.q('mblur'); R.mbForce = mq === '1'; R.mbOn = !LR.off.has('mblur') && mq !== '0' && G.halfFloat && (R.mbForce || tier.name === 'high' || tier.name === 'ultra');
-      if (R.mbOn) { R.mMB = LR.pass(mbFS, Object.assign(LR.uni(FRAME), { tSrc: v(null), tDepth: PU.tDepth, uMBlur: PU.uMBlur, uOut: PU.uOut, uMBInv: v(new T.Matrix4()), uMBPrev: v(new T.Matrix4()) })); if (R.W) R.mbRT = R.mbRT || LR.rt(R.W, R.H, { type: G.hdrType }); } }
+      if (R.mbOn) { R.mMB = LR.pass(mbFS, Object.assign(LR.uni(FRAME), { tSrc: v(null), tDepth: PU.tDepth, tVel: v(null), tVelTile: v(null), uVelOn: v(0), uMBlur: PU.uMBlur, uOut: PU.uOut, uMBInv: v(new T.Matrix4()), uMBPrev: v(new T.Matrix4()) }));
+        R.mVelTile = LR.pass(velTileFS, { tVel: v(null) }); R.velOn = !LR.off.has('mvel'); if (R.W) R.mbRT = R.mbRT || LR.rt(R.W, R.H, { type: G.hdrType }); } }
     if (LZ.on) { LZ.focA = LR.rt(1, 1, { type: G.hdrType, filter: T.NearestFilter }); LZ.focB = LR.rt(1, 1, { type: G.hdrType, filter: T.NearestFilter });
       R.mFocus = LR.pass(focusFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tPrev: v(null), uDt: PU.uDt, uDof: PU.uDof }));
       R.mDofTile = LR.pass(dofTileFS, Object.assign(LR.uni(FRAME), { tDepth: PU.tDepth, tFocus: PU.tFocus, uDof: PU.uDof }));
@@ -11011,18 +11568,22 @@ void main(){
     R.mUp = LR.pass(upFS, { tSrc: v(null), tAdd: v(null), uT: v(new T.Vector4()) });
     R.adaptA = LR.rt(1, 1, { type: G.hdrType, filter: T.NearestFilter }); R.adaptB = LR.rt(1, 1, { type: G.hdrType, filter: T.NearestFilter });
     R.mAdapt = LR.pass(adaptFS, { tSrc: v(null), tPrev: v(null), uExposure: PU.uExposure, uKey: PU.uKey, uDt: PU.uDt, uBlack: PU.uBlack });
-    R.mFinal = LR.pass(finalFS, { tColor: v(null), tBloom: PU.tBloom, tAdapt: PU.tAdapt, uOut: PU.uOut, uExposure: PU.uExposure, uBloomMix: PU.uBloomMix, uSharp: PU.uSharp, uTime: U.uTime, uGrade: PU.uGrade, uSplit: PU.uSplit, uTintG: PU.uTintG, uLiftG: PU.uLiftG, uScout: PU.uScout, uBlack: PU.uBlack });
+    R.mFinal = LR.pass(finalFS, { tColor: v(null), tBloom: PU.tBloom, tGhost: v(R.black), uLens: v(LR.off.has('lens') || tier.name === 'low' ? new T.Vector4(0, 0, 0, 0) : new T.Vector4(LR.qn('lensca', 0.008), LR.qn('ghost', 0), LR.qn('halo', 0), LR.qn('halation', 0.06))), tAdapt: PU.tAdapt, uOut: PU.uOut, uExposure: PU.uExposure, uBloomMix: PU.uBloomMix, uSharp: PU.uSharp, uTime: U.uTime, uGrade: PU.uGrade, uSplit: PU.uSplit, uTintG: PU.uTintG, uLiftG: PU.uLiftG, uScout: PU.uScout, uBlack: PU.uBlack });
   };
 
   // nearest lamps and fires → the lighting pass
   const lv = new T.Vector3();
+  let BNC = -1;
   R.gatherLights = (cam, time) => {
+    if (BNC < 0) BNC = LR.qn('lbounce', 1);      // ?lbounce=k: the lamps' floor bounce k times as strong (0: none)
     const all = LR.world.lights, on = U.uWx2.value.z, max = Math.min(MAXL, LR.gpu.tier.lights), list = [];
     for (let i = 0; i < all.length; i++) { const l = all[i]; const k = l.kind === 'fire' ? Math.max(on, l.day || 0.35) : on; if (k < 0.01) continue; const dx = l.x - cam.position.x, dy = l.y - cam.position.y, dz = l.z - cam.position.z, d = Math.hypot(dx, dy, dz); if (d > 75 + l.r) continue; l._d = d; l._k = k; list.push(l); }
     list.sort((a, b) => a._d - a.r * 1.5 - (b._d - b.r * 1.5)); const n = Math.min(max, list.length);
     for (let i = 0; i < n; i++) { const l = list[i]; const f = 1 + l.flicker * (Math.sin(time * 9.1 + l.phase) * 0.5 + Math.sin(time * 14.7 + l.phase * 2.3) * 0.3 + Math.sin(time * 3.3 + l.phase * 0.7) * 0.4);
-      const p = l.power * l._k * f * LR.sm(75 + l.r, 55, l._d); PU.uLightPos.value[i].set(l.x, l.y, l.z, l.r); PU.uLightCol.value[i].set(l.color[0] * p, l.color[1] * p, l.color[2] * p, 0); }
-    PU.uLightN.value = n; R.info.lights = n;
+      const p = l.power * l._k * f * LR.sm(75 + l.r, 55, l._d); PU.uLightPos.value[i].set(l.x, l.y, l.z, l.r); PU.uLightCol.value[i].set(l.color[0] * p, l.color[1] * p, l.color[2] * p, 0);
+      if (l._fy === undefined) l._fy = LR.player && LR.player.groundAt ? LR.player.groundAt(l.x, l.z, l.y).y : LR.land.h(l.x, l.z);      // the floor under it (the deck, the slab, else the land), once
+      PU.uLightBnc.value[i].set(l._fy, (l.bounce !== undefined ? l.bounce : 1.0) * BNC, 0, 0); }
+    PU.uLightN.value = n; R.info.lights = n; R.pickPointShadows(list, n);
     // moving lamps (LR.mech fills R.lamps each frame): the nearest and brightest
     const lamps = LR.off.has('lamps') ? [] : (R.lamps || []).filter((l) => l.power > 0.002); for (const l of lamps) { l._d = Math.hypot(l.p[0] - cam.position.x, l.p[1] - cam.position.y, l.p[2] - cam.position.z); l._s = l.power * (l.beam ? 6 : 1) / (1 + l._d * 0.02); } lamps.sort((a, b) => b._s - a._s);
     const m = Math.min(MAXP, lamps.length); for (let i = 0; i < m; i++) { const l = lamps[i]; PU.uLampPos.value[i].set(l.p[0], l.p[1], l.p[2], l.self ? -l.range : l.range);      /* a negative range marks the eye's own lamp (lampAir) */ PU.uLampDir.value[i].set(l.d[0], l.d[1], l.d[2], l.beam ? Math.cos(l.cone) : 2); PU.uLampCol.value[i].set(l.color[0] * l.power, l.color[1] * l.power, l.color[2] * l.power, l.eye ? 0 : l.spill === undefined ? (l.beam ? 0.06 : 1) : l.spill); }      /* (from inside its own head a lamp lights no halo round the lens) */
@@ -11055,7 +11616,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       const mat = LR.material({ vertexShader: beamVS, fragmentShader: beamFS, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2.5, uniforms: Object.assign(LR.uni(FRAME), { tBones: { value: LR.mech.boneTex }, uBone: u.uBone, uBeamClip: BS.clip }) }), m = new T.Mesh(src.geometry, mat);
       m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; BS.scene.add(m); BS.meshes.push({ u, m }); } }
     const r = LR.gpu.renderer; r.getClearColor(clr0); const ca0 = r.getClearAlpha();
-    r.setRenderTarget(BS.rt); r.setClearColor(0xffffff, 1); r.clear(true, true, false);
+    r.setClearColor(0xffffff, 1); BS.rt.scissor.set(0, 0, BS.s0 * 2, BS.s0); BS.rt.scissorTest = true; r.setRenderTarget(BS.rt); r.clear(true, true, false); BS.rt.scissorTest = false;      /* (its own row only: the cube faces above it are kept from frame to frame) */
     BS.pick.forEach(({ i, l }, k) => {
       const c = BS.cams[k], R0 = (l.unit.K && l.unit.K.radius) || 4, near = 0.25, far = Math.max(near + 5, l.range || 60), d = l.d; BS.clip.value.set(l.p[0], l.p[1], l.p[2], LR.clamp(R0 * 0.12, 0.6, 5));
       c.fov = Math.min(150, (Math.acos(Math.cos(l.cone) * 0.97) * 2 * 180) / Math.PI * 1.1 + 4);      // (the cone's soft edge reaches out to acos(0.97·cos): the map covers all it lights) c.aspect = 1; c.near = near; c.far = far; c.updateProjectionMatrix();
@@ -11064,9 +11625,45 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       BS.rt.viewport.set(k * BS.s0, 0, BS.s0, BS.s0); r.setRenderTarget(BS.rt); r.render(BS.scene, c);
       PU.uBeamMat.value[k].copy(bsBias).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
       if (k === 0) { idx.x = i; PU.uBeamNF.value.x = near; PU.uBeamNF.value.y = far; } else { idx.y = i; PU.uBeamNF.value.z = near; PU.uBeamNF.value.w = far; } BS.drew++; });
-    BS.rt.viewport.set(0, 0, BS.s0 * 2, BS.s0); r.setClearColor(clr0, ca0); R.info.beamShadows = BS.drew;
+    BS.rt.viewport.set(0, 0, BS.A, BS.A); r.setClearColor(clr0, ca0); R.info.beamShadows = BS.drew;
   };
   const clr0 = new T.Color();
+
+  // ── the near lights' shadows ─────────────────────────────────────────────────────────────────────────────────────
+  // Lamps and fires lit everything in their reach, through walls: a camp fire under a slab lit the far side of the pillar it
+  // stood behind, a lamp in the workshop the yard outside.  So the nearest of them (PS.n by tier) each keep a cube of depth
+  // maps in the atlas (R.gatherLights picks them and hands the lighting pass each one's slot in uLightCol.a): six faces, the
+  // casters the sun's shadows draw (W.shadowScene: ruins, props, trees, the machines).  A light stands still, so its cube is
+  // drawn once, when it takes a slot, and again only while a machine is near it (its legs moving through the light); at most
+  // PS.per lights a frame live (every one in a still or a film).  A cube face is a 90° camera with a guard round it; the
+  // lighting pass works out the face and its place in the atlas itself (pointVis in the beamsh chunk).
+  const PS = (R.pointSh = { n: 0, F: 128, g: 1, cam: null, slots: [], dirty: [], per: 2, drew: 0 }), psF = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1], [0, -1, 0, 0, 0, 1], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0]],
+    psX = new T.Vector3(), psY = new T.Vector3(), psZ = new T.Vector3(),
+    // how far from the light its cube starts: past a lamp's own shade or cage (a fire has none; W.light({ shadowNear }) to say)
+    psNear = (l) => Math.min(0.95, l.shadowNear !== undefined ? l.shadowNear : l.kind === 'fire' ? 0.08 : 0.42);
+  // which of the gathered lights (the nearest first) hold a slot: the first PS.n that are lit; a light that left the set gives its slot up
+  R.pickPointShadows = (list, n) => {
+    if (!PS.n) return; const want = list.slice(0, Math.min(n, PS.n)), keep = new Set(want);
+    for (let k = 0; k < PS.n; k++) if (PS.slots[k] && !keep.has(PS.slots[k])) PS.slots[k] = null;
+    for (const l of want) if (!PS.slots.includes(l)) { const k = PS.slots.indexOf(null); if (k < 0) break; PS.slots[k] = l; PS.dirty[k] = true; }
+    for (let i = 0; i < n; i++) PU.uLightCol.value[i].w = 0;
+    for (let k = 0; k < PS.n; k++) { const l = PS.slots[k]; if (!l || PS.dirty[k] === true) continue; const i = list.indexOf(l);      /* (never drawn yet: unshadowed this frame; one waiting to be drawn again keeps the cube it has) */ if (i > -1 && i < n) PU.uLightCol.value[i].w = k + 1 + psNear(l); }
+  };
+  R.pointShadows = () => {
+    PS.drew = 0; if (!PS.n) return; const r = LR.gpu.renderer, units = (LR.mech && LR.mech.units) || [], per = LR.RENDER ? PS.n : PS.per;
+    // a machine near a light: its cube is drawn again (the light's reach and the machine's size apart)
+    for (let k = 0; k < PS.n; k++) { const l = PS.slots[k]; if (!l || PS.dirty[k]) continue; for (const u of units) { const b = u.pose && u.pose.W && u.pose.W.body; if (!b || u.lod < 0) continue;
+      if (Math.hypot(b.p[0] - l.x, b.p[1] - l.y, b.p[2] - l.z) < l.r + ((u.K && u.K.radius) || 4) * 1.6 + 2) { PS.dirty[k] = 'near'; break; } } }
+    r.getClearColor(clr0); const ca0 = r.getClearAlpha(); r.setClearColor(0xffffff, 1); const c = PS.cam, F = PS.F;
+    for (let k = 0; k < PS.n && PS.drew < per; k++) { const l = PS.slots[k]; if (!l || !PS.dirty[k]) continue;
+      c.near = psNear(l); c.far = Math.max(1, l.r); c.updateProjectionMatrix();
+      for (let f = 0; f < 6; f++) { const e = psF[f], fi = k * 6 + f, x = (fi % 8) * F, y = BS.s0 + Math.floor(fi / 8) * F;
+        psZ.set(-e[0], -e[1], -e[2]); psY.set(e[3], e[4], e[5]); psX.crossVectors(psY, psZ);      /* (the camera looks down its −z: z is the face's axis reversed, x = y × z) */
+        c.matrix.makeBasis(psX, psY, psZ); c.matrix.setPosition(l.x, l.y, l.z); c.updateMatrixWorld(true);
+        BS.rt.viewport.set(x, y, F, F); BS.rt.scissor.set(x, y, F, F); BS.rt.scissorTest = true; r.setRenderTarget(BS.rt); r.clear(true, true, false); r.render(LR.world.shadowScene, c); }
+      PS.dirty[k] = false; PS.drew++; }
+    BS.rt.scissorTest = false; BS.rt.viewport.set(0, 0, BS.A, BS.A); r.setRenderTarget(null); r.setClearColor(clr0, ca0); R.info.pointShadows = PS.drew;
+  };
 
   // lightning: the scene's flash (uWx2.w — the strongest of what every driver set this frame) given a place to come from.
   // Candidates: the sky's own report (LR.flashLight = { p, i }, a strike in a realm's cloud), the far bolt (63_glow), a flash
@@ -11107,6 +11704,20 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
   // when a frame pixel is `up` canvas pixels wide — the resolve divides by it, so the blend keeps its average
   const erf = (x) => { const t = 1 / (1 + 0.3275911 * x); return 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); };
   const upMean = (up) => { const a = (Math.sqrt(Math.PI / 2.29) * erf((Math.sqrt(2.29) * up) / 2)) / up; return a * a; };
+  // the machines' own motion, for the shutter: drawn again into a small target with this frame's bones and the last's
+  const VL = { scene: null, meshes: [], VPc: { value: new T.Matrix4() }, VPp: { value: new T.Matrix4() }, K: { value: 0 } };
+  R.velocity = (cam, prevVP) => {
+    const M = LR.mech, r = LR.gpu.renderer; if (!M || !M.boneTex || !M.bonePrevTex || !M.units.length) return false;
+    if (!VL.scene) { VL.scene = new T.Scene(); for (const u of M.units) { if (!u.meshes || !u.uBone) continue; u.meshes.forEach((src, i) => {
+      const mat = LR.material({ vertexShader: velVS, fragmentShader: velFS, side: T.DoubleSide, uniforms: Object.assign(LR.uni(FRAME), { tBones: { value: M.boneTex }, tBonesPrev: { value: M.bonePrevTex }, uBone: u.uBone, uVPc: VL.VPc, uVPp: VL.VPp, uVelK: VL.K, tDepth: PU.tDepth }) });
+      const m = new T.Mesh(src.geometry, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; VL.scene.add(m); VL.meshes.push({ src, m }); }); } }
+    let any = false; for (const e of VL.meshes) { e.m.visible = e.src.visible; any = any || e.src.visible; }
+    if (!R.velRT || R.velRT.width !== R.w || R.velRT.height !== R.h) { disp(R.velRT); disp(R.velTile); R.velRT = LR.rt(R.w, R.h, { type: T.HalfFloatType, depth: true, filter: T.NearestFilter }); R.velTile = LR.rt(Math.ceil(R.w / 16), Math.ceil(R.h / 16), { type: T.HalfFloatType, filter: T.NearestFilter }); }
+    VL.VPc.value.copy(VPu); VL.VPp.value.copy(prevVP); VL.K.value = R.histValid ? 1 : 0;      // (after a cut nothing has moved yet)
+    r.setRenderTarget(R.velRT); r.setClearColor(0x000000, 0); r.clear(true, true, false); if (any) r.render(VL.scene, cam);
+    R.mVelTile.uniforms.tVel.value = R.velRT.texture; LR.blit(R.mVelTile, R.velTile);
+    return true;
+  };
   R.draw = (cam, time, dt) => {
     const G = LR.gpu, r = G.renderer, W = LR.world, taa = !LR.off.has('taa');
     R.frame++; r.info.reset();
@@ -11127,13 +11738,16 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     U.uPrevViewProj.value.copy(R.histValid ? prevVP : VPu); prevVP.copy(VPu);
     PU.uJit.value.set(-jx / R.w, -jy / R.h);
     U.uCamPos.value.copy(cam.position); U.uNearFar.value.set(cam.near, cam.far); U.uTime.value = time; U.uFrame.value = R.frame; PU.uDt.value = LR.RENDER && !R.film ? 10 : dt;
-    R.gatherLights(cam, time); R.gatherFlash(cam); R.beamShadows();
+    R.gatherLights(cam, time); R.gatherFlash(cam); R.beamShadows(); R.pointShadows();
     // shadows, then the G-buffer
     PR.poll(); PR.begin('shadows');
     R.updateShadows(cam, LR.RENDER || R.frame < 3); R.info.shadowCalls = r.info.render.calls;      // of the frame's draw calls, how many were shadows (a still draws every cascade, the live page one or two a frame)
     PR.begin('gbuffer');
     r.setRenderTarget(R.gbuf); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(W.scene, cam);
     R.info.calls = r.info.render.calls; R.info.tris = r.info.render.triangles;
+    // the machines' motion, while the jitter is on (it lines up with the G-buffer), for the shutter below
+    const shutter = !!(R.mMB && R.mbRT && (R.mbForce || R.film || (LR.cine && LR.cine.on)));
+    if (R.mMB) { const ok = shutter && R.velOn && R.velocity(cam, mbPrev); R.mMB.uniforms.uVelOn.value = ok ? 1 : 0; if (ok) { R.mMB.uniforms.tVel.value = R.velRT.texture; R.mMB.uniforms.tVelTile.value = R.velTile.texture; } }
     // occlusion and air at half size
     PR.begin('ao');
     if (G.tier.ao > 0 && !LR.off.has('ao')) { LR.blit(R.mAO, R.ao); R.mAOB.uniforms.tAO.value = R.ao.texture; LR.blit(R.mAOB, R.aoB); PU.tAO.value = R.aoB.texture; } else PU.tAO.value = R.white;
@@ -11148,7 +11762,11 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('light');
     if (LR.many && LR.many.on) LR.many.run(R);      // WebGPU: thousands of small lights, tiled (76_lights)
     if (LR.ssr && LR.ssr.on) LR.ssr.run(R);         // WebGPU: glossy reflections traced and pooled (78_ssr)
-    LR.blit(R.mLight, R.hdr);
+    { const film = !!(LR.cloud && LR.cloud.film), sc = R.skyCOn && (!film || R.mSkyCF) && U.uCloud.value.x > 0.02; PU.uSkyC.value = sc ? 1 : 0;      // (a film: the full-size pass below; ?off=sky3d keeps the light pass's own)
+      if (sc && film) { if (!R.skyF || R.skyF.width !== R.hdr.width || R.skyF.height !== R.hdr.height) { if (R.skyF) R.skyF.dispose(); R.skyF = LR.rt(R.hdr.width, R.hdr.height, { type: LR.gpu.hdrType }); }
+        LR.blit(R.mSkyCF, R.skyF); R.mSkyLay.uniforms.tSkyC.value = R.skyF.texture; }
+      else if (sc) { const a = R.frame & 1 ? R.skyA : R.skyB, b = R.frame & 1 ? R.skyB : R.skyA; R.mSkyC.uniforms.tSkyHist.value = b.texture; R.mSkyC.uniforms.uSkyHistOk.value = R.skyCWas && R.histValid && taa ? 1 : 0; LR.blit(R.mSkyC, a); R.mSkyLay.uniforms.tSkyC.value = a.texture; }
+      LR.blit(R.mLight, R.hdr); if (sc) LR.blit(R.mSkyLay, R.hdr); R.skyCWas = sc && !film; }
     if (LR.many && LR.many.on) LR.many.add(R);
     PR.begin('forward');
     if (LR.fx && LR.fx.step) LR.fx.step(cam, dt);                                    // (WebGPU: the rain moved against this frame's depth)
@@ -11171,7 +11789,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     if (taa) { const dst = R.frame & 1 ? R.histA : R.histB, src = R.frame & 1 ? R.histB : R.histA; PU.tHist.value = src.texture; PU.uBlend.value = R.histValid ? (LR.RENDER && !R.film ? Math.max(0.06, 1 / Math.min(R.frame, 16)) : 0.1) : 1; LR.blit(R.mTAA, dst); R.histValid = true; colorTex = dst.texture; }
     else colorTex = R.hdr.texture;
     // the shutter (films): 180°, at most 24 px of a 960 px picture whatever its size, as many taps as the pixel budget allows
-    if (R.mMB && R.mbRT && (R.mbForce || R.film || (LR.cine && LR.cine.on))) { const px = R.W * R.H; PU.uMBlur.value.set(1, 0.5, 24 * R.W / 960, Math.max(4, Math.min(10, Math.floor(2.4e7 / px))));
+    if (shutter) { const px = R.W * R.H; PU.uMBlur.value.set(1, 0.5, 24 * R.W / 960, Math.max(4, Math.min(10, Math.floor(2.4e7 / px))));
       R.mMB.uniforms.tSrc.value = colorTex; LR.blit(R.mMB, R.mbRT); colorTex = R.mbRT.texture; }
     // bloom
     PR.begin('bloom');
@@ -11185,8 +11803,8 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
       let up = B[n - 1];
       for (let i = n - 2; i >= 0; i--) { R.mUp.uniforms.tSrc.value = up.texture; R.mUp.uniforms.tAdd.value = B[i].texture; R.mUp.uniforms.uT.value.set(1 / up.width, 1 / up.height, wt[i], i === n - 2 ? wt[n - 1] : 1); LR.blit(R.mUp, BU[i]); up = BU[i]; }
       PU.tBloom.value = up.texture;
-      const a = R.frame & 1 ? R.adaptA : R.adaptB, b = R.frame & 1 ? R.adaptB : R.adaptA; R.mAdapt.uniforms.tSrc.value = B[B.length - 1].texture; R.mAdapt.uniforms.tPrev.value = b.texture; LR.blit(R.mAdapt, a); PU.tAdapt.value = a.texture;
-    } else { PU.tBloom.value = colorTex; PU.tAdapt.value = R.white; }
+      const a = R.frame & 1 ? R.adaptA : R.adaptB, b = R.frame & 1 ? R.adaptB : R.adaptA; R.mAdapt.uniforms.tSrc.value = B[Math.max(0, B.length - 2)].texture; R.mFinal.uniforms.tGhost.value = B[Math.min(2, B.length - 1)].texture; R.mAdapt.uniforms.tPrev.value = b.texture; LR.blit(R.mAdapt, a); PU.tAdapt.value = a.texture;
+    } else { PU.tBloom.value = colorTex; PU.tAdapt.value = R.white; R.mFinal.uniforms.tGhost.value = R.black; }
     PR.begin('final');
     R.mFinal.uniforms.tColor.value = colorTex;
     r.setRenderTarget(null); r.setViewport(0, 0, R.W, R.H); LR.blit(R.mFinal, null);
@@ -13008,7 +13626,7 @@ void main(){
       await LR.mat.bake((i, n, name) => LR.progress(0.02 + 0.3 * (i + 1) / n, name));
       if (LR.q('view') === 'mats') { const [w, h] = size(); r.setSize(w, h, false); const sh = LR.mat.sheet(6); r.setRenderTarget(null); r.setViewport(0, 0, w, h); LR.blit(sh.material, null); window.realm = { canvas, info: () => ({ names: sh.names }) }; document.getElementById('veil').classList.add('gone'); window.READY = true; return; }
       LR.sky.init(); LR.render.initShadow(); LR.render.initPost();
-      const cam = (LR.cam = new T.PerspectiveCamera(58, 16 / 9, 0.15, 9000)); cam.rotation.order = 'YXZ';
+      const cam = (LR.cam = new T.PerspectiveCamera(58, 16 / 9, 0.15, 12000)); /* (the land runs to ±8192: its corners are 11.6 km off) */ cam.rotation.order = 'YXZ';
       const [w0, h0] = size(); LR.render.scale = LR.RENDER ? LR.qn('scale', 1) : LR.qn('scale', G.mobile || G.auto || G.safe ? (G.tier.scaleMin + G.tier.scaleMax) / 2 : G.tier.scaleMax);      /* a guessed tier starts in the middle of its range: the governor raises it if the frames allow */ LR.render.resize(w0, h0);
       LR.progress(0.34, 'land'); await LR.breath();
       // ?cast=<kind>: not the realm but a studio — that kind alone on a grey floor (the cast sheet)
@@ -13035,7 +13653,7 @@ void main(){
         if (o.cam) place(o.cam[0], o.cam[1], o.cam[2] || 0, o.cam[3] || 0, o.up !== undefined && !isNaN(o.up) ? P.groundAt(o.cam[0], o.cam[1]).y + o.up : o.cam[4]);
         LR.wx.snap(o); if (o.t !== undefined) time = o.t;
         LR.render.lens.shot = o.dof > 0 ? o.dof : 0; LR.render.lens.focus = o.focus > 0 ? o.focus : 0;      // dof: how much lens (1 = the tour's), focus: metres (none: the middle of the picture)
-        const n = o.frames || 10; LR.render.histValid = false; LR.render.frame = 0;
+        const n = o.frames || 10; if (!o.keep) { LR.render.histValid = false; LR.render.frame = 0; }      /* (keep: go on from the frames before, as live — scripts/live-frames.mjs) */
         for (let i = 0; i < n; i++) { time += 1 / 60; LR.wx.time = time; LR.wx.frame++; LR.wx.apply(); if (LR.qn('dbg', 0)) LR.render.U.uExposure.value = 0.33; LR.emit('frame', time, 1 / 60, cam); LR.render.draw(cam, time, 1 / 60); }
         return info();
       };
@@ -13171,8 +13789,16 @@ const V = {
     h += knoll(x, z, V.lookout.x, V.lookout.z, 44) * 10 + knoll(x, z, V.saddle.x + 40, V.saddle.z - 30, 80) * 9 - knoll(x, z, V.saddle.x, V.saddle.z, 44) * 7;
     { const T = V.tarn, q = sm(T.r + 34, T.r + 6, Math.hypot(x - T.x, z - T.z)); h = LR.lerp(h, 9.6, q); }       // the bog round the tarn lies level
     { const far = sm(300, 660, r); if (far > 0) { const wx = (LR.fbm(x * 0.0011 + 8, z * 0.0011 + 2, 3) - 0.5) * 520, wz = (LR.fbm(x * 0.0011 + 1, z * 0.0011 + 9, 3) - 0.5) * 520;      // the country beyond: its hills warped, so they are not all one size
-        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + (LR.fbm(x * 0.0017 + 5, z * 0.0017 + 4, 3) - 0.5) * 90) * far; } }
-    h += LR.ridge(x * 0.0005 + 1, z * 0.0005 + 4, 5) * 820 * sm(760, 2800, r);
+        h += ((LR.fbm((x + wx) * 0.0045 + 3, (z + wz) * 0.0045 + 7, 5) - 0.36) * 120 + LR.range(x * 0.0017 + 5, z * 0.0017 + 4, 3) * 70) * far; } }
+    { const m = sm(850, 3600, r) * Math.min(1, Math.pow(r / 7000, 1.3)); if (m > 0) {
+        /* (rising with the distance out to 7 km, so no peak stands much past 15° over the valley: a full-height peak 3 km off
+           was a 2 km spire that walled off the sky; `node scripts/land-map.mjs <realm> --peaks` prints the angles) */
+        // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (never clamped or bent over: a clamp is a table-top, a soft knee a dome)
+        const M = (px, pz, o) => Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 720, y = M(x, z, 7), e = 40;
+        // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
+        // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
+        const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
+        h += y * m + LR.erode(x, z, gx, gz, 520, 40, 3)[0] * m; } }
     return h;
   };
   // the ways the machines keep (closed; trees, scans and ruins stay off them).  Laid from the land: the long round goes
@@ -13203,7 +13829,7 @@ const V = {
 V.land = () => {
   // the far hills are wooded to their shoulders; above the trees they are bare rock (not lawn), with a little snow at the very top
   const sm = LR.sm, L = LR.land.create({ height: V.base, half: 320, res: 0.5,
-    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(700, 800, h + n * 50)]; } });
+    biome: (x, z, h, slope) => { const r = Math.hypot(x, z), n = LR.noise(x * 0.004 + 3, z * 0.004 + 1); const n2 = LR.noise(x * 0.0023 + 7, z * 0.0023 + 4); return [sm(300, 380, r) * sm(0.78, 0.4, slope + (n2 - 0.5) * 0.3) * sm(700, 520, h + n * 60) * (0.72 + 0.28 * sm(0.15, 0.45, n + 0.4)), Math.max(sm(0.5, 0.74, slope), 0.9 * sm(540, 700, h + n * 60)) * sm(300, 360, r), sm(1180, 1380, h + n * 160)]; } });      /* (snow above ~1250 m: the far range stands to 2 km, and a line at 750 m whitened it from the foot up) */
   // the brook: down the valley's axis, its level just under the land and never rising downstream
   const pts = []; for (let x = -316; x <= 316; x += 14) pts.push([x, V.axis(x) + (LR.fbm(x * 0.05, 3, 2) - 0.5) * 7]);
   let prev = 1e9; V.brook = pts.map((p) => { const y = Math.min(V.base(p[0], p[1]) - 1.15, prev - 0.03); prev = y; return [p[0], p[1], y]; });
@@ -14701,7 +15327,7 @@ LR.start({
   // scans (assets.json → fetch-assets.mjs): each surface takes the place of the recipe of the same name at its real size
   materials: async (LR) => { const P = LR.mat.photo, MD = LR.models;
     P('litter', 'forest_leaves_03', { tile: 2.3 }); P('dirt', 'mud_forest', { tile: 2.4, gain: 0.85, tint: [0.92, 0.94, 0.92] });      /* (a little less chocolate: bare earth under a forest is grey-brown) */ P('gravel', 'river_small_rocks'); P('rock', 'mossy_rock', { gain: 0.9 }); P('barkpine', 'pine_bark', { tile: 1.6 }); P('bark', 'pine_bark', { tile: 1.4 });
-    P('cobble', 'asphalt_02', { pom: 0.006, moss: 0.6 }); P('asphalt', 'asphalt_02'); P('concrete', 'dirty_concrete', { gain: 0.92 }); P('slab', 'cracked_concrete', { like: 'concrete', gain: 0.85, pom: 0.008 });
+    P('cobble', 'asphalt_02', { pom: 0.006, moss: 0.6, spin: 1 /* asphalt has no rows: its copies may turn */ }); P('asphalt', 'asphalt_02'); P('concrete', 'dirty_concrete', { gain: 0.92 }); P('slab', 'cracked_concrete', { like: 'concrete', gain: 0.85, pom: 0.008 });
     P('paintmetal', 'rusty_metal_02', { gain: 0.9 }); P('rustplate', 'rust_coarse_01'); P('corrugated', 'corrugated_iron_02', { like: 'rustplate', moss: 0.5 });
     await MD.load(['covered_car', 'concrete_road_barrier_02', 'old_tyre', 'rusted_wheel_rim_01', { id: 'barrel_03', metal: 0.5 }, 'old_military_crate', { id: 'metal_jerrycan', metal: 0.5 }, 'portable_generator', 'utility_box_01',
       // the workshop in the hall (30_details)
