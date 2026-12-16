@@ -59,7 +59,8 @@ detail with meshoptimizer at load. Machine lamps are marched through the fog as 
 maps and a cube for each of the nearest lamps and fires, so a fire throws a pillar's shadow on the floor and through the smoke. The weather
 runs through clear, rain, snow, mist and haze, and the hour through a full day.
 
-`?gpu=webgpu` draws the same page on WebGPU (WebGL 2 stays the default and the fallback). The engine's GLSL is
+On a desktop browser that has WebGPU the page draws with it; phones and tablets, and any browser where WebGPU fails
+to start or stops, draw the same page on WebGL 2 (`?gpu=webgl` asks for it, `?gpu=webgpu` insists on WebGPU). The engine's GLSL is
 translated to WGSL in the page by [naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga) (built to WebAssembly in
 `tools/naga-wasm`), behind a stand-in for three's renderer (`lib/11_webgpu.js`); on the same frame the two backends
 differ by less than 1/255 on average. On WebGPU two things run as compute shaders that WebGL 2 cannot: the air is a
@@ -183,7 +184,7 @@ body.
 ## Quick start
 
 Requirements: Node 18+ with Playwright's Chromium, `curl` and ffmpeg. `gym.mjs` needs Node alone. The page needs
-WebGL 2 (or WebGPU, with `?gpu=webgpu`) and a real GPU.
+WebGPU (on a desktop browser that has it) or WebGL 2, and a real GPU.
 
 ```bash
 cp -r starter my-realm                              # the starter: a flooded quarry and two wardens
