@@ -1342,3 +1342,17 @@ two frames, so a picture diff proves nothing. Pressed flat with one lean, the gr
 now takes the push turned by up to ±35°, its own lean where nothing pushed it, and its own share of the flatness.
 And two WebGPU pages in parallel on SwiftShader (a render and a probe) can kill each other's browser with no error:
 run them one at a time.
+
+**Water that rings (WebGPU, 2026-12-16).** `lib/56_ripples.js` keeps a 384 × 384 field (0.125 m cells, 48 m) of the
+water's height, speed and slope, and steps the wave equation in compute up to three times a frame. Four things learned.
+A foot pressed into the field as a held dent, or as a kick of speed each frame, drains the pond: its mean level sank
+a little every frame and never came back. The foot now moves the surface by the change in what it displaces (this
+frame's dent less the last), each presser keyed by name with its last state, and one that is gone gives its volume
+back — so the field's mean returns to zero after any wading, and a wake is what is left. A plain wave equation on
+cells gives one smooth bump that spreads and fades; a little stiffness (a biharmonic term) makes it a train of rings,
+which is what water does at this scale. A field set a fixed way ahead of the eye (like the grass's) held no water in
+most views — the tarn and the brook are seen from far off and above; it is centred where the view ray meets the ground
+(6–22 m out). And puddles hold water only where the noise is low, on stone and earth, under open sky, and in rain
+they mirror a dark sky and hardly show: look for them after rain, by day, from above eye height (the ford's dirt and
+the old road) before judging rings in them. `scripts/webgpu/ripples-probe.mjs` drops, walks or hovers a presser and
+reads the field back; `scripts/wet-steps.mjs` lists when the realm's machines put a foot in water.

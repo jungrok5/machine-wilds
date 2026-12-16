@@ -75,6 +75,12 @@ near it. The grass remembers what went through it (`lib/53_grassbend.js`): a com
 the grass leans and how flat it was pressed, pushed each frame by every machine's feet, the walker's feet and body and
 the downdraft of its wings. Blades part ahead of a foot and lie flat under it; let go, they spring halfway back at once
 and rise the rest of the way over several seconds, so a giant's path through a meadow stays written behind it.
+The water answers the same way (`lib/56_ripples.js`): a compute pass solves the wave equation on a 48 m field laid
+where the view meets the ground, with a little stiffness so a disturbance leaves as a train of rings, not one bump. A
+foot that goes into the tarn or the brook pushes the surface down by as much as it displaces and gives it back as it
+lifts, so a wading giant drags a wake and the pond keeps its level; a footfall in a puddle after rain, the walker
+wading, and its wings' downdraft over water ring it too. The tarn, the brook and the puddles read the field's slope in
+their normals.
 Wet ground reflects what is on screen through a compute pass (`lib/78_ssr.js`): each pixel samples one microfacet of
 its own roughness, marches the reflected ray through the depth buffer, and takes the colour it meets from the last
 frame; neighbours of like depth, normal and roughness then share their hits and the result is carried from frame to
