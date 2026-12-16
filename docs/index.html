@@ -847,6 +847,7 @@ const LR = { VERSION: '1.0', THREE };
     uWx2: v(new THREE.Vector4(0, 0, 0, 0)),                                        // rain rate, snowfall rate, lamps on 0..1, lightning flash
     uWind: v(new THREE.Vector4(0.8, 0.6, 0.3, 0)),                                 // dir x, dir z, strength, spare
     uTopo: v(null), uTopoRect: v(new THREE.Vector4(-192, -192, 1 / 384, 1 / 384)), uTopoUnder: v(0),
+    uRipple: v((() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })()), uRipRect: v(new THREE.Vector4(0, 0, 0, 0)),   // the water's surface (56_ripples, WebGPU): corner, 1 / size, on
     uNoise: v(null), uMatA: v(null), uMatB: v(null),
     uSunDir: v(new THREE.Vector3(0.4, 0.8, 0.3)), uSunCol: v(new THREE.Vector3(8, 7.5, 6.5)),   // the key light (sun or moon) as it reaches the ground
     uSkyAmb: v(new THREE.Vector3(0.6, 0.8, 1.1)), uGroundAmb: v(new THREE.Vector3(0.2, 0.2, 0.15)),
@@ -933,9 +934,21 @@ mat3 cotFrame(vec3 N, vec3 p, vec2 uv){
 }
 vec3 nrmDec(vec2 xy){ xy = xy * 2.0 - 1.0; return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0))); }
 `;
+  // the water's surface as it moves (56_ripples, WebGPU only): its slope at a point, fading out at the field's edge; nothing on WebGL 2
+  C.ripple = `
+uniform sampler2D uRipple; uniform vec4 uRipRect;
+vec2 rippleSlope(vec2 xz){
+  if (uRipRect.w < 0.5) return vec2(0.0);
+  vec2 uv = (xz - uRipRect.xy) * uRipRect.z, e = min(uv, 1.0 - uv); if (min(e.x, e.y) <= 0.0) return vec2(0.0);
+  return textureLod(uRipple, uv, 0.0).zw * smoothstep(0.0, 0.08, min(e.x, e.y));
+}
+`;
   // weather on a surface: dampness and puddles from rain, snow cover from winter; both only where the sky is open above
   C.weather = `
 uniform sampler2D uTopo; uniform vec4 uTopoRect;
+#ifdef RIPPLE
+//#include ripple
+#endif
 float skyOpen(vec3 wp){
   vec2 uv = (wp.xz - uTopoRect.xy) * uTopoRect.zw;
   float h = textureLod(uTopo, uv, 0.0).r;
@@ -955,7 +968,7 @@ vec2 rippleLayer(vec2 p, float t){
 // albedo/N/rough/ao are changed in place.  h: material height 0..1, Ng: geometric normal, por: porosity 0..1 (how much it darkens),
 // pud: can hold puddles 0..1, stick: how much snow stays 0..1.  returns the snow mask.
 float applyWeather(inout vec3 albedo, inout vec3 N, inout float rough, inout float ao, float h, vec3 wp, vec3 Ng, float por, float pud, float stick){
-  float wet = uWx.x, snowAmt = uWx.z, snow = 0.0;
+  float wet = uWx.x, snowAmt = uWx.z, snow = 0.0, dbgP = 0.0;
   if (wet + snowAmt + uWx.y < 0.002) return 0.0;
   float open = skyOpen(wp);
   vec4 nz = texture(uNoise, wp.xz * 0.043); float nzf = texture(uNoise, wp.xz * 0.113 + 0.31).b;
@@ -972,10 +985,14 @@ float applyWeather(inout vec3 albedo, inout vec3 N, inout float rough, inout flo
       // the water line on the stone's own relief: sharp up close (stone tops out of the water), and wider as a pixel spans
       // more of that relief: a hard line on asphalt's millimetre grain, seen a few metres off, fell as rows of chevrons
       float p = smoothstep(0.0, 0.05 + 0.3 * smoothstep(0.002, 0.02, pxFoot(wp, Ng)), lvl) * pud * open * smoothstep(0.85, 0.97, Ng.y);
+      dbgP = p;
       if (p > 0.0) {
         vec2 rp = vec2(0.0);
         if (uWx2.x > 0.02) { float k1 = rippleKeep(wp, Ng, 0.06), k2 = rippleKeep(wp, Ng, 0.033);
           if (k1 > 0.0) rp = (rippleLayer(wp.xz * 2.3, uTime * 1.1) * k1 + (k2 > 0.0 ? rippleLayer(wp.xz * 4.1 + 7.7, uTime * 1.35) * 0.6 * k2 : vec2(0.0))) * 0.07 * uWx2.x * open; }
+#ifdef RIPPLE
+        rp -= rippleSlope(wp.xz) * (RIP_GAIN / 0.35);      // a foot in the puddle: its rings (56_ripples), as strong as on the tarn (at 3.6 the sky they mirror hid them)
+#endif
         vec3 flatN = normalize(vec3(rp.x, 1.0, rp.y));
         N = normalize(mix(N, flatN, p)); rough = mix(rough, 0.035, p); albedo *= mix(1.0, 0.45, p); ao = mix(ao, 1.0, p * 0.7);
       }
@@ -996,6 +1013,10 @@ float applyWeather(inout vec3 albedo, inout vec3 N, inout float rough, inout flo
       rough = mix(rough, sb.z, snow); ao = mix(ao, max(ao, 0.92), snow);
     }
   }
+  // ?ripdbg=1 (WebGPU): red the water's slope, green where a puddle stands, blue the field's square — where to look for rings
+#if defined(RIPPLE) && defined(RIPDBG)
+  { vec2 uvd = (wp.xz - uRipRect.xy) * uRipRect.z; albedo = vec3(length(rippleSlope(wp.xz)) * 10.0, dbgP, step(0.0, min(uvd.x, uvd.y)) * step(max(uvd.x, uvd.y), 1.0) * 0.2); N = Ng; rough = 1.0; }
+#endif
   return snow;
 }
 `;
@@ -8267,6 +8288,9 @@ void main(){ vWorld = position; vFlow = flow; gl_Position = projectionMatrix * v
 in vec3 vWorld; in vec3 vFlow; out vec4 o;
 uniform sampler2D tDepth, tCopy; uniform mediump sampler2DArray uMatB; uniform float uEnvMips; uniform vec3 uWaterCol; uniform float uClarity;
 uniform sampler2D uTopo; uniform vec4 uTopoRect;
+#ifdef RIPPLE
+//#include ripple
+#endif
 vec2 wn(vec2 uv){ return texture(uMatB, vec3(uv, float(WAVES_LAYER))).xy * 2.0 - 1.0; }
 vec2 rippleLayer(vec2 p, float t){ vec2 ip = floor(p), fp = fract(p), acc = vec2(0.0);
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 oo = vec2(float(i), float(j)); vec3 r = hash32(ip + oo); vec2 c = oo + r.xy - fp; float d = length(c), tt = fract(t * (0.7 + r.z * 0.6) + r.z * 7.0);
@@ -8282,6 +8306,9 @@ void main(){
   else { float w = 0.4 + uWind.z; n2 = (wn(vWorld.xz * 0.17 + uWind.xy * uTime * 0.035 * w) + wn(vWorld.xz * 0.43 - uWind.yx * uTime * 0.05 * w + 0.3) * 0.7) * (0.25 + 0.6 * uWind.z); }
   float open = 1.0; { vec2 tuv = (vWorld.xz - uTopoRect.xy) * uTopoRect.zw; float th = textureLod(uTopo, tuv, 0.0).r; open = smoothstep(1.1, 0.25, th - vWorld.y); }
   if (uWx2.x > 0.02) { vec3 up = vec3(0.0, 1.0, 0.0); float k1 = rippleKeep(vWorld, up, 0.053), k2 = rippleKeep(vWorld, up, 0.029); if (k1 > 0.0) n2 += (rippleLayer(vWorld.xz * 2.6, uTime * 1.1) * k1 + rippleLayer(vWorld.xz * 4.7 + 5.0, uTime * 1.4) * k2) * 0.5 * uWx2.x * open; }
+#ifdef RIPPLE
+  n2 -= rippleSlope(vWorld.xz) * (RIP_GAIN / 0.35);      // what went into it: its rings and wakes (56_ripples)
+#endif
   float ice = smoothstep(0.62, 0.92, uWx.w) * (vFlow.z > 0.5 ? 0.55 : 1.0);
   n2 *= 1.0 - ice * 0.93;
   vec3 N = normalize(vec3(n2.x * 0.35, 1.0, n2.y * 0.35));
@@ -8358,11 +8385,158 @@ void main(){
       }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('flow', new T.BufferAttribute(new Float32Array(F), 3)); g.setIndex(I); g.computeBoundingSphere();
-    const R = LR.render, mat = LR.material({ vertexShader: VS, fragmentShader: FS, side: T.DoubleSide, depthTest: false, depthWrite: false, defines: { WAVES_LAYER: LR.mat.L('waves'), SSR_STEPS: LR.off.has('ssr') ? 0 : LR.gpu.tier.ssr | 0, SSR_GROW: (1 + 5.8 / Math.max(LR.gpu.tier.ssr, 6)).toFixed(3) },
-      uniforms: Object.assign(LR.uni(R.FRAME + ' uFogCol uFog uSunDir uSunCol uSkyAmb uGroundAmb uCloud uCloudOff uShadowMap uShadowMat uShadowInfo uShadowTexel uMatB uTopo uTopoRect'), LR.sky.U, { tDepth: R.U.tDepth, tCopy: R.U.tCopy, uEnvMips: R.U.uEnvMips, uWaterCol: { value: new T.Vector3(...WA.color) }, uClarity: { value: WA.clarity } }) });
+    const rip = LR.ripplesWanted && LR.ripplesWanted();
+    const R = LR.render, mat = LR.material({ vertexShader: VS, fragmentShader: FS, side: T.DoubleSide, depthTest: false, depthWrite: false, defines: Object.assign({ WAVES_LAYER: LR.mat.L('waves'), SSR_STEPS: LR.off.has('ssr') ? 0 : LR.gpu.tier.ssr | 0, SSR_GROW: (1 + 5.8 / Math.max(LR.gpu.tier.ssr, 6)).toFixed(3) }, rip ? LR.ripples.DEFS : {}),
+      uniforms: Object.assign(LR.uni(R.FRAME + ' uFogCol uFog uSunDir uSunCol uSkyAmb uGroundAmb uCloud uCloudOff uShadowMap uShadowMat uShadowInfo uShadowTexel uMatB uTopo uTopoRect' + (rip ? ' uRipple uRipRect' : '')), LR.sky.U, { tDepth: R.U.tDepth, tCopy: R.U.tCopy, uEnvMips: R.U.uEnvMips, uWaterCol: { value: new T.Vector3(...WA.color) }, uClarity: { value: WA.clarity } }) });
     const m = new T.Mesh(g, mat); m.matrixAutoUpdate = false; m.frustumCulled = true; m.renderOrder = -10; m.name = 'water'; LR.world.forward.add(m); WA.mesh = m; WA.tris = I.length / 3;
   };
   LR.on('built', () => WA.build(), 20);
+}
+
+
+// ── lib/56_ripples.js ──
+// machine-wilds · 56_ripples — WebGPU: water that answers what goes into it.
+// A compute shader keeps a field of the water's surface round the eye (FIELD × FIELD cells of CELL metres): each cell
+// holds how high the surface stands and how fast it moves, and every step the surface pulls each cell toward its
+// neighbours (the wave equation), so a disturbance runs outward as rings that cross, bend round each other and die away.
+// What disturbs it: a machine's foot going into the brook or the tarn (the water is pushed down under it, and springs
+// back when it lifts, so a wading giant drags a wake), the walker's feet and hull when it wades, a footfall in a puddle on
+// the paving after rain, and the downdraft of the walker's wings over water or a wet road.  The water (55_water) and the
+// puddles (applyWeather, 05_glsl) read the surface's slope for their normals; WebGL 2 gets an empty field (uRipRect.w = 0)
+// and draws what it drew before.  Nothing comes back to the CPU.  Off with ?ripples=0 (or on any failure).
+{
+  const T = THREE, RP = (LR.ripples = { on: false }), NP = 40;
+  const FIELD = 384, CELL = 0.125;                       // 48 m a side: a brook seen from its bank is often 30 m off
+  const LEAD = [6, 22];                                  // the field's middle: where the eye's ray meets the ground, this near and far (m)
+  const SPEED = 1.15;                                    // m/s: a wave a metre or two long, as a giant's foot throws
+  const DAMP = 0.55;                                     // 1/s: a ring is gone in about five seconds
+  const SKIN = 0.008;                                    // m⁴/s²: how much faster short waves run (under 0.05 at this cell and step, or it blows up)
+  const SUB = 1 / 60;                                    // the longest step (s); a slow frame takes up to three
+
+  // the field the water reads: on WebGL 2 (and until the first step) an empty one (05_glsl), switched off by uRipRect.w
+  RP.U = LR.uni('uRipple uRipRect');      // (shared uniforms, 05_glsl: xy the field's corner (m), z 1 / its size (m), w on)
+  // the shaders that read it (water, puddles on the ground and the paving) are built with these when it will run
+  RP.DEFS = Object.assign({ RIPPLE: 1, RIP_GAIN: LR.qn('ripgain', 3.6).toFixed(3) }, LR.q('ripdbg') ? { RIPDBG: 1 } : {});      // (?ripgain= to look for the rings when tuning)
+  LR.ripplesWanted = () => !!(LR.gpu && LR.gpu.renderer && LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('ripples') !== '0' && !LR.off.has('ripples'));
+
+  const CS = `//#include head
+//#include hash
+uniform sampler2D tPrev;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(rgba16f) uniform writeonly image2D uOut;
+uniform vec4 uRF;            // x: seconds this step, yz: how many cells the field moved (x, z), w: 1 = start afresh
+uniform vec4 uRR;            // xy: the field's corner (m), z: a cell (m), w: cells across
+uniform vec4 uRT;            // x: time (s), y: wave speed (m/s), z: damping (1/s), w: 1 = the frame's first step (what went in moves the water)
+uniform vec4 uPush[${NP}];      // what is in the water now: x, z (m), its reach (m), how deep it holds the surface down (m; 0: none)
+uniform vec4 uPushP[${NP}];     // the same thing a frame ago (0 deep: it has just come in)
+uniform vec4 uPushB[${NP}];     // x: 1 = a downdraft (it beats, each cell its own way), y: the frame's length (s), zw: unused
+float dent(vec4 P, vec2 xz, float beat, float t){
+  vec2 d = xz - P.xy; float l2 = dot(d, d), r2 = P.z * P.z; if (P.w <= 0.0 || l2 >= r2) return 0.0;
+  float f = 1.0 - l2 / r2; f *= f; float depth = P.w * f;
+  if (beat > 0.5) depth *= 0.5 + 0.5 * sin(t * 11.0 + hash12(floor(xz * 3.0)) * 6.2832 - sqrt(l2) * 2.4);
+  return depth;
+}
+float hAt(ivec2 q, int N){ return (uRF.w > 0.5 || q.x < 0 || q.y < 0 || q.x >= N || q.y >= N) ? 0.0 : texelFetch(tPrev, q, 0).x; }
+void main(){
+  ivec2 id = ivec2(gl_GlobalInvocationID.xy); int N = int(uRR.w); if (id.x >= N || id.y >= N) return;
+  ivec2 q = id + ivec2(uRF.yz);
+  bool inside = uRF.w < 0.5 && q.x >= 0 && q.y >= 0 && q.x < N && q.y < N;
+  vec4 prev = inside ? texelFetch(tPrev, q, 0) : vec4(0.0);
+  float hl = hAt(q - ivec2(1, 0), N), hr = hAt(q + ivec2(1, 0), N), hd = hAt(q - ivec2(0, 1), N), hu = hAt(q + ivec2(0, 1), N);
+  float hdg = hAt(q + ivec2(1, 1), N) + hAt(q + ivec2(-1, 1), N) + hAt(q + ivec2(1, -1), N) + hAt(q + ivec2(-1, -1), N);
+  float h2 = hAt(q + ivec2(2, 0), N) + hAt(q - ivec2(2, 0), N) + hAt(q + ivec2(0, 2), N) + hAt(q - ivec2(0, 2), N);
+  float dt = uRF.x, cell = uRR.z, h = prev.x, v = prev.y, c2 = cell * cell;
+  // the surface pulled toward its neighbours (gravity), and its curvature pulled flat (the skin of the water): short waves
+  // then run faster than long ones, so one push leaves a train of rings, not a single bump going out.  Near the field's
+  // edge a wave is let out rather than thrown back
+  float lap = (hl + hr + hd + hu - 4.0 * h) / c2;
+  float bih = (20.0 * h - 8.0 * (hl + hr + hd + hu) + 2.0 * hdg + h2) / (c2 * c2);
+  int e = min(min(id.x, id.y), min(N - 1 - id.x, N - 1 - id.y));
+  float damp = uRT.z + (e < 12 ? 6.0 * (1.0 - float(e) / 12.0) : 0.0);
+  v = (v + (uRT.y * uRT.y * lap - ${SKIN.toFixed(4)} * bih) * dt) * exp(-damp * dt);
+  h = (h + v * dt) * exp(-0.15 * dt);
+  // what goes in moves the water by what it displaces since the last frame: a foot going in pushes the surface down, one
+  // wading pushes it down ahead and lets it up behind, one coming out gives back what it took.  (Holding the surface down
+  // under it instead drained the pond: the water round a held hole kept running into it, and the level sank for good.)
+  if (uRT.w > 0.5) { vec2 xz = uRR.xy + (vec2(id) + 0.5) * cell;
+    for (int k = 0; k < ${NP}; k++) { vec4 P = uPush[k], Q = uPushP[k]; if (P.w <= 0.0 && Q.w <= 0.0) continue; float b = uPushB[k].x;
+      h -= dent(P, xz, b, uRT.x) - dent(Q, xz, b, uRT.x - uPushB[k].y); } }
+  h = clamp(h, -0.4, 0.4); v = clamp(v, -4.0, 4.0);
+  // the slope the water's normal is made from (of the surface before this step: its neighbours are being written now)
+  vec2 g = vec2(hr - hl, hu - hd) / (2.0 * cell);
+  imageStore(uOut, id, vec4(h, v, g));
+}`;
+
+  RP.init = () => {
+    const r = LR.gpu.renderer;
+    const mk = () => { const t = new T.WebGLRenderTarget(FIELD, FIELD, { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); t._wgStorage = true; return t; };
+    const rt = [mk(), mk()];
+    const uPush = { value: Array.from({ length: NP }, () => new T.Vector4()) }, uPushP = { value: Array.from({ length: NP }, () => new T.Vector4()) }, uPushB = { value: Array.from({ length: NP }, () => new T.Vector4()) };
+    const uRF = { value: new T.Vector4(0, 0, 0, 1) }, uRR = { value: new T.Vector4(0, 0, CELL, FIELD) }, uRT = { value: new T.Vector4(0, SPEED, DAMP, 0) };
+    const sim = { name: 'ripples', version: 0, computeShader: CS, uniforms: { tPrev: { value: rt[0].texture }, uOut: { value: rt[1] }, uRF, uRR, uRT, uPush, uPushP, uPushB } };
+    const UT = LR.uni('uTime').uTime, WX = LR.uni('uWx').uWx; let cur = 0, org = null, fresh = true, last = new Map();      // (last: what was in the water a frame ago, by name)
+    const fwd = new T.Vector3();
+
+    // what is in the water this frame, as a list of { key, x, z, r, d (m), beat }
+    const pushers = (x0, z0) => {
+      const out = [], M = LR.mech, L = LR.land, Pl = LR.player, WA = LR.water, S = FIELD * CELL, pud = WX.value.y > 0.02;
+      const add = (key, x, z, rr, d, beat = 0) => { if (d <= 0.001 || x < x0 - rr || z < z0 - rr || x > x0 + S + rr || z > z0 + S + rr) return; out.push({ key, x, z, r: rr, d, beat }); };
+      // how much water stands here over the ground (a brook or the tarn), or 0
+      const deep = (x, z) => (WA && WA.levelAt ? Math.max(0, WA.levelAt(x, z) - L.h(x, z)) : 0);
+      if (M && M.units) M.units.forEach((u, ui) => {
+        const W = u.pose && u.pose.W; if (!W || u.lod < 0 && !u.avatar) return;
+        u.kin.limbs.forEach((l) => {
+          const F = W['foot_' + l.name] && W['foot_' + l.name].p; if (!F) return;
+          const pad = l.ball * 1.15 + l.toeLen * 0.3, g = L.h(F[0], F[2]), wd = deep(F[0], F[2]), sole = F[1] - l.ball;
+          if (wd > 0.02) {
+            // in water: the foot displaces the surface as it goes in (up to a fifth of its pad deep), and gives it back as it lifts
+            const sub = g + wd - sole; add(ui + l.name, F[0], F[2], pad * 1.7 + 0.25, Math.min(0.08 + pad * 0.18, 0.45) * LR.sm(-0.4, 0.3, sub));
+          } else if (pud) {
+            // on the paving after rain: only the puddle under a foot as it comes down, a few centimetres
+            add(ui + l.name, F[0], F[2], pad * 1.25 + 0.15, (0.02 + pad * 0.03) * LR.sm(0.25, 0.0, sole - g));
+          }
+        });
+        if (u.avatar) {
+          const B = W.body && W.body.p; if (!B) return; const g = L.h(B[0], B[2]), wd = deep(B[0], B[2]), alt = B[1] - g;
+          if (Pl && Pl.flying) {
+            // the wings' downdraft on water or a wet road: it beats, wider and weaker the higher the walker flies
+            const a = Math.max(0, alt - 1.5); if (wd > 0.02 || pud) add(ui + 'draft', B[0], B[2], 2.4 + a * 0.6, 0.05 * LR.sm(9, 1.5, a) * (Pl.wings && Pl.wings.amp > 0.3 ? 1 : 0.6), 1);
+          } else if (wd > 0.3 && alt < 3.5) add(ui + 'hull', B[0], B[2], 0.8, 0.06);      // wading: its legs and hull part the water between its steps
+        }
+      });
+      if (RP.probe) RP.probe().forEach((q, i) => add('probe' + i, q.x, q.z, q.r, q.d, q.beat || 0));      // (scripts/webgpu/ripples-probe.mjs)
+      // and what has just come out of it: nothing now, all it took a frame ago
+      const now = new Set(out.map((p) => p.key)); for (const [k, q] of last) if (!now.has(k)) out.push(Object.assign({}, q, { d: 0, gone: true }));
+      return out.sort((a, b) => Math.max(b.d, (last.get(b.key) || b).d) - Math.max(a.d, (last.get(a.key) || a).d)).slice(0, NP);
+    };
+
+    RP.step = (cam, dt) => {
+      cam.getWorldDirection(fwd); const fl = Math.hypot(fwd.x, fwd.z) || 1;
+      // looking down from high up, what is in view is further off than from the ground: the field goes where the ray lands
+      const up = cam.position.y - LR.land.h(cam.position.x, cam.position.z), lead = fwd.y < -0.02 ? LR.clamp((up / -fwd.y) * fl, LEAD[0], LEAD[1]) : LEAD[1];
+      const cx = cam.position.x + (fwd.x / fl) * lead, cz = cam.position.z + (fwd.z / fl) * lead;
+      const ox = Math.round(cx / CELL) - FIELD / 2, oz = Math.round(cz / CELL) - FIELD / 2;
+      const jump = !org || Math.abs(ox - org[0]) > FIELD / 2 || Math.abs(oz - org[1]) > FIELD / 2;
+      const x0 = ox * CELL, z0 = oz * CELL, list = pushers(x0, z0);
+      const t = LR.clamp(dt || 0, 0, 0.05), n = Math.max(1, Math.min(3, Math.ceil(t / SUB - 1e-6))), next = new Map();
+      for (let i = 0; i < NP; i++) { const p = list[i]; if (!p) { uPush.value[i].set(0, 0, 0, 0); uPushP.value[i].set(0, 0, 0, 0); continue; }
+        const q = last.get(p.key); uPush.value[i].set(p.x, p.z, p.r, p.d); if (q) uPushP.value[i].set(q.x, q.z, q.r, q.d); else uPushP.value[i].set(p.x, p.z, p.r, 0);
+        uPushB.value[i].set(p.beat, t, 0, 0); if (!p.gone) next.set(p.key, p); }
+      last = next;
+      uRR.value.set(x0, z0, CELL, FIELD); uRT.value.x = UT.value;
+      try {
+        for (let s = 0; s < n; s++) {
+          uRF.value.set(t / n, s || jump ? 0 : ox - org[0], s || jump ? 0 : oz - org[1], (fresh || jump) && !s ? 1 : 0); uRT.value.w = s ? 0 : 1;
+          sim.uniforms.tPrev.value = rt[cur].texture; sim.uniforms.uOut.value = rt[1 - cur];
+          r.compute(sim, [FIELD / 8, FIELD / 8, 1]); cur = 1 - cur;
+        }
+      } catch (e) { console.error('ripples off:', e && e.message); RP.step = null; RP.U.uRipRect.value.w = 0; return; }
+      org = [ox, oz]; fresh = false;
+      RP.U.uRipple.value = rt[cur].texture; RP.U.uRipRect.value.set(x0, z0, 1 / (FIELD * CELL), 1);
+    };
+    RP.reset = () => { fresh = true; last = new Map(); }; RP.field = () => rt[cur];      // (what the water reads now: scripts/webgpu/ripples-probe.mjs reads it back)
+    RP.on = true;
+  };
 }
 
 
@@ -8695,6 +8869,7 @@ void main(){ float an = seed.w * 6.2832 * 7.0, life = fract(uTime * 0.9 + seed.w
 
     // WebGPU: leaves and snow simulated instead (77_particles): they settle on what they meet, and footfalls throw them up
     if (LR.parts && LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('gpuparts') !== '0' && !LR.off.has('gpuparts')) LR.parts.init(q);
+    if (LR.ripples && !LR.ripples.on && LR.ripplesWanted()) LR.ripples.init();      // (WebGPU: water that answers what goes into it: 56_ripples)
     if (LR.grassBend && !LR.grassBend.on && LR.gpu.renderer.isWebGPU && LR.gpu.renderer.compute && LR.q('grassbend') !== '0' && !LR.off.has('grassbend')) LR.grassBend.init();      // (WebGPU: the grass remembers what went through it: 53_grassbend)
   };
   LR.on('init', () => FX.init(), 60);
@@ -10205,9 +10380,9 @@ void main(){
   const cache = {};
   R.matWorld = (o = {}) => {
     const key = 'w' + (o.double ? 'd' : 's') + (o.kinetic ? 'k' : ''); if (cache[key]) return cache[key];
-    const d = defs(); if (LR.gpu.tier.pom) d.POM = 1; if (o.kinetic) d.KINETIC = 1;
+    const d = defs(); if (LR.gpu.tier.pom) d.POM = 1; if (o.kinetic) d.KINETIC = 1; const rip = LR.ripplesWanted && LR.ripplesWanted(); if (rip) Object.assign(d, LR.ripples.DEFS);
     return (cache[key] = LR.material({ vertexShader: worldVS, fragmentShader: worldFS, defines: d, side: o.double ? T.DoubleSide : T.FrontSide,
-      uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams()) }));
+      uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect' + (rip ? ' uRipple uRipRect' : '')), matParams()) }));
   };
   // a machine's own material (one per unit: its row in the bone texture and its lights' strength are its own uniforms)
   R.matMech = (o) => { const d = defs(); d.SKIN = 1; if (LR.gpu.tier.name === 'low') d.WEAR_LOW = 1; return LR.material({ vertexShader: worldVS, fragmentShader: worldFS, defines: d, side: T.DoubleSide,
@@ -10475,8 +10650,9 @@ void main(){
     // every tier but low lays each ground layer as turned hexagons so its tile never shows a repeat (?off=notile to compare);
     // NT_PATCH: hexagon corners per metre.  A layer turns unless it has a direction (cobbles in rows, rock in its beds): spin
     if (LR.gpu.tier.name !== 'low' && !LR.off.has('notile')) { d.NOTILE = 1; d.NT_PATCH = (LR.qn('ntpatch', 0.45)).toFixed(4); }
+    const rip = LR.ripplesWanted && LR.ripplesWanted(); if (rip) Object.assign(d, LR.ripples.DEFS);
     return (cache.land = LR.material({ vertexShader: landVS, fragmentShader: landFS, defines: d,
-      uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect'), matParams(), Ld.U, Ld.prints.U, {
+      uniforms: Object.assign(LR.uni(FRAME + ' uMatA uMatB uTopo uTopoRect' + (rip ? ' uRipple uRipRect' : '')), matParams(), Ld.U, Ld.prints.U, {
         uSpin: { value: Array.from({ length: 48 }, (_, i) => { const m = M.defs[i]; return m && (m.spin !== undefined ? m.spin : !/^(cobble|rock)$/.test(m.name)) ? 1 : 0; }) },
         uTiles: { value: new T.Vector4(1 / M.tile('turf'), 1 / M.tile('dirt'), 1 / M.tile('cobble'), 1 / M.tile('litter')) }, uTiles2: { value: new T.Vector4(1 / M.tile('rock'), 1 / M.tile('gravel'), LR.off.has('grass') ? 0 : LR.gpu.tier.grassDist, 0) } }) }));
   };
@@ -11917,6 +12093,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     PR.begin('forward');
     if (LR.fx && LR.fx.step) LR.fx.step(cam, dt);                                    // (WebGPU: the rain moved against this frame's depth)
     if (LR.parts && LR.parts.step) LR.parts.step(cam, dt);                           // (WebGPU: leaves and snow, the same way: 77_particles)
+    if (LR.ripples && LR.ripples.step) LR.ripples.step(cam, dt);                       // (WebGPU: what went into the water: 56_ripples)
     if (LR.grassBend && LR.grassBend.step) LR.grassBend.step(cam, dt);                 // (WebGPU: what went through the grass: 53_grassbend)
     // see-through things: water reads a half-size copy of the lit picture
     if (W.forward.children.length) { R.mCopy.uniforms.tSrc.value = R.hdr.texture; LR.blit(R.mCopy, R.copy); r.setRenderTarget(R.hdr); r.render(W.forward, cam); }

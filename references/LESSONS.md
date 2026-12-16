@@ -1354,3 +1354,19 @@ say it is not one with an init script. And a phone, or a page in a frame, waits 
 with a phone's user agent timed out on it, and the fallback reload carries `go=1` so a visitor is not asked twice. The
 scripts are untouched by the change: a headless Chromium without `--enable-unsafe-webgpu` has no `navigator.gpu`, and stills
 (`?render=1`) stay on WebGL 2 unless they ask.
+
+**Water that rings (WebGPU, 2026-12-16).** `lib/56_ripples.js` keeps a 384 × 384 field (0.125 m cells, 48 m) of the
+water's height, speed and slope, and steps the wave equation in compute up to three times a frame. Four things learned.
+A foot pressed into the field as a held dent, or as a kick of speed each frame, drains the pond: its mean level sank
+a little every frame and never came back. The foot now moves the surface by the change in what it displaces (this
+frame's dent less the last), each presser keyed by name with its last state, and one that is gone gives its volume
+back — so the field's mean returns to zero after any wading, and a wake is what is left. A plain wave equation on
+cells gives one smooth bump that spreads and fades; a little stiffness (a biharmonic term) makes it a train of rings,
+which is what water does at this scale. A field set a fixed way ahead of the eye (like the grass's) held no water in
+most views — the tarn and the brook are seen from far off and above; it is centred where the view ray meets the ground
+(6–22 m out). And a puddle is not where it seems: on the ford's dirt after rain the light and dark mottling is the
+wet sheen of the soil, and the real pools are a few patches between; four probes dropped a foot on wet earth and
+"found" no rings. `?ripdbg=1` paints the slope red and standing water green (and `ripples-probe.mjs --at px,py`
+puts the foot on the land under a pixel); in a real pool the rings at the tarn's gain (3.6) were lost in the plain sky
+it mirrors, so puddles take the water's full gain (RIP_GAIN / 0.35), where a foot shows as a rim of sky and a glint. `scripts/webgpu/ripples-probe.mjs` drops, walks or hovers a presser and
+reads the field back; `scripts/wet-steps.mjs` lists when the realm's machines put a foot in water.
