@@ -1352,7 +1352,9 @@ back — so the field's mean returns to zero after any wading, and a wake is wha
 cells gives one smooth bump that spreads and fades; a little stiffness (a biharmonic term) makes it a train of rings,
 which is what water does at this scale. A field set a fixed way ahead of the eye (like the grass's) held no water in
 most views — the tarn and the brook are seen from far off and above; it is centred where the view ray meets the ground
-(6–22 m out). And puddles hold water only where the noise is low, on stone and earth, under open sky, and in rain
-they mirror a dark sky and hardly show: look for them after rain, by day, from above eye height (the ford's dirt and
-the old road) before judging rings in them. `scripts/webgpu/ripples-probe.mjs` drops, walks or hovers a presser and
+(6–22 m out). And a puddle is not where it seems: on the ford's dirt after rain the light and dark mottling is the
+wet sheen of the soil, and the real pools are a few patches between; four probes dropped a foot on wet earth and
+"found" no rings. `?ripdbg=1` paints the slope red and standing water green (and `ripples-probe.mjs --at px,py`
+puts the foot on the land under a pixel); in a real pool the rings at the tarn's gain (3.6) were lost in the plain sky
+it mirrors, so puddles take the water's full gain (RIP_GAIN / 0.35), where a foot shows as a rim of sky and a glint. `scripts/webgpu/ripples-probe.mjs` drops, walks or hovers a presser and
 reads the field back; `scripts/wet-steps.mjs` lists when the realm's machines put a foot in water.
