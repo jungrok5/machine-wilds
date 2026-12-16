@@ -893,7 +893,7 @@ vec3 worldAt(vec2 uv, float d){ vec4 p = uInvViewProj * vec4(uv * 2.0 - 1.0, d *
 // are painted as smooth curves, and read where they lie they were ruled edges and polygons underfoot.  Read a metre or two
 // off by a noise of three sizes, an edge wanders round clods and tufts.  The land and the grass both read it so: the
 // blades stand where the ground under them is drawn as turf.
-vec2 landWarp(vec2 xz){ vec4 a = textureLod(uNoise, xz * 0.093 + 0.17, 0.0), b = textureLod(uNoise, xz * 0.41 + 0.29, 0.0), c = textureLod(uNoise, xz * 1.7 + 0.53, 0.0);
+vec2 landWarp(vec2 xz){ vec4 a = textureLod(uNoise, xz * 0.093 + 0.17, 0.0), b = textureLod(uNoise, mat2(0.8, -0.6, 0.6, 0.8) * xz * 0.41 + 0.29, 0.0), c = textureLod(uNoise, mat2(0.38, 0.92, -0.92, 0.38) * xz * 1.7 + 0.53, 0.0);      // (the finer two turned: square to the world and four to one apart, their tiles lined up into a lattice)
   return (a.rg - 0.5) * 5.0 + (b.ba - 0.5) * 1.6 + (c.rg - 0.5) * 0.5; }
 `;
   // wind: one travelling gust field shared by grass, leaves, cloth, smoke
@@ -10373,7 +10373,11 @@ void main(){
     gcol = mix(gcol, mix(vec3(0.026, 0.028, 0.014), gcol, 0.22) * (0.7 + 0.6 * ta.a), blades * 0.9); }
   gAlb = gcol; gNt = nrmDec(tb.xy); gRough = tb.z; gAo = mix(tb.w, 1.0, smoothstep(8.0, 40.0, dist)); gH = ta.a; gPor = 0.6; gPud = 0.5 * (1.0 - smoothstep(0.1, 0.6, grassy));
   float wLit = sp.b * inner, wDirt = sp.r * inner, wPav = sp.g * inner, wShore = cv.b * inner;
-  { float rag = texture(uNoise, xz * 0.83).r * 0.6 + texture(uNoise, xz * 0.21 + 0.3).b * 0.4 - 0.5;        // nothing trodden has a ruled edge
+  // nothing trodden has a ruled edge.  (The noise tile repeats every 1 / scale metres: read at 0.83 and 0.21 — nearly four
+  // to one, both square to the world — it laid the edge of every yard and path out as a lattice of green and brown blotches
+  // 1.2 m apart, plain from above.  Three reads, each turned its own way, at scales in no simple ratio, repeat nowhere.)
+  { float rag = (texture(uNoise, mat2(0.8, -0.6, 0.6, 0.8) * xz * 0.83 + 0.13).r * 0.35 + texture(uNoise, mat2(0.38, 0.92, -0.92, 0.38) * xz * 0.59 + 0.71).g * 0.25
+      + texture(uNoise, mat2(0.96, 0.28, -0.28, 0.96) * xz * 0.193 + 0.3).b * 0.4 - 0.5) * 1.25;
     wDirt = sat(wDirt + rag * 1.5 * wDirt * (1.0 - wDirt) * 4.0); wPav = sat(wPav + rag * 0.8 * wPav * (1.0 - wPav) * 4.0); }
   { float worn = texture(uNoise, xz * 0.017 + 0.61).g * 0.65 + nz.a * 0.35; float gap = smoothstep(0.54, 0.74, worn) * wPav; wPav *= 1.0 - gap * 0.55; wDirt = max(wDirt, gap * 0.8); }   // worn paving: earth shows through
   float wRock = smoothstep(0.30, 0.52, slope + (nz.r - 0.5) * 0.16) * mix(1.0, 0.0, wPav);
