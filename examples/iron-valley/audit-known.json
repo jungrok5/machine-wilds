@@ -64,5 +64,10 @@
   "steps": 1.75,
   "what": "footfall shake as the porter walks past, ±2 px down and back (1 step, 1.51×)",
   "seen": "2026-12-05"
+ },
+ "B0": {
+  "ceiling": 20,
+  "seen": "2026-12-16",
+  "what": "the camera drops 20 m to the walker in 2.8 s: the ground and a fern a metre under the lens cross a quarter of the picture each frame, motion-blurred; WebGL 16.2 ‰, WebGPU 11.8 ‰ (12.2 ‰ with ripples off)"
  }
 }

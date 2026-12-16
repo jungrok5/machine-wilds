@@ -1370,3 +1370,14 @@ wet sheen of the soil, and the real pools are a few patches between; four probes
 puts the foot on the land under a pixel); in a real pool the rings at the tarn's gain (3.6) were lost in the plain sky
 it mirrors, so puddles take the water's full gain (RIP_GAIN / 0.35), where a foot shows as a rim of sky and a glint. `scripts/webgpu/ripples-probe.mjs` drops, walks or hovers a presser and
 reads the field back; `scripts/wet-steps.mjs` lists when the realm's machines put a foot in water.
+
+**A lattice on the yard (2026-12-16).** Seen from above, the edge of every trodden patch — the freight yard, the brook's
+bank, the crayfish's path — was a regular lattice of green and brown blotches about 1.2 m apart, with grass on or off
+and with the footprints off. The ground's own hexagon tiling (`NOTILE`) was not it: the edge was ragged by the small
+noise tile read at `xz * 0.83` and `xz * 0.21` — the tile repeats every 1 / scale metres, so 1.2 m and 4.8 m, nearly
+four to one and both square to the world, and the sum repeated too. *Fix:* three reads, each turned its own way, at
+scales in no simple ratio (`70_render`), and the two finer reads of `landWarp` turned the same way. *Rule:* a tileable
+noise that decides where something is (a mask, an edge, a threshold) is never read on its own at a scale finer than the
+thing is wide, nor with another at a near-whole ratio, both square to the world: turn each read and pick scales that
+share no ratio. Find such a lattice by switching things off one at a time from above (`?off=grass`, `?off=prints`,
+`?off=notile`) before reaching for the textures.
