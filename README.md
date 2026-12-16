@@ -59,7 +59,8 @@ detail with meshoptimizer at load. Machine lamps are marched through the fog as 
 maps and a cube for each of the nearest lamps and fires, so a fire throws a pillar's shadow on the floor and through the smoke. The weather
 runs through clear, rain, snow, mist and haze, and the hour through a full day.
 
-`?gpu=webgpu` draws the same page on WebGPU (WebGL 2 stays the default and the fallback). The engine's GLSL is
+On a desktop browser that has WebGPU the page draws with it; phones and tablets, and any browser where WebGPU fails
+to start or stops, draw the same page on WebGL 2 (`?gpu=webgl` asks for it, `?gpu=webgpu` insists on WebGPU). The engine's GLSL is
 translated to WGSL in the page by [naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga) (built to WebAssembly in
 `tools/naga-wasm`), behind a stand-in for three's renderer (`lib/11_webgpu.js`); on the same frame the two backends
 differ by less than 1/255 on average. On WebGPU two things run as compute shaders that WebGL 2 cannot: the air is a
@@ -75,6 +76,12 @@ near it. The grass remembers what went through it (`lib/53_grassbend.js`): a com
 the grass leans and how flat it was pressed, pushed each frame by every machine's feet, the walker's feet and body and
 the downdraft of its wings. Blades part ahead of a foot and lie flat under it; let go, they spring halfway back at once
 and rise the rest of the way over several seconds, so a giant's path through a meadow stays written behind it.
+The water answers the same way (`lib/56_ripples.js`): a compute pass solves the wave equation on a 48 m field laid
+where the view meets the ground, with a little stiffness so a disturbance leaves as a train of rings, not one bump. A
+foot that goes into the tarn or the brook pushes the surface down by as much as it displaces and gives it back as it
+lifts, so a wading giant drags a wake and the pond keeps its level; a footfall in a puddle after rain, the walker
+wading, and its wings' downdraft over water ring it too. The tarn, the brook and the puddles read the field's slope in
+their normals.
 Wet ground reflects what is on screen through a compute pass (`lib/78_ssr.js`): each pixel samples one microfacet of
 its own roughness, marches the reflected ray through the depth buffer, and takes the colour it meets from the last
 frame; neighbours of like depth, normal and roughness then share their hits and the result is carried from frame to
@@ -183,7 +190,7 @@ body.
 ## Quick start
 
 Requirements: Node 18+ with Playwright's Chromium, `curl` and ffmpeg. `gym.mjs` needs Node alone. The page needs
-WebGL 2 (or WebGPU, with `?gpu=webgpu`) and a real GPU.
+WebGPU (on a desktop browser that has it) or WebGL 2, and a real GPU.
 
 ```bash
 cp -r starter my-realm                              # the starter: a flooded quarry and two wardens
