@@ -44,7 +44,9 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
 - WebGPU (`?gpu=webgpu`, `lib/11_webgpu.js`, GLSL → WGSL by naga in `vendor/naga.wasm`, rebuilt with `tools/naga-wasm/build.sh`)
   draws the same frame as WebGL 2 (mean difference < 1/255: `scripts/webgpu/compare-rts.mjs`) and adds what only compute can
   do (`lib/74_froxel.js` air, `FX.gpuRain`, `lib/53_grassbend.js`, `lib/56_ripples.js` water rings). A change to a shader is checked on both: `site-check.mjs --webgpu` as well, and
-  `LESSONS.md` "WebGPU behind three's API" before touching the renderer stand-in. WebGL 2 stays the fallback.
+  `LESSONS.md` "WebGPU behind three's API" before touching the renderer stand-in. The live page starts on WebGPU on a desktop
+  browser that has it (`LR.wantWebGPU`) and reopens on WebGL 2 if WebGPU fails (`LR.toWebGL`; `scripts/webgpu/default-probe.mjs`);
+  phones, safe mode and scripts' stills stay on WebGL 2 unless `?gpu=webgpu`. WebGL 2 stays the fallback.
 - **Nothing visual goes to the owner unaudited** (`references/FILM-QA.md`): `node scripts/film-audit.mjs <realm> [--shots …]`
   draws a second of each shot at 1440×810 and `scripts/frame-audit.py` fails what flickers between frames; then look at three
   consecutive frames at 100 % where FILM-QA says, and at the medium and low tiers. Contact sheets are for composition only.

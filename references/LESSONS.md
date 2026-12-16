@@ -1343,6 +1343,18 @@ now takes the push turned by up to ±35°, its own lean where nothing pushed it,
 And two WebGPU pages in parallel on SwiftShader (a render and a probe) can kill each other's browser with no error:
 run them one at a time.
 
+**WebGPU by default, and the way back (2026-12-15).** The page now starts on WebGPU on a desktop browser that has it
+(`LR.wantWebGPU`). What WebGPU-specific can go wrong on a visitor's machine is reopened on WebGL 2 once
+(`LR.toWebGL`, remembered for the tab in `sessionStorage` and written into the address as `?gpu=webgl`): a device that will
+not start (in place, before anything is drawn), a shader that will not translate, a validation error or an uncaught error in
+the first 20 s, and a lost device. Two traps on the way. A software WebGPU adapter (`adapter.info.isFallbackAdapter`;
+SwiftShader here) is slower than WebGL's own software path, so it is not chosen by default — which also means this
+container's WebGPU never takes the default path by itself: `site-check.mjs --webgpu` and `default-probe.mjs` make the adapter
+say it is not one with an init script. And a phone, or a page in a frame, waits on a start button unless `?go=1`: a probe
+with a phone's user agent timed out on it, and the fallback reload carries `go=1` so a visitor is not asked twice. The
+scripts are untouched by the change: a headless Chromium without `--enable-unsafe-webgpu` has no `navigator.gpu`, and stills
+(`?render=1`) stay on WebGL 2 unless they ask.
+
 **Water that rings (WebGPU, 2026-12-16).** `lib/56_ripples.js` keeps a 384 × 384 field (0.125 m cells, 48 m) of the
 water's height, speed and slope, and steps the wave equation in compute up to three times a frame. Four things learned.
 A foot pressed into the field as a held dent, or as a kick of speed each frame, drains the pond: its mean level sank

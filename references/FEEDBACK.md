@@ -79,6 +79,11 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   WebGL 2 stays the fallback, and the move is judged by what WebGPU adds — compute effects WebGL cannot do as cheaply
   (the mist as a froxel volume: `lib/74_froxel.js`). The two backends draw the same picture before anything is added
   (`scripts/webgpu/compare-rts.mjs`); an added effect keeps the near view clear (no haze in front of the walker).
+- **The page opens on WebGPU** (2026-12-15, "지금 페이지열면 기본이 webgpu지?" — it was not; the owner chose WebGPU by default
+  on desktop): a desktop browser that has WebGPU draws with it without being asked; phones and tablets stay on WebGL 2, and
+  a WebGPU that fails — will not start, a software adapter, a shader or validation error in the first seconds, the device
+  lost — reopens the page on WebGL 2 once, not on an error card (`LR.wantWebGPU`, `LR.toWebGL`; checked by
+  `scripts/webgpu/default-probe.mjs` and the `default` case of `site-check.mjs --webgpu`).
 - **Reach the references' look on WebGPU** (2026-12-12, "wengpu쓰는 레퍼런스 내가 몇개 줬던고 걔들처럼 끌아올릴수있나
   이제"): the references are akella's codevember 24 *nest* (backlit shafts, true blacks, a strong grade), *The Abduction*
   (x.com/javpixel_art: night rain, few strong lights, wet ground) and *The Golden Line*. On WebGPU the look is measured

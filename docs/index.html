@@ -1395,7 +1395,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     ultra:  { name: 'ultra',  mat: 1024, aniso: 16, shadow: 4096, cascades: 3, shadowDist: 170, shadowTaps: 8, ao: 3, vol: 24, scaleMin: 0.75, scaleMax: 1.0,  dprCap: 2,    grass: 1.4, grassDist: 85, treeNear: 48, treeMid: 150, fx: 1.25, bloom: 6, pom: 1, gi: 5, contact: 12, ssr: 26, mirror: 24, lights: 24, topo: 2048, env: 256, taaSharp: 0.4 },
   };
 
-  // WebGPU when the browser has it and the page is asked to (?gpu=webgpu); else, or when it fails to start, WebGL 2 as before
+  // WebGPU when the browser has it and LR.wantWebGPU says so; else, or when it fails to start, WebGL 2 as before
   LR.initGPU = async (canvas) => {
     if (LR.wantWebGPU()) {
       try { return await LR.initGPUWebGPU(canvas); }
@@ -1413,7 +1413,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
     G.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
     G.halfFloat = true; G.timer = null; G.maxAniso = 16;
     renderer.autoClear = false; renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.debug.checkShaderErrors = true;
-    renderer.onLost = (i) => { console.error('WebGPU device lost:', i && i.message); if (LR.trouble) LR.trouble('lost', LR.cfg || {}); };
+    renderer.onLost = (i) => { console.error('WebGPU device lost:', i && i.message); if (LR.toWebGL('device lost: ' + (i && i.message))) return; if (LR.trouble) LR.trouble('lost', LR.cfg || {}); };
     LR.pickTier(G);
     return G;
   };
@@ -1641,7 +1641,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
       this._lost = false; this._subNo = 1;
       device.lost.then((i) => { this._lost = true; if (this.onLost) this.onLost(i); });
       // validation errors would otherwise pass without a word: the first few of each kind go to the console
-      this._errSeen = new Map(); device.addEventListener('uncapturederror', (e) => { const m = String(e.error && e.error.message || e.error); const k = m.slice(0, 120), n = (this._errSeen.get(k) || 0) + 1; this._errSeen.set(k, n); if (n <= 3) console.error('WebGPU: ' + m); });
+      this._errSeen = new Map(); device.addEventListener('uncapturederror', (e) => { const m = String(e.error && e.error.message || e.error); if (!LR.readyAt || performance.now() - LR.readyAt < 20000) { if (LR.toWebGL(m)) return; } const k = m.slice(0, 120), n = (this._errSeen.get(k) || 0) + 1; this._errSeen.set(k, n); if (n <= 3) console.error('WebGPU: ' + m); });
     }
 
     // ── three's renderer API ─────────────────────────────────────────────────────────────
@@ -2404,16 +2404,36 @@ struct O { @builtin(position) p: vec4f, @location(0) uv: vec2f };
   }
   WGPURenderer._vid = 0;
 
-  // can this browser draw with WebGPU, and is it asked to?  ?gpu=webgl keeps WebGL; ?gpu=webgpu insists
+  // which to draw with: ?gpu=webgl keeps WebGL 2; ?gpu=webgpu insists.  Asked for neither, the live page on a desktop browser that
+  // has WebGPU starts on it (the owner's call, 2026-12-15): the two pictures match
+  // (scripts/webgpu/compare-rts.mjs) and only WebGPU draws the compute effects.  Phones and tablets, safe mode, the graphics
+  // check and a script's stills stay on WebGL 2 unless asked; so does a tab where WebGPU already failed once (LR.toWebGL).
   LR.wantWebGPU = () => {
     const q = LR.q ? LR.q('gpu', '') : '';
-    // for now WebGPU only when asked for: the WebGL path stays the default until the two pictures match
-    return q === 'webgpu' && typeof navigator !== 'undefined' && !!navigator.gpu;
+    if (typeof navigator === 'undefined' || !navigator.gpu || q === 'webgl') return false;
+    if (q === 'webgpu') return true;
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    let failed = false; try { failed = sessionStorage.getItem('lr-webgpu-failed') === location.pathname; } catch (e) { /* storage may be shut */ }
+    LR.gpuAuto = !mobile && !LR.RENDER && !LR.q('safe') && !LR.q('diag') && !failed;
+    return LR.gpuAuto;
   };
+  // WebGPU chosen by default that then fails (a shader that will not translate, a validation error, the device lost):
+  // the page reopens once on WebGL 2, which draws the same picture without the compute effects.  Asked for by ?gpu=webgpu,
+  // a failure is shown as before.
+  LR.toWebGL = (why) => {
+    if (!LR.gpuAuto || LR.RENDER || LR._toWebGL) return false;
+    LR._toWebGL = true; console.warn('WebGPU failed (' + String(why).slice(0, 200) + '): reopening on WebGL 2');
+    try { sessionStorage.setItem('lr-webgpu-failed', location.pathname); } catch (e) { /* the address says it instead */ }
+    const x = new URL(location.href); x.searchParams.set('gpu', 'webgl'); x.searchParams.set('go', '1'); location.replace(x.href); return true;      /* (go: the start was pressed once; a phone's or a frame's start button does not ask again) */
+  };
+  // an error thrown while drawing the first frames (the frame loop has no catch of its own) is taken the same way
+  if (typeof window !== 'undefined') window.addEventListener('error', (e) => { if (LR.gpu && LR.gpu.webgpu && (!LR.readyAt || performance.now() - LR.readyAt < 20000)) LR.toWebGL(e.message); });
   // the device: features the engine can use when they are there
   LR.initWebGPU = async (canvas) => {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('no WebGPU adapter');
+    // a software adapter (no usable graphics card) is slower than WebGL's own software path: not chosen by default
+    if (LR.gpuAuto && adapter.info && adapter.info.isFallbackAdapter) throw new Error('a software WebGPU adapter');
     const want = ['float32-filterable', 'rg11b10ufloat-renderable', 'timestamp-query'].filter((f) => adapter.features.has(f));
     const lim = {}; for (const k of ['maxColorAttachmentBytesPerSample', 'maxTextureDimension2D', 'maxBufferSize', 'maxStorageBufferBindingSize']) if (adapter.limits[k]) lim[k] = adapter.limits[k];
     const device = await adapter.requestDevice({ requiredFeatures: want, requiredLimits: lim });
@@ -13782,7 +13802,7 @@ void main(){
     if (acc >= 0.5) {
       const fps = n / acc; H.fps = fps; acc = 0; n = 0;
       if (E.unit) { const c = wx.clock(), tl = H.t.wx[wx.label()] || wx.label(); E.unit.querySelector('.loc span').textContent = c.text + ' · ' + tl; }
-      if (E.num && E.num.style.display !== 'none') E.num.textContent = `${fps.toFixed(0)} fps\n${R.w}×${R.h} (${R.scale.toFixed(2)}×)\n${G.tierName}${G.auto ? ' · auto' : ''}\n${R.info.allCalls} calls · ${(R.info.tris / 1e6).toFixed(2)} M tris\n${R.info.lights || 0} lights${R.info.scans && R.info.scans.inst ? `\nscans ${R.info.scans.inst} × ${(R.info.scans.tris / 1e6).toFixed(2)} M` : ''}${R.prof && R.prof.on ? R.prof.text() : ''}`;
+      if (E.num && E.num.style.display !== 'none') E.num.textContent = `${fps.toFixed(0)} fps\n${R.w}×${R.h} (${R.scale.toFixed(2)}×)\n${G.tierName}${G.auto ? ' · auto' : ''} · ${G.webgpu ? 'WebGPU' : 'WebGL 2'}\n${R.info.allCalls} calls · ${(R.info.tris / 1e6).toFixed(2)} M tris\n${R.info.lights || 0} lights${R.info.scans && R.info.scans.inst ? `\nscans ${R.info.scans.inst} × ${(R.info.scans.tris / 1e6).toFixed(2)} M` : ''}${R.prof && R.prof.on ? R.prof.text() : ''}`;
       // governor: hold the display's rate by trading internal resolution; probe upward when there is room
       if (LR.q('scale') === null || LR.q('scale') === undefined) {
         const target = Math.min(H.refresh || 60, LR.qn('fps', G.mobile ? 30 : 60)), lo = G.tier.scaleMin, hi = Math.min(G.tier.scaleMax, capScale);      // a phone holds thirty and spends the rest on pixels: a soft picture at sixty reads as out of focus (?fps=60 asks for sixty)
@@ -13997,7 +14017,7 @@ void main(){
       let last = performance.now();
       const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0.0005, (now - last) / 1000)); last = now; if (document.hidden) return; time += dt; LR.emit('input', dt, cam); if (LR.cine.on) time = LR.cine.live(dt, time); LR.wx.update(dt, time); LR.emit('frame', time, dt, cam); LR.render.draw(cam, time, dt); LR.emit('after', time, dt); };
       LR.progress(1, ''); document.getElementById('veil').classList.add('gone'); window.READY = true; LR.readyAt = performance.now(); if (LR.q('diag')) setTimeout(() => LR.diagStep('ok'), 12000); if (LR.cine.has && LR.q('film', '0') === '1') LR.cine.play(); requestAnimationFrame(loop);
-    } catch (e) { if (e && e.trouble) LR.trouble(e.trouble, cfg); else LR.fail(e.stack || e.message || e); }
+    } catch (e) { if (LR.gpu && LR.gpu.webgpu && LR.toWebGL(e && (e.message || e))) return; if (e && e.trouble) LR.trouble(e.trouble, cfg); else LR.fail(e.stack || e.message || e); }
   };
   // ── when the graphics will not start, or stop ────────────────────────────────────────────────────────────────────
   // 'nogl': no WebGL 2 context could be made.  'lost': the context was lost (the graphics process crashed or was reset).
