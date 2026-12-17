@@ -1,0 +1,10 @@
+[
+  {"name": "depot-out", "cam": [44.2, 131.6, -76, 2], "up": 1.25, "tod": 20.1, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "depot-bay", "cam": [35.2, 129.4, 52, 0], "tod": 20.2, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "viaduct-day", "cam": [-22, 41.6, 0, 4], "tod": 15, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "road-day", "cam": [-112, 127.5, 90, -4], "tod": 15.3, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "path-rain", "cam": [-44, 96, 190, -12], "tod": 12, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "wood-rain", "cam": [98.0, 106.4, 14, -6], "tod": 13, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "yard-up", "cam": [84, -96, 128, 22], "tod": 15, "weather": "rain", "wet": 1, "puddle": 1},
+  {"name": "bog-night", "cam": [156, 62, -110, 2], "tod": 20.4, "weather": "rain", "wet": 1, "puddle": 1}
+]

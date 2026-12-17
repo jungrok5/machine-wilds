@@ -8774,7 +8774,7 @@ uniform sampler2D uSplat; float grassAt(vec2 xz){ return textureLod(uSplat, (xz 
     const R = LR.render, L = LR.land;
     const uniforms = Object.assign(LR.uni(R.FRAME + ' uFogCol uFog uSunDir uSunCol uSkyAmb uGroundAmb uCloud uCloudOff uTopo uTopoRect uShadowMap uShadowMat uShadowInfo uShadowTexel'), LR.sky.U, { tDepth: R.U.tDepth, uEnvMips: R.U.uEnvMips, uHeight: L.U.uHeight, uLandRect: L.U.uLandRect, uSplat: L.U.uSplat }, o.uniforms || {});
     const m = LR.material({ vertexShader: HEAD + vs, fragmentShader: HEAD + DEPTH + fs, uniforms, depthTest: false, depthWrite: false, transparent: true, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor, defines: o.defines || {} });
-    const mesh = new T.Mesh(geo, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = o.order || 0; mesh.name = name; LR.world.forward.add(mesh); FX.parts[name] = mesh; return mesh;
+    const mesh = new T.Mesh(geo, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = o.order || 0; mesh.name = name; LR.world.forward.add(mesh); FX.parts[name] = mesh; return mesh;      /* (?off=rainfar, ?off=splash …: one layer out, to see which draws what — the frame hook below) */
   };
   const P = `uniform mat4 projectionMatrix, viewMatrix;\n`, MAXR = 12;      // (as many of 75_post's moving lamps as the rain is lit by: all of them)
   const ENV = `uniform sampler2D uEnv; uniform float uEnvMips; vec3 envAt(vec3 d, float lod){ return textureLod(uEnv, octEnc(d) * (1.0 - 2.0 / 64.0) + 1.0 / 64.0, lod).rgb; }\n`;
@@ -8834,15 +8834,15 @@ void main(){
     const old = [FX.parts.rain, FX.parts.splash];
     for (const m of old) if (m) { m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
     mk('rain', geo({ dropP: aP, dropV: aV }), P + ENV + LIT + `in vec3 position; in vec4 dropP; in vec4 dropV; out vec2 vQ; out float vA; out vec3 vC;
-void main(){ vec3 p = dropP.xyz, vel = dropV.xyz; float sx = fract(dropP.w * 13.7);
+void main(){ vec3 p = dropP.xyz, vel = dropV.xyz; float sx = fract(dropP.w * 13.7), hk = fract(dropP.w * 29.3), lk = 0.75 + 0.5 * fract(dropP.w * 41.7);      /* (each drop its own length and light, as the WebGL rain) */
   vec3 dir = normalize(vel), toEye = normalize(uCamPos - p), side = normalize(cross(dir, toEye));
-  float d = length(p - uCamPos), px = d * 2.2 / uRes.y, len = length(vel) / 48.0, wd = 0.0035 + 0.0025 * sx, w = max(wd, px * 0.8);
+  float d = length(p - uCamPos), px = d * 2.2 / uRes.y, len = length(vel) / 48.0 * lk, wd = 0.0035 + 0.0025 * sx, w = max(wd, px * 0.8);
   vec3 wp = p + side * position.x * w - dir * (position.y * 0.5 + 0.5) * len;      /* (the streak trails the drop: it never shows past what it hit) */
   float endOn = abs(dot(dir, toEye));
-  vA = step(fract(dropP.w * 5.31), uWx2.x) * smoothstep(15.0, 10.0, d) * smoothstep(0.9, 2.5, d) * (1.0 - pow(endOn, 4.0)) * mix(0.9, 0.2, smoothstep(2.0, 10.0, d)) * pow(min(1.0, wd / w * 1.6), 1.5) * (1.0 - dropV.w);      /* (three times as many drops as the WebGL rain: the far ones fainter, so they add streaks near and no veil far) */
+  vA = step(fract(dropP.w * 5.31), uWx2.x) * smoothstep(15.0, 10.0, d) * smoothstep(0.9, 2.5, d) * (1.0 - pow(endOn, 4.0)) * mix(0.9, 0.2, smoothstep(2.0, 10.0, d)) * pow(min(1.0, wd / w * 1.6), 1.5) * (1.0 - dropV.w) * (0.45 + 1.1 * hk * hk);      /* (three times as many drops as the WebGL rain: the far ones fainter, so they add streaks near and no veil far) */
   vC = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 1.1 + envAt(normalize(vec3(-toEye.x, 0.1, -toEye.z)), uEnvMips - 1.0) * 0.8 + vec3(0.006, 0.007, 0.009) + dropLight(p, toEye);
   vQ = position.xy; gl_Position = vA > 0.0 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
-      `in vec2 vQ; in float vA; in vec3 vC; out vec4 o; void main(){ float f = softDepth(0.3); if (f <= 0.0) discard; float a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * vA * 0.12 * f;
+      `in vec2 vQ; in float vA; in vec3 vC; out vec4 o; void main(){ float f = softDepth(0.3); if (f <= 0.0) discard; float a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * vA * 0.15 * f;
   o = vec4(vC * a, a * 0.5); }`, { uniforms: RU() });
     mk('splash', geo({ splP: aS }), P + ENV + `uniform vec4 uFlashP, uFlashK; uniform vec3 uFlashC; in vec3 position; in vec4 splP; out vec2 vQ; out float vA; out vec3 vC; out float vK;
 void main(){ float life = splP.w / 0.3; vec3 c = splP.xyz; float k = float(gl_InstanceID);
@@ -8893,13 +8893,16 @@ void main(){ const vec3 B = vec3(26.0, 18.0, 26.0); float sp = 15.0 + seed.w * 6
   vec3 vel = vec3(uWind.x * (2.0 + 7.0 * uWind.z), -sp, uWind.y * (2.0 + 7.0 * uWind.z));
   vec3 p = seed.xyz * B + vel * uTime; p = mod(p - uCamPos + B * 0.5, B) - B * 0.5 + uCamPos;
   vec3 dir = normalize(vel), toEye = normalize(uCamPos - p), side = normalize(cross(dir, toEye));
-  float d = length(p - uCamPos), px = d * 2.2 / uRes.y, len = length(vel) / 48.0, wd = 0.0035 + 0.0025 * seed.x, w = max(wd, px * 0.8);      /* (never under a pixel wide: thinner is drawn wider and fainter) */
+  // each drop its own: a big one falls through more of the exposure and catches more light than a small one (one look for
+  // every drop read as a screen of the same dash — Look 4)
+  float hk = fract(seed.z * 7.31 + seed.x * 3.7), lk = 0.75 + 0.5 * fract(seed.x * 11.3 + seed.w * 2.9);
+  float d = length(p - uCamPos), px = d * 2.2 / uRes.y, len = length(vel) / 48.0 * lk, wd = 0.0035 + 0.0025 * seed.x, w = max(wd, px * 0.8);      /* (never under a pixel wide: thinner is drawn wider and fainter) */
   vec3 wp = p + side * position.x * w + dir * position.y * len * 0.5;
   float roof = roofAt(p.xz), land = landAt(p.xz), endOn = abs(dot(dir, toEye));
-  vA = step(seed.y, uWx2.x) * step(max(roof, land), p.y) * smoothstep(13.0, 9.0, d) * smoothstep(0.9, 2.5, d) * (1.0 - pow(endOn, 4.0)) * mix(1.0, 0.4, smoothstep(2.0, 12.0, d)) * min(1.0, wd / w * 1.6);
+  vA = step(seed.y, uWx2.x) * step(max(roof, land), p.y) * smoothstep(13.0, 9.0, d) * smoothstep(0.9, 2.5, d) * (1.0 - pow(endOn, 4.0)) * mix(1.0, 0.4, smoothstep(2.0, 12.0, d)) * min(1.0, wd / w * 1.6) * (0.45 + 1.1 * hk * hk);
   vC = envAt(vec3(0.0, 1.0, 0.0), uEnvMips - 1.0) * 1.1 + envAt(normalize(vec3(-toEye.x, 0.1, -toEye.z)), uEnvMips - 1.0) * 0.8 + vec3(0.006, 0.007, 0.009) + dropLight(p, toEye);
   vQ = position.xy; gl_Position = vA > 0.0 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
-      `in vec2 vQ; in float vA; in vec3 vC; out vec4 o; void main(){ float f = softDepth(0.3); if (f <= 0.0) discard; float a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * vA * 0.16 * f;
+      `in vec2 vQ; in float vA; in vec3 vC; out vec4 o; void main(){ float f = softDepth(0.3); if (f <= 0.0) discard; float a = (1.0 - abs(vQ.x)) * (1.0 - vQ.y * vQ.y) * vA * 0.2 * f;
   o = vec4(vC * a, a * 0.5); }`, { uniforms: RU() });
     // the far rain: three sheets round the eye
     { const g = new T.InstancedBufferGeometry(), SEGS = 40, pos = [], idx = [];
@@ -9082,7 +9085,7 @@ void main(){ float an = seed.w * 6.2832 * 7.0, life = fract(uTime * 0.9 + seed.w
   };
   LR.on('init', () => FX.init(), 60);
   // only draw what the weather needs
-  LR.on('frame', () => { const p = FX.parts, w = LR.wx; if (p.rain) p.rain.visible = p.splash.visible = p.rainfar.visible = w.rain > 0.01; if (p.snow) p.snow.visible = w.snowfall > 0.01; if (p.leaves) p.leaves.visible = w.season > 0.16 && w.season < 0.88; if (p.fireflies) p.fireflies.visible = w.lampsOn > 0.02 && w.season < 0.3; if (p.birds) p.birds.visible = w.lampsOn < 0.95; if (p.motes) p.motes.visible = w.lampsOn < 0.9 && w.rain < 0.3 && w.snowfall < 0.3; if (p.glow) p.glow.visible = w.lampsOn > 0.005 || true; }, 40);
+  LR.on('frame', () => { const p = FX.parts, w = LR.wx; if (p.rain) p.rain.visible = p.splash.visible = p.rainfar.visible = w.rain > 0.01; if (p.snow) p.snow.visible = w.snowfall > 0.01; if (p.leaves) p.leaves.visible = w.season > 0.16 && w.season < 0.88; if (p.fireflies) p.fireflies.visible = w.lampsOn > 0.02 && w.season < 0.3; if (p.birds) p.birds.visible = w.lampsOn < 0.95; if (p.motes) p.motes.visible = w.lampsOn < 0.9 && w.rain < 0.3 && w.snowfall < 0.3; if (p.glow) p.glow.visible = w.lampsOn > 0.005 || true; if (LR.off.size) for (const k in p) if (LR.off.has(k)) p[k].visible = false; }, 40);
 }
 
 
@@ -9376,13 +9379,13 @@ void main(){
     float P = 0.7 + 1.3 * hash11(sd * 91.3), ph = uTime / P + sd * 17.0, gen = floor(ph), u = fract(ph); if (hash12(vec2(sd * 13.1, gen)) > on * 0.85) { gl_Position = OFF; return; }
     float tf = max(0.0, u - 0.3) * P, fall = 4.9 * tf * tf; p = base - vec3(0.0, fall + 0.02, 0.0); if (p.y < landAt(p.xz) + 0.02) { gl_Position = OFF; return; }
     vec3 vv = vec3(0.0, -9.8 * tf - 0.3, 0.0), toE = normalize(uCamPos - p), sdv = normalize(cross(vv, toE)); d = length(p - uCamPos); float px = d * 2.2 / uRes.y, len = 0.05 + 0.07 * 9.8 * tf;
-    wp = p + sdv * position.x * max(0.008, px * 0.9) + vec3(0.0, 1.0, 0.0) * position.y * len * 0.5; al = (u < 0.3 ? smoothstep(0.0, 0.3, u) * 0.5 : 1.0) * (1.0 - smoothstep(0.75, 1.0, u)) * 0.75;
+    float wd = max(0.004, px * 0.8); wp = p + sdv * position.x * wd + vec3(0.0, 1.0, 0.0) * position.y * len * 0.5; al = (u < 0.3 ? smoothstep(0.0, 0.3, u) * 0.5 : 1.0) * (1.0 - smoothstep(0.75, 1.0, u)) * 0.45 * min(1.0, 0.006 / wd);      /* (a drop is 4–6 mm: drawn wider far off, it is drawn fainter, or under a far belly it hung as a grid of white dashes — Look 4) */
   } else if (kind < 1.5) {              // a splash on its back
     float life = fract(uTime * (2.0 + hash11(sd * 7.7)) + sd * 9.0), gen = floor(uTime * (2.0 + hash11(sd * 7.7)) + sd * 9.0); if (hash12(vec2(sd * 5.3, gen)) > on * 0.45) { gl_Position = OFF; return; }
     vec2 jit = (hash22(vec2(sd * 3.1, gen)) - 0.5) * 0.35; p = base + vec3(jit.x, 0.02, jit.y); d = length(p - uCamPos); float px = d * 2.2 / uRes.y;
     if ((roofAt(p.xz) > p.y + 0.3 && roofAt(p.xz) < p.y + 40.0) || hidden(p, 0.35)) { gl_Position = OFF; return; }      /* (under a deck: nothing falls on it) */
-    vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(uCamPos - p))); float s = max(0.04 + 0.09 * life, px * 1.4);
-    wp = p + side * position.x * s * 1.5 + vec3(0.0, 1.0, 0.0) * (position.y + 1.0) * s * (1.2 - life); al = (1.0 - life) * (1.0 - life) * 0.8;
+    vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(uCamPos - p))); float s0 = 0.015 + 0.035 * life, s = max(s0, px * 1.4);      /* (a crown a hand wide, not a forearm: at 4–13 cm they stood on a back as white Vs — Look 4) */
+    wp = p + side * position.x * s * 1.3 + vec3(0.0, 1.0, 0.0) * (position.y + 1.0) * s * (1.2 - life); al = (1.0 - life) * (1.0 - life) * 0.5 * min(1.0, s0 / s * 1.5);
   } else {                              // mist: warm iron in cold rain breathes
     float life = fract(uTime * 0.22 + sd * 5.0); p = base + vec3(0.0, 0.3 + 1.6 * life * sc, 0.0) + vec3(uWind.x, 0.0, uWind.y) * (0.3 + 2.2 * uWind.z) * life * sc * 1.2; d = length(p - uCamPos);
     float s = (0.35 + 1.1 * life) * sc; wp = p + (R * position.x + Uu * position.y) * s; al = sin(3.1416 * life) * 0.075 * smoothstep(1.5, 5.0, d);
@@ -10156,7 +10159,10 @@ void main(){
     if (s1 > s0) { float Tr = 1.0, ds = (s1 - s0) / float(SHAFT_N); vec3 Sr = vec3(0.0), grey = (skyUp * 0.2 + ground * 0.5 + flash * 0.4) * (1.0 - 0.4 * uBP.z);
       for (int i = 0; i < SHAFT_N; i++) { vec3 p = uCamPos + rd * (s0 + (float(i) + fract(jit + float(i) * 0.6180339)) * ds); vec2 q = (p.xz - uBC.xz) / uBR.xy; float f = smoothstep(0.85, 0.35, length(q));
         float col = textureLod(tN3, vec3((p.xz - uBW.xz) * vec2(0.006, 0.011) + vec2(p.y * 0.0006, 0.0), 0.71), 0.0).r, streak = smoothstep(0.6, 0.8, col);      // (the smooth channel: Worley cells made blocky curtains)
-        float dn = uBQ.z * 0.012 * f * streak * smoothstep(yg + 25.0, yg + 110.0, p.y) * (0.55 + 0.45 * smoothstep(yb - 90.0, yb, p.y)), a = exp(-dn * ds); Sr += Tr * (1.0 - a) * grey; Tr *= a; }
+        // (a shaft is seen from afar, as a grey column on the land: from under it, looking up, the same streaks stood overhead as
+        // white brush strokes a hundred metres tall — Look 4.  So: not near, and not looking up more than some 10°: under it the rain
+        // is the near streaks and the far sheets' work)
+        float dn = uBQ.z * 0.012 * f * streak * smoothstep(yg + 25.0, yg + 110.0, p.y) * (0.55 + 0.45 * smoothstep(yb - 90.0, yb, p.y)) * smoothstep(90.0, 260.0, length(p.xz - uCamPos.xz)) * smoothstep(0.3, 0.1, rd.y), a = exp(-dn * ds); Sr += Tr * (1.0 - a) * grey; Tr *= a; }
       float Tf = exp(-fogDepth(uCamPos, rd, (s0 + s1) * 0.5)); Sr *= Tf;
       if (uCamPos.y < yb) { S = Sr + Tr * S; } else { S = S + T * Sr; } T *= Tr; } }
   o = vec4(S, T * keep);
