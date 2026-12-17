@@ -7177,7 +7177,11 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
         if (n > 0 && L.mode === 'fan') {                                      // conifer bough: sprays to both sides all along, curtains hanging under it, one at the tip
           const step = L.step || 0.55, cnt = Math.max(1, Math.round(len / step)), k = LR.lerp(1, 0.62, tParent || 0);
           for (let i = 0; i < cnt; i++) { const t = (i + 0.6) / (cnt + 0.3), s0 = sampleAt(b, t), h = norm(cross(s0.d, [0, 1, 0])), out = norm([s0.d[0], 0, s0.d[2]]);
-            for (const sd of [-1, 1]) cardAt(b, t, { dir: norm(add(add(mul(s0.d, 0.62), mul(h, sd * 0.72)), [0, -L.droop, 0])), k });
+            // (sprays lying flat along the bough are edge-on from eye height and the edge fade lets them go: a wood of spruce
+            // read as bare limbs strung across the picture.  Each spray is turned about its own length, outer edge down,
+            // so a bough is a ridge of needles from the side as well as from below.)
+            for (const sd of [-1, 1]) { const dir = norm(add(add(mul(s0.d, 0.62), mul(h, sd * 0.72)), [0, -L.droop, 0])), up = norm(cross(cross(dir, [0, 1, 0]), dir)), a = (L.arch || 0) * r.range(0.6, 1.25);
+              cardAt(b, t, { dir, n: norm(add(mul(up[1] < 0 ? mul(up, -1) : up, Math.cos(a)), mul(h, sd * Math.sin(a)))), k }); }
             if (L.hang !== 0) cardAt(b, t, { dir: norm(add([0, -1, 0], mul(out, 0.3 + 0.3 * r()))), n: i & 1 ? h : out, k: k * (L.hang || 0.9) }); }
           cardAt(b, 1, { dir: norm(add(sampleAt(b, 1).d, [0, -L.droop * 0.5, 0])), k });
         } else if (n > 0) { const from = L.from; for (let i = 0; i < n; i++) cardAt(b, from + (1 - from) * (i + r.range(0.2, 0.9)) / n); }
@@ -7564,7 +7568,7 @@ void main(){
 // leaf      spray 'oak' | 'ovate' | 'birch' | 'lance' | 'needle' | 'pine', mode 'tip' | 'fan', size [lo, hi] m (a card
 //           is one painted spray), perTwig, from, droop, forward, spread, tilt, leafLen / leafAspect (inside the spray),
 //           summer [colours], autumn [three colours], twig, trans (how much light comes through), snow (how much stays),
-//           gloss (roughness of a leaf)
+//           gloss (roughness of a leaf), arch (fan: radians each side spray turns about its length, outer edge down)
 // wind      trunk, branch, flutter (× the shared wind)   lod1  keep (share of cards), grow (× card size), levels (branch orders kept)
 // evergreen keeps its leaves and colour in winter       collide  the walker stops at the trunk
 {
@@ -7641,7 +7645,7 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
   });
   // slender, white-barked, airy, the twigs hanging
   F.species('birch', {
-    kind: 'broadleaf', variants: 2, seed: 7, height: [11, 14.5], bark: 'birch',
+    kind: 'broadleaf', variants: 3, seed: 7, height: [11, 14.5], bark: 'birch',
     trunk: { len: 0.92, radius: 0.17, taper: 0.86, lean: 0.12, gnarl: 0.2, flare: 0.25, segs: 9 },
     levels: [
       { count: [10, 13], from: 0.36, to: 0.97, angle: [30, 52], len: [0.2, 0.3], lenByT: (t) => 1 - 0.55 * t, rad: 0.4, up: (s) => 0.35 - 0.8 * s, gnarl: 0.4, taper: 0.85, segs: 5, leaves: 2 },
@@ -7653,18 +7657,18 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
   });
   // conifer: whorls of drooping boughs, a spire
   F.species('spruce', {
-    kind: 'conifer', evergreen: true, variants: 2, seed: 11, height: [13, 18], bark: 'barkpine',
+    kind: 'conifer', evergreen: true, variants: 3, seed: 11, height: [13, 18], bark: 'barkpine',
     trunk: { len: 1.0, radius: 0.24, taper: 0.93, lean: 0.02, gnarl: 0.06, flare: 0.35, segs: 8 },
     levels: [
-      { whorl: { step: 0.7, per: [4, 5] }, from: 0.14, to: 0.96, angle: (t) => 100 - 42 * t, lenAbs: (t, H) => H * 0.24 * Math.pow(1 - t, 0.85) + 0.35, rad: 0.3, up: (s) => -0.28 + 0.75 * s, gnarl: 0.12, taper: 0.85, segs: 3 },
+      { whorl: { step: 0.7, per: [4, 5] }, from: 0.14, to: 0.96, angle: (t) => 100 - 42 * t, lenAbs: (t, H) => H * 0.24 * Math.pow(1 - t, 0.85) + 0.35, rad: 0.17, up: (s) => -0.28 + 0.75 * s, gnarl: 0.12, taper: 0.9, segs: 3 },      // (rad 0.3 made boughs 15–20 cm thick: rails across the wood)
     ],
     crown: { r: 0.24, ry: 0.45, cy: 0.55 },
-    leaf: { spray: 'needle', mode: 'fan', step: 0.66, size: [1.0, 1.35], perTwig: 1, droop: 0.22, tilt: 0.25, summer: ['#2a4a28', '#33562d', '#233f23'], autumn: ['#284a22', '#284a22', '#284a22'], twig: '#3b2e22', trans: 0.3, snow: 1, gloss: 0.6 },
+    leaf: { spray: 'needle', mode: 'fan', step: 0.66, arch: 0.9, size: [1.0, 1.35], perTwig: 1, droop: 0.22, tilt: 0.25, summer: ['#2a4a28', '#33562d', '#233f23'], autumn: ['#284a22', '#284a22', '#284a22'], twig: '#3b2e22', trans: 0.3, snow: 1, gloss: 0.6 },
     wind: { trunk: 0.6, branch: 0.7, flutter: 0.5 }, lod1: { keep: 0.5, grow: 1.45, levels: 0 },
   });
   // pine: a bare red trunk, a flat crown of needle tufts high up
   F.species('pine', {
-    kind: 'broadleaf', evergreen: true, variants: 2, seed: 13, height: [15, 19], bark: 'barkpine',
+    kind: 'broadleaf', evergreen: true, variants: 3, seed: 13, height: [15, 19], bark: 'barkpine',
     trunk: { len: 0.82, radius: 0.3, taper: 0.6, lean: 0.08, gnarl: 0.25, flare: 0.4, segs: 9 },
     levels: [
       { count: [6, 8], from: 0.6, to: 1.0, angle: [55, 86], topAngle: 0.5, len: [0.22, 0.34], rad: 0.45, up: 0.25, gnarl: 0.7, taper: 0.8, segs: 5, leaves: 1 },
