@@ -1408,3 +1408,22 @@ where the ground is bare — dirt, paths, paving, the shore.
 **Fixed frames make the judgement.** `examples/<realm>/look-set.json` lists the frames a look step is judged on;
 `scripts/stills.mjs` draws them (`--find dirt` lists spots of a ground kind; pass `--q q=high`, SwiftShader picks medium),
 `scripts/sheet.py` lays before beside after, with `--crop` for 100 %.
+
+## A spruce wood read as bare rails: sprays lying flat are edge-on from eye height (2026-12-17)
+
+The second step of the AAA round (trees), judged on `examples/iron-valley/look-trees.json` (`node scripts/stills.mjs
+examples/iron-valley --set examples/iron-valley/look-trees.json`; `--find trees` lists where each species stands).
+
+- **What it looked like.** At eye height in the spruce stands, long brown limbs ran straight across the picture with little
+  on them, and a spruce in front of the sky was a see-through fringe. Spruce and pine are two thirds of the wood, so this was
+  most of what one sees walking.
+- **Why.** A conifer bough (`leaf.mode: 'fan'`) hangs a spray to each side along its length. They lay flat, facing up, so
+  from eye height every one was seen edge-on, and the leaf shader lets a card seen edge-on go (`alpha *= smoothstep(0.05, 0.3,
+  |V·n|)`, which is right: a card edge-on is a smear). What stayed was the bough itself.
+- **The fix.** Each side spray is turned about its own length, outer edge down (`leaf.arch`, radians, 0.9 for the spruce,
+  each spray 0.6–1.25 × that): a bough is a ridge of needles from the side as well as from below. And the boughs were
+  15–20 cm thick (`rad: 0.3` of the trunk) where a spruce's are a few centimetres: `rad: 0.17`, `taper: 0.9`.
+- **Variety** costs draw calls, not triangles: spruce, pine and birch grow three seeded variants each (14 of the 16 the
+  flora allows), so a stand no longer repeats every other tree.
+- **The trap, generally:** a card's look is judged from where the walker stands, not from the angle it was designed at.
+  Before blaming a texture or the light, turn the camera to eye height and ask which way the cards face.
