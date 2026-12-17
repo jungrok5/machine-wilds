@@ -120,6 +120,13 @@ at random, joined along whichever stands taller — so a road's cracks run every
 and the finest grain, rain ripples and the water line fade with what a pixel spans, so wet asphalt no longer beats into
 rows of chevrons.
 
+The ground is never bare. Where it is dirt, path, paving or shore, the land lays what would lie there — pebbles sunk to
+half their height, stones mossy in the wood, twigs, a few fallen leaves, cones, chips of concrete and brick — as
+instanced meshes in a world-fixed grid, two draw calls and one into the near shadow (`lib/54_debris.js`; low draws only
+the stones and twigs; `?off=debris`, `?debris=0.5` for half as many). Each is coloured from the scan it lies on, so a pebble on forest mud is dark with that mud, and snow
+buries all but the stones. Where the grass thins, moss (a second leaf-litter scan, tinted olive) takes the band that used to
+show as flat green smears (`?off=groundmoss`).
+
 ### A film the page plays
 
 `lib/89_cine.js` plays a list of shots with free cameras while the walker's machine
@@ -196,7 +203,7 @@ WebGPU (on a desktop browser that has it) or WebGL 2, and a real GPU.
 cp -r starter my-realm                              # the starter: a flooded quarry and two wardens
 node scripts/gym.mjs my-realm --course --sheet      # the machine on the test course, no browser (out/gym-course.png)
 node scripts/gym.mjs my-realm --map --sheet         # on its own way, on the realm's land (out/map.png)
-node scripts/fetch-assets.mjs my-realm              # the scans: 28 MB from Poly Haven, CC0
+node scripts/fetch-assets.mjs my-realm              # the scans: 30 MB from Poly Haven, CC0
 node scripts/build.mjs my-realm                     # writes my-realm/index.html
 node scripts/render.mjs my-realm --cast             # each kind turned in a studio (out/cast-<kind>.jpg)
 node scripts/check.mjs my-realm                     # must print "check OK"

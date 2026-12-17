@@ -1381,3 +1381,30 @@ noise that decides where something is (a mask, an edge, a threshold) is never re
 thing is wide, nor with another at a near-whole ratio, both square to the world: turn each read and pick scales that
 share no ratio. Find such a lattice by switching things off one at a time from above (`?off=grass`, `?off=prints`,
 `?off=notile`) before reaching for the textures.
+
+## The ground is never bare: debris, and moss where the grass thins (2026-12-16)
+
+**A scan's id can clash with a material the engine already has.** The first moss layer was named `moss`, and
+`LR.mat.photo('moss', …)` replaced the recipe every log, rock, wall and prop already used for their moss — they all
+turned orange. Ground layers take a name of their own (`groundmoss`); grep `M.id.<name>` before naming one.
+
+**A scan's colour is not its look on the land.** forest_leaves_02 is a moss bed in autumn light, mean linear
+(0.30, 0.18, 0.055): laid as it is, it read as orange rust. The bake multiplies in linear space (`pow(diff, 2.2) * tint`),
+so the tint that brings it to olive is a small, blue-heavy one ([0.18, 0.34, 0.38]); judge it beside the turf at 100 %.
+
+**The fault in thin grass was not missing debris.** Where the grass layer thins, the land's turf "colour law" (the grass
+tint over the scan's normalised detail) showed as flat pale-green smears, from above and from the eye. Moss over the
+whole thin band (`L_MOSS` in landFS, by `grassy` and two noise scales) fixed what pebbles could not.
+
+**Debris is judged at 100 %, not on a sheet.** At sheet scale the first rounds looked unchanged; a crop showed pale,
+smooth "seeds": pebbles four times brighter than the dirt round them. Darkening, sinking and shading them moved the
+pixel by a few levels only; the lighting was not the cause. `?dbg=1` (the G-buffer's albedo) showed it: mud_forest is
+very dark — linear mean (0.039, 0.018, 0.005), median luminance 0.013 — and the pebbles' 0.06–0.1 was what anyone would
+pick for "a grey stone". Measure the scan a piece lies on (`diff.jpg` to the 2.2 power) and set the piece from that:
+a little lighter than the earth and mixed toward its colour, twigs, cones and leaves likewise. Then the shape: flatter,
+angular (plane cuts on the lump), sunk to under half their height, the lower half earthy. Leaves on litter add nothing (the scan already has them): debris goes
+where the ground is bare — dirt, paths, paving, the shore.
+
+**Fixed frames make the judgement.** `examples/<realm>/look-set.json` lists the frames a look step is judged on;
+`scripts/stills.mjs` draws them (`--find dirt` lists spots of a ground kind; pass `--q q=high`, SwiftShader picks medium),
+`scripts/sheet.py` lays before beside after, with `--crop` for 100 %.
