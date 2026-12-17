@@ -8449,14 +8449,14 @@ void main(){ ${'${SHADOW}'} }`;
   DB.layers = ({ layer, PLACE, occ, tier, low }) => {
     const dens = LR.qn('debris', 1) * (low ? 0.6 : 1); if (!(dens > 0)) return;
     const vs = VS(PLACE), sfs = SFS.replace('${SHADOW}', LR.SHADOW_OUT), K = DB.kinds;
-    const P = [0, 1, 2, 3].map((i) => lump(0, 11 + i, { lobe: 1.5, cuts: 2 + (i % 3) })), S = [0, 1].map((i) => lump(1, 31 + i, { lobe: 1.6, cuts: 4 + i })), C = [lump(0, 51, { bumps: 0.14 })], X = [0, 1].map((i) => lump(0, 61 + i, { lobe: 1.6, cuts: 3 }));
+    const P = [0, 1, 2, 3].map((i) => lump(0, 11 + i, { lobe: 1.5, cuts: 2 + (i % 3) })), S = [0, 1].map((i) => lump(1 - i, 31 + i, { lobe: 1.6, cuts: 4 + i })), C = [lump(0, 51, { bumps: 0.14 })], X = [0, 1].map((i) => lump(0, 61 + i, { lobe: 1.6, cuts: 3 }));
     // (a pebble or a cone is a few centimetres: 20 triangles each; 80 doubled the ground's cost for nothing seen)
     const Lf = [0, 1, 2].map((i) => leaf(71 + i)), Tw = [twig(81, false), twig(82, true)];
     // the medium tier (an ordinary Mac) draws fewer candidates a cell; low draws only the far layer's stones and twigs
     const med = tier.name === 'medium', near = (med ? [[K.pebble, P[0]], [K.pebble, P[2]], [K.leaf, Lf[0]], [K.leaf, Lf[2]], [K.cone, C[0]], [K.chip, X[0]]]
       : [[K.pebble, P[0]], [K.pebble, P[1]], [K.pebble, P[2]], [K.pebble, P[3]], [K.leaf, Lf[0]], [K.leaf, Lf[1]], [K.leaf, Lf[2]], [K.cone, C[0]], [K.chip, X[0]], [K.chip, X[1]]]);
     const far = [[K.stone, S[0]], [K.stone, S[1]], [K.twig, Tw[0]], [K.twig, Tw[1]]];
-    const rN = low ? 8 : 11, rF = low ? 20 : 30, U = (band) => ({ uDebris: { value: new T.Vector4(dens, band, 0, 0) } });
+    const rN = low ? 8 : med ? 9 : 11, rF = low ? 14 : med ? 18 : 24,      /* (a 20 cm stone 25 m off is a few pixels: the far ring's reach is most of its cost) */ U = (band) => ({ uDebris: { value: new T.Vector4(dens, band, 0, 0) } });
     if (!low) layer('debrisN', cellGeo(near), vs, FS, {}, 8, 0.5, [0, 0, rN], [0, 0, 0, 1], occ, { uniforms: U(3.5), order: -1, top: 0.4 });
     layer('debrisF', cellGeo(far), vs, FS, {}, 8, 1.0, [0, 0, rF], [0, 0, 0, 1], occ, { uniforms: U(6), order: -1, top: 0.6 });
     if (tier.cascades >= 3 && !LR.off.has('shadow')) {
