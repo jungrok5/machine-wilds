@@ -1,0 +1,11 @@
+[
+  {"name": "birch-near", "cam": [92, 87, 0, 12], "tod": 13, "weather": "clear"},
+  {"name": "spruce-hero", "cam": [15, 150, 0, 14], "tod": 11, "weather": "clear"},
+  {"name": "pine-hero", "cam": [-89, 131, 0, 12], "tod": 15, "weather": "clear"},
+  {"name": "canopy-up", "cam": [98.0, 106.4, 14, 38], "tod": 13, "weather": "clear"},
+  {"name": "wood-floor", "cam": [98.0, 106.4, 14, -6], "tod": 13, "weather": "clear"},
+  {"name": "dusk-west", "cam": [92, 87, -90, 8], "tod": 17.6, "weather": "clear"},
+  {"name": "dusk-east", "cam": [92, 87, 90, 8], "tod": 17.6, "weather": "clear"},
+  {"name": "wood-wide", "cam": [0, 0, 0, -6], "up": 22, "tod": 14, "weather": "clear"},
+  {"name": "birch-autumn", "cam": [92, 87, 0, 12], "tod": 14, "weather": "clear", "season": 0.75}
+]
