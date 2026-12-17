@@ -1,0 +1,12 @@
+[
+  {"name": "wood-floor", "cam": [98.0, 106.4, 14, -6], "tod": 13, "weather": "clear"},
+  {"name": "litter-down", "cam": [-42, 101, 40, -38], "tod": 13, "weather": "clear"},
+  {"name": "wood-litter", "cam": [-148.5, 125, 90, -8], "tod": 11, "weather": "clear"},
+  {"name": "yard-top", "cam": [96, -104, 0, -60], "up": 10, "tod": 14, "weather": "clear"},
+  {"name": "yard-eye", "cam": [88, -110, 30, -10], "tod": 14, "weather": "clear"},
+  {"name": "ford-dirt", "cam": [75, 11, 200, -25], "tod": 15, "weather": "clear"},
+  {"name": "dirt-path", "cam": [-66.5, 32, 160, -22], "tod": 16, "weather": "clear"},
+  {"name": "path-down", "cam": [-50, 62, -16, -10], "tod": 10, "weather": "clear"},
+  {"name": "tarn-shore", "cam": [96, 84, 90, -14], "tod": 16, "weather": "clear"},
+  {"name": "path-rain", "cam": [-44, 96, 190, -12], "tod": 12, "weather": "rain", "wet": 1, "puddle": 1}
+]

@@ -99,6 +99,13 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   indoors; (5) a physical camera (exposure, grade, lens, motion blur per object); (6) near detail (grass blades as
   geometry up close, parallax ground, footprints, puddles). The ordinary-Mac budget still holds: every step has a cheaper
   tier.
+- **The AAA open-world look, second round** (2026-12-16, "어때 언리얼로 만든 aaa 오픈월드 게임 느낌나?" then "응 땅 잔해부터
+  순차적으로 다 ㄱㄱ"): four steps, in this order, each its own PR judged on the fixed stills of
+  `examples/<realm>/look-set.json` beside the same frames before (`scripts/stills.mjs`, `scripts/sheet.py`) — (1) the
+  ground is never bare: pebbles, stones, twigs, leaves, cones and chips where the ground would hold them (`lib/54_debris.js`),
+  and no flat green smear where the grass thins (moss there); (2) trees: crowns in layers that let light through, trunks
+  that are not all the same; (3) soft shadows and light in shade (contact shadows, light bounced into the shade);
+  (4) rain with streaks of many lengths and weights that never washes the frame milky.
 - **Clouds are high-quality volumes** (2026-11-28, "구름은 더 고퀄리티 부피감 있는 그런 구름 있지 않나"): billowing,
   lit shapes with a silver lining and dark bellies, the way a console game draws them — never a flat or smeary layer.
 - **Clouds after cloud-lab, in our own code** (2026-12-14, "https://github.com/lovisdotio/cloud-lab 구름은 이거 어때보여?" then
