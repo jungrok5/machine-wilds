@@ -1427,3 +1427,14 @@ examples/iron-valley --set examples/iron-valley/look-trees.json`; `--find trees`
   flora allows), so a stand no longer repeats every other tree.
 - **The trap, generally:** a card's look is judged from where the walker stands, not from the angle it was designed at.
   Before blaming a texture or the light, turn the camera to eye height and ask which way the cards face.
+
+**Shade: measure the ratio, then find which term carries it (Look 3, 2026-12-17).** On a clear afternoon the yard's sunlit
+ground stood about 10:1 (linear) to the shade beside it; a clear sky gives about 4–8:1. Doubling the sky's fill (`?fill=2`)
+lifted that shade by only 40 %: the sky term is one part of the shade, beside the screen-space bounce and the floor, and
+the measurement is what showed it (`stills.mjs --q fill=k`, then mean pixels in a fixed box on the same frame). The fill is
+doubled only under a clear sun: under cloud, in rain and mist, and at night more fill is the milky veil the owner keeps out.
+Two things were missing on medium, an ordinary Mac's tier, and each is small: the sky share (`skyShare`) had one reach,
+2.4 m, which steps over a container or crate a point stands beside (now 0.8 m as well), and contact shadows were off (now
+four steps). `?dbg=4` (the AO) and `?dbg=11` (the sky share) show what each term gives before you judge the picture.
+Solid blobs under crowns are the shadow casters (each tree's lighter LOD), not the shadow blur: a sun-sized blur
+(`?pcss=0.6` against 1.4) left them the same.
