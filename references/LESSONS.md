@@ -1438,3 +1438,15 @@ Two things were missing on medium, an ordinary Mac's tier, and each is small: th
 four steps). `?dbg=4` (the AO) and `?dbg=11` (the sky share) show what each term gives before you judge the picture.
 Solid blobs under crowns are the shadow casters (each tree's lighter LOD), not the shadow blur: a sun-sized blur
 (`?pcss=0.6` against 1.4) left them the same.
+
+**Rain: switch one layer off at a time before changing any (Look 4, 2026-12-17).** Rain is six layers drawn by three
+files: near streaks and splashes and the far sheets (`60_fx.js`, ids `rain`, `splash`, `rainfar`), drops and crowns on the
+machines (`62_vfx.js`, `ironrain`), and the shafts under the storm bank (`64_cloud.js`). `?off=<id>` hides one (`?off=cloud`
+the bank and its shafts), and `examples/iron-valley/look-rain.json` holds eight fixed frames to judge them on. What
+it found: the white brush strokes in the sky looking up were the bank's shafts, drawn under the eye as if seen from
+afar (now only past 90–260 m and under some 10° of elevation); the white Vs on the turtle's back were its crowns,
+4–13 cm when a drop's crown is 2–5 (now 1.5–5, and fainter as a pixel outgrows them); the dashes in a grid under a
+belly were the drips, a pixel wide far off and as bright as near. The grey over far land in rain is the rain weather's
+fog (`25_weather.js` `fog: 0.0085`), not a rain layer: `?off=rainfar` left it as it was.
+WebGPU stills under SwiftShader drop the device on the third frame or so (`Instance dropped`): judge the rain on the
+WebGL stills and check WebGPU with `site-check.mjs --webgpu`.
