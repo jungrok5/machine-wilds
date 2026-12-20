@@ -25,8 +25,18 @@ const open = async (q) => {
   await p.evaluate(() => { const v = document.getElementById('veil'); if (v) v.remove(); });
   pages.set(q, p); return p;
 };
+// --find trees: per species how many are planted and five of them (x z y scale).
 // --find dirt|paved|litter|shore: where that ground really lies (its cover over 0.7, little grass), a dozen spots spread over
 // the land, to place a still on (prints x, z, the ground's own height)
+if (opt('find') === 'trees') {                                    // --find trees: a few planted trees of each species, and the wood's edge
+  const p = await open('');
+  const rows = await p.evaluate(() => { const LR = window.realm.LR, F = LR.flora, by = {}, out = [];
+    for (const i of F.inst) (by[i.sp] = by[i.sp] || []).push(i);
+    for (const sp in by) { const l = by[sp]; out.push([sp, l.length, l.filter((i, k) => k % Math.max(1, Math.floor(l.length / 5)) === 0).slice(0, 5).map((i) => [+i.x.toFixed(1), +i.z.toFixed(1), +i.y.toFixed(1), +i.scale.toFixed(2), i.hero ? 'hero' : ''])]); }
+    return out; });
+  for (const [sp, n, l] of rows) console.log(sp.padEnd(8), String(n).padStart(5), ' ', l.map((v) => v.filter((x) => x !== '').join(' ')).join(' | '));
+  await b.close(); process.exit(0);
+}
 if (opt('find')) {
   const p = await open('');
   const spots = await p.evaluate((kind) => { const L = window.realm.LR.land, cn = L.cn, ch = { dirt: ['splat', 0], paved: ['splat', 1], litter: ['splat', 2], shore: ['cover', 2] }[kind], out = [], taken = [];

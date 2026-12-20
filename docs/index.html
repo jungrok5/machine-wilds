@@ -1390,7 +1390,7 @@ float fogDepth(vec3 ro, vec3 rd, float t){
   // gi = rays per half-size pixel of the screen-space bounce (0: sky light and occlusion only).
   LR.TIERS = {
     low:    { name: 'low',    mat: 512,  aniso: 4, shadow: 1024, cascades: 2, shadowDist: 70,  shadowTaps: 4, ao: 0, vol: 8,  scaleMin: 0.4,  scaleMax: 1.0,  dprCap: 1.5,  grass: 0.4, grassDist: 40, treeNear: 22, treeMid: 70,  fx: 0.5, bloom: 4, pom: 0, gi: 0, contact: 0, ssr: 0, mirror: 8, lights: 8,  topo: 1024, env: 64,  taaSharp: 0.5 },
-    medium: { name: 'medium', mat: 512,  aniso: 8, shadow: 2048, cascades: 3, shadowDist: 110, shadowTaps: 5, ao: 1, vol: 12, scaleMin: 0.5,  scaleMax: 0.85, dprCap: 1.25, grass: 0.7, grassDist: 55, treeNear: 30, treeMid: 95,  fx: 0.75, bloom: 5, pom: 0, gi: 2, contact: 0, ssr: 12, mirror: 12, lights: 12, topo: 2048, env: 128, taaSharp: 0.5 },
+    medium: { name: 'medium', mat: 512,  aniso: 8, shadow: 2048, cascades: 3, shadowDist: 110, shadowTaps: 5, ao: 1, vol: 12, scaleMin: 0.5,  scaleMax: 0.85, dprCap: 1.25, grass: 0.7, grassDist: 55, treeNear: 30, treeMid: 95,  fx: 0.75, bloom: 5, pom: 0, gi: 2, contact: 4, ssr: 12, mirror: 12, lights: 12, topo: 2048, env: 128, taaSharp: 0.5 },
     high:   { name: 'high',   mat: 768,  aniso: 8, shadow: 2048, cascades: 3, shadowDist: 140, shadowTaps: 8, ao: 2, vol: 16, scaleMin: 0.6,  scaleMax: 1.0,  dprCap: 1.5,  grass: 1.0, grassDist: 70, treeNear: 38, treeMid: 120, fx: 1, bloom: 6, pom: 1, gi: 3, contact: 8, ssr: 18, mirror: 18, lights: 16, topo: 2048, env: 128, taaSharp: 0.45 },
     ultra:  { name: 'ultra',  mat: 1024, aniso: 16, shadow: 4096, cascades: 3, shadowDist: 170, shadowTaps: 8, ao: 3, vol: 24, scaleMin: 0.75, scaleMax: 1.0,  dprCap: 2,    grass: 1.4, grassDist: 85, treeNear: 48, treeMid: 150, fx: 1.25, bloom: 6, pom: 1, gi: 5, contact: 12, ssr: 26, mirror: 24, lights: 24, topo: 2048, env: 256, taaSharp: 0.4 },
   };
@@ -3513,7 +3513,11 @@ void main(){
     // (a storm at night is black with bright lamps in it, not a grey veil)
     const hazy = LR.sm(0.002, 0.006, c.fog) * (1 - night), dusk = Math.max(golden, LR.sm(0.2, 0.0, sunY) * day);
     const sat = W.colour * (1 - 0.13 * W.rain * (1 - 0.6 * night) - 0.09 * W.snow * (1 - golden) - 0.05 * night)      /* (after dark the rain keeps the lamps' colour: what they light is not grey) */, con = W.punch + 0.15 * night + 0.1 * Math.max(dusk, hazy) * (1 - night);
-    P.uFill.value = W.fill * (1 + 0.5 * LR.sat(W.cloud * 1.4 - 0.5)); P.uBounce.value = W.bounce; P.uShaft.value = W.shafts;
+    // under a clear sun the shade is lit by the whole blue sky: twice the fill, so sunlit ground stands about 7:1 to the shade
+    // beside it, not 10:1 (Look 3; measured on look-shade.json's yard-top).  Not under cloud, in rain, mist or at night,
+    // where more fill is the milky veil the owner keeps out.  ?fill=k scales it all, to judge it on stills
+    const sunFill = 1 + LR.sm(0.05, 0.3, sunY) * (1 - LR.sat(W.cloud * 1.4 - 0.5)) * (1 - hazy);
+    P.uFill.value = W.fill * sunFill * LR.qn('fill', 1) * (1 + 0.5 * LR.sat(W.cloud * 1.4 - 0.5)); P.uBounce.value = W.bounce; P.uShaft.value = W.shafts;
     // mist after dark holds a light of its own (the moon and the last of the sky, scattered through it): trunks and machines stand
     // dark against it instead of sinking into it.  W.airGlow sets how much (0.015: a moonlit fog); by day it is nothing
     P.uAirGlow.value.w = (c.glow || 0) * (W.airGlow === undefined ? 0.015 : W.airGlow) * LR.sm(0.12, -0.08, sunY);
@@ -7177,7 +7181,11 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
         if (n > 0 && L.mode === 'fan') {                                      // conifer bough: sprays to both sides all along, curtains hanging under it, one at the tip
           const step = L.step || 0.55, cnt = Math.max(1, Math.round(len / step)), k = LR.lerp(1, 0.62, tParent || 0);
           for (let i = 0; i < cnt; i++) { const t = (i + 0.6) / (cnt + 0.3), s0 = sampleAt(b, t), h = norm(cross(s0.d, [0, 1, 0])), out = norm([s0.d[0], 0, s0.d[2]]);
-            for (const sd of [-1, 1]) cardAt(b, t, { dir: norm(add(add(mul(s0.d, 0.62), mul(h, sd * 0.72)), [0, -L.droop, 0])), k });
+            // (sprays lying flat along the bough are edge-on from eye height and the edge fade lets them go: a wood of spruce
+            // read as bare limbs strung across the picture.  Each spray is turned about its own length, outer edge down,
+            // so a bough is a ridge of needles from the side as well as from below.)
+            for (const sd of [-1, 1]) { const dir = norm(add(add(mul(s0.d, 0.62), mul(h, sd * 0.72)), [0, -L.droop, 0])), up = norm(cross(cross(dir, [0, 1, 0]), dir)), a = (L.arch || 0) * r.range(0.6, 1.25);
+              cardAt(b, t, { dir, n: norm(add(mul(up[1] < 0 ? mul(up, -1) : up, Math.cos(a)), mul(h, sd * Math.sin(a)))), k }); }
             if (L.hang !== 0) cardAt(b, t, { dir: norm(add([0, -1, 0], mul(out, 0.3 + 0.3 * r()))), n: i & 1 ? h : out, k: k * (L.hang || 0.9) }); }
           cardAt(b, 1, { dir: norm(add(sampleAt(b, 1).d, [0, -L.droop * 0.5, 0])), k });
         } else if (n > 0) { const from = L.from; for (let i = 0; i < n; i++) cardAt(b, from + (1 - from) * (i + r.range(0.2, 0.9)) / n); }
@@ -7564,7 +7572,7 @@ void main(){
 // leaf      spray 'oak' | 'ovate' | 'birch' | 'lance' | 'needle' | 'pine', mode 'tip' | 'fan', size [lo, hi] m (a card
 //           is one painted spray), perTwig, from, droop, forward, spread, tilt, leafLen / leafAspect (inside the spray),
 //           summer [colours], autumn [three colours], twig, trans (how much light comes through), snow (how much stays),
-//           gloss (roughness of a leaf)
+//           gloss (roughness of a leaf), arch (fan: radians each side spray turns about its length, outer edge down)
 // wind      trunk, branch, flutter (× the shared wind)   lod1  keep (share of cards), grow (× card size), levels (branch orders kept)
 // evergreen keeps its leaves and colour in winter       collide  the walker stops at the trunk
 {
@@ -7641,7 +7649,7 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
   });
   // slender, white-barked, airy, the twigs hanging
   F.species('birch', {
-    kind: 'broadleaf', variants: 2, seed: 7, height: [11, 14.5], bark: 'birch',
+    kind: 'broadleaf', variants: 3, seed: 7, height: [11, 14.5], bark: 'birch',
     trunk: { len: 0.92, radius: 0.17, taper: 0.86, lean: 0.12, gnarl: 0.2, flare: 0.25, segs: 9 },
     levels: [
       { count: [10, 13], from: 0.36, to: 0.97, angle: [30, 52], len: [0.2, 0.3], lenByT: (t) => 1 - 0.55 * t, rad: 0.4, up: (s) => 0.35 - 0.8 * s, gnarl: 0.4, taper: 0.85, segs: 5, leaves: 2 },
@@ -7653,18 +7661,18 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
   });
   // conifer: whorls of drooping boughs, a spire
   F.species('spruce', {
-    kind: 'conifer', evergreen: true, variants: 2, seed: 11, height: [13, 18], bark: 'barkpine',
+    kind: 'conifer', evergreen: true, variants: 3, seed: 11, height: [13, 18], bark: 'barkpine',
     trunk: { len: 1.0, radius: 0.24, taper: 0.93, lean: 0.02, gnarl: 0.06, flare: 0.35, segs: 8 },
     levels: [
-      { whorl: { step: 0.7, per: [4, 5] }, from: 0.14, to: 0.96, angle: (t) => 100 - 42 * t, lenAbs: (t, H) => H * 0.24 * Math.pow(1 - t, 0.85) + 0.35, rad: 0.3, up: (s) => -0.28 + 0.75 * s, gnarl: 0.12, taper: 0.85, segs: 3 },
+      { whorl: { step: 0.7, per: [4, 5] }, from: 0.14, to: 0.96, angle: (t) => 100 - 42 * t, lenAbs: (t, H) => H * 0.24 * Math.pow(1 - t, 0.85) + 0.35, rad: 0.17, up: (s) => -0.28 + 0.75 * s, gnarl: 0.12, taper: 0.9, segs: 3 },      // (rad 0.3 made boughs 15–20 cm thick: rails across the wood)
     ],
     crown: { r: 0.24, ry: 0.45, cy: 0.55 },
-    leaf: { spray: 'needle', mode: 'fan', step: 0.66, size: [1.0, 1.35], perTwig: 1, droop: 0.22, tilt: 0.25, summer: ['#2a4a28', '#33562d', '#233f23'], autumn: ['#284a22', '#284a22', '#284a22'], twig: '#3b2e22', trans: 0.3, snow: 1, gloss: 0.6 },
+    leaf: { spray: 'needle', mode: 'fan', step: 0.66, arch: 0.9, size: [1.0, 1.35], perTwig: 1, droop: 0.22, tilt: 0.25, summer: ['#2a4a28', '#33562d', '#233f23'], autumn: ['#284a22', '#284a22', '#284a22'], twig: '#3b2e22', trans: 0.3, snow: 1, gloss: 0.6 },
     wind: { trunk: 0.6, branch: 0.7, flutter: 0.5 }, lod1: { keep: 0.5, grow: 1.45, levels: 0 },
   });
   // pine: a bare red trunk, a flat crown of needle tufts high up
   F.species('pine', {
-    kind: 'broadleaf', evergreen: true, variants: 2, seed: 13, height: [15, 19], bark: 'barkpine',
+    kind: 'broadleaf', evergreen: true, variants: 3, seed: 13, height: [15, 19], bark: 'barkpine',
     trunk: { len: 0.82, radius: 0.3, taper: 0.6, lean: 0.08, gnarl: 0.25, flare: 0.4, segs: 9 },
     levels: [
       { count: [6, 8], from: 0.6, to: 1.0, angle: [55, 86], topAngle: 0.5, len: [0.22, 0.34], rad: 0.45, up: 0.25, gnarl: 0.7, taper: 0.8, segs: 5, leaves: 1 },
@@ -11558,12 +11566,14 @@ float contactShadow(vec3 wp, vec3 N, float dist, float rnd){
 #endif
 #if SKY_REACH > 0
 // how much of the sky the buildings round a point leave open, read off the top-down height map of built things: eight
-// directions, one or two reaches.  A lane between houses sees a strip of sky, the foot of a wall half of it, a field all.
+// directions, two or three reaches (0.8 m finds the crate or container a point stands beside: the 2.4 m one stepped over
+// it, and things stood on the ground as if pasted on).  A lane between houses sees a strip of sky, the foot of a wall
+// half of it, a field all.
 uniform sampler2D uTopo; uniform vec4 uTopoRect;
 float skyShare(vec3 wp, vec3 N, float rnd){
   float a0 = rnd * 0.7854, vis = 0.0, ws = 0.0;
   for (int i = 0; i < 8; i++) { float a = a0 + float(i) * 0.7854; vec2 d = vec2(cos(a), sin(a)); float w = max(dot(N, normalize(vec3(d.x, 0.7, d.y))), 0.0) + 0.05, tn = 0.0;
-    for (int j = 0; j < SKY_REACH; j++) { float rr = j == 0 ? 2.4 : 7.0; tn = max(tn, (textureLod(uTopo, (wp.xz + d * rr - uTopoRect.xy) * uTopoRect.zw, 0.0).r - wp.y - 0.3) / rr); }
+    for (int j = 0; j < SKY_REACH; j++) { float rr = j == 0 ? 0.8 : j == 1 ? 2.4 : 7.0; tn = max(tn, (textureLod(uTopo, (wp.xz + d * rr - uTopoRect.xy) * uTopoRect.zw, 0.0).r - wp.y - 0.3) / rr); }
     vis += (1.0 - tn / sqrt(1.0 + tn * tn)) * w; ws += w; }
   return vis / ws;
 }
@@ -12087,7 +12097,7 @@ void main(){
          steps; the light pass cannot read the two noise volumes itself: it is at WebGPU's sixteen textures) */
       R.mSkyCF = nz ? LR.pass(skyCloudFS, Object.assign({}, R.mSkyC.uniforms, { tSkyHist: v(null), uSkyHistOk: v(0) }), { defines: { SKYC_PASS: 1, SKYC_FILM: 1, CLOUD_STEPS: 56, SKY3D: 1 } }) : null;
       R.mSkyLay = LR.pass(skyLayFS, { tDepth: PU.tDepth, tSkyC: v(null) }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }); }
-    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect uTopoUnder'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightBnc: PU.uLightBnc, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uShAt: PU.uShAt, uSkyC: PU.uSkyC }), { defines: Object.assign(R.skyCOn ? { SKYC: 1 } : {}, tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 2 : tier.ao > 0 ? 1 : 0, SKY_CONE: LR.off.has('skyshare') || LR.off.has('skycone') || !(tier.ao > 0) ? 0 : tier.gi >= 3 ? 8 : 6, CONE_STEPS: tier.gi >= 3 ? 8 : 6, LIGHT_BOUNCE: LR.off.has('lbounce') || !(tier.gi >= 2) ? 0 : 1, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
+    R.mLight = LR.pass(lightFS, Object.assign(LR.uni(FRAME + ' ' + AIRU + ' ' + SHU + ' uShadowZ uTopo uTopoRect uTopoUnder'), S, { tG0: PU.tG0, tG1: PU.tG1, tG2: PU.tG2, tDepth: PU.tDepth, tAO: PU.tAO, tAir: PU.tAir, uHalf: PU.uHalf, uEnvMips: PU.uEnvMips, tCanopy: PU.tCanopy, uCanopyRect: PU.uCanopyRect, uCanopy: PU.uCanopy, uLightPos: PU.uLightPos, uLightCol: PU.uLightCol, uLightBnc: PU.uLightBnc, uLightN: PU.uLightN, uLampPos: PU.uLampPos, uLampDir: PU.uLampDir, uLampCol: PU.uLampCol, uLampN: PU.uLampN, uFill: PU.uFill, tGI: PU.tGI, uBounce: PU.uBounce, tHist: gssr ? LR.ssr.U.tSSR : PU.tHistL, uHistOk: PU.uHistOk, uFlashP: PU.uFlashP, uFlashC: PU.uFlashC, uFlashK: PU.uFlashK, uZenFill: PU.uZenFill, uSearchP: PU.uSearchP, uSearchD: PU.uSearchD, uSearchK: PU.uSearchK, tBeam: PU.tBeam, uBeamMat: PU.uBeamMat, uBeamIdx: PU.uBeamIdx, uBeamNF: PU.uBeamNF, uShAt: PU.uShAt, uSkyC: PU.uSkyC }), { defines: Object.assign(R.skyCOn ? { SKYC: 1 } : {}, tier.name === 'low' || LR.off.has('pcss') ? {} : { PCSS: 1, PCSS_TAPS: tier.name === 'medium' ? 8 : tier.name === 'high' ? 12 : 16, PCSS_ANGLE: (Math.tan((LR.qn('pcss', 1.4) * Math.PI) / 360)).toFixed(5), PCSS_WIDTH: '0.3' }, { SHADOW_TAPS: tier.shadowTaps, SKY_REACH: LR.off.has('skyshare') ? 0 : tier.gi >= 3 ? 3 : tier.ao > 0 ? 2 : 0, SKY_CONE: LR.off.has('skyshare') || LR.off.has('skycone') || !(tier.ao > 0) ? 0 : tier.gi >= 3 ? 8 : 6, CONE_STEPS: tier.gi >= 3 ? 8 : 6, LIGHT_BOUNCE: LR.off.has('lbounce') || !(tier.gi >= 2) ? 0 : 1, CONTACT_STEPS: LR.off.has('contact') ? 0 : tier.contact | 0, MIRROR_STEPS: LR.off.has('mirror') || gssr ? 0 : tier.mirror | 0, MIRROR_REACH: '90.0', MIRROR_FINE: tier.mirror >= 24 ? 5 : tier.mirror >= 18 ? 4 : 3 }, gssr ? { GSSR: 1 } : {}, LR.qn('dbg', 0) ? { DEBUG_VIEW: LR.qn('dbg', 0) } : {}) });
     R.mTAA = LR.pass(taaFS, Object.assign(LR.uni(FRAME), { tCur: PU.tCur, tHist: PU.tHist, tDepth: PU.tDepth, uJit: PU.uJit, uBlend: PU.uBlend, uOut: PU.uOut, uUp: PU.uUp }), { defines: LR.off.has('cubic') ? {} : { HIST_CUBIC: 1 } });
     R.mCopy = LR.pass(copyFS, { tSrc: v(null) });
     // the local shadow atlas: one depth texture (compared in hardware; a WebGPU stage reads sixteen textures at most), always
