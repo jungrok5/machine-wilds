@@ -1,0 +1,11 @@
+[
+  {"name": "yard-sun", "cam": [84, -96, 128, 6], "tod": 15, "weather": "clear"},
+  {"name": "yard-top", "cam": [96, -104, 0, -60], "up": 10, "tod": 14, "weather": "clear"},
+  {"name": "hall-out", "cam": [9, 122.4, 88, 6], "tod": 11, "weather": "clear"},
+  {"name": "hall-in", "cam": [27, 122, 90, -4], "tod": 13, "weather": "clear"},
+  {"name": "viaduct-under", "cam": [-57, 38, -38, 8], "tod": 14, "weather": "clear"},
+  {"name": "wood-shade", "cam": [98.0, 106.4, 14, -6], "tod": 13, "weather": "clear"},
+  {"name": "edge-noon", "cam": [-22.5, 42, -28, 3], "tod": 12, "weather": "clear"},
+  {"name": "path-down", "cam": [-50, 62, -16, -10], "tod": 10, "weather": "clear"},
+  {"name": "arrival-low", "cam": [-150, 120, 70, 2], "tod": 17.4, "weather": "clear"}
+]
