@@ -293,6 +293,31 @@
     "22406cba-689b-4c4a-8699-6c606eb7234f"
    ]
   },
+  "relay": {
+   "type": "shots",
+   "max": 6,
+   "level": -14,
+   "prompt": "old electrical machine powering up, relay clicks then rising warm hum tone",
+   "takes": [
+    "bd3a790f-f45b-4d0c-8ef5-9d60d45631d2",
+    "c692b885-19ab-486d-899f-e6c53484eb39",
+    "43c0ae5b-0545-4a50-b94a-ec06a49d7ab8",
+    "555837c8-f423-4a6e-8871-cb3df2a8c024"
+   ]
+  },
+  "shutter": {
+   "type": "hits",
+   "max": 0.5,
+   "per": 1,
+   "level": -15,
+   "prompt": "camera shutter click",
+   "takes": [
+    "591e749c-0e49-4b52-b487-3ef8a7b29cf7",
+    "463dc921-f5c1-4075-b808-b2ebfba1bdcd",
+    "8f9fd028-85a7-47d1-b182-4127d51edc33",
+    "79df2f17-27ef-41f0-8024-0c81fbf74b91"
+   ]
+  },
   "ui": {
    "type": "hits",
    "max": 0.15,
