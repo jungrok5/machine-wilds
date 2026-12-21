@@ -37,6 +37,11 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   connector, added later) does.
 - **No sound for now** (2026-11-28, after hearing the engine's own sound on the X cut: "사운드는 계속 별로다 만들지말고"):
   films are silent; do not make or add sound (engine, ElevenLabs or any other) until the owner asks for it again.
+- **The live page's sound is made anew, from samples, each where its picture is** (2026-12-21, "사운드도 사실 싹다
+  새로만들어야해 전혀 엉뚱한곳에서소리나고 … 바르코는 실컷써도됨" — this lifts "no sound for now" for the page). A sound with a
+  place is placed from the **camera**, every frame, and follows what makes it; no sound from the body's facing, none merged
+  into one middle. `scripts/sound/sound-check.mjs` measures it and must print `sound-check OK` after any change to
+  `lib/85_audio.js`, `lib/87_ear.js` or `sounds/`. VARCO may be used freely.
 - **A film's sound is made with VARCO Sound: music and every missing effect** (2026-12-09, "바르코 사운드로 배경음악 이나
   기타 빠진 효과음들 싹넣어줘" — this lifts "no sound for now" for that). Recorded-style effects and two music tracks from
   VARCO Sound, laid by `scripts/score.py` on the events the engine's ear gives (`scripts/sound-events.mjs`: every foot,

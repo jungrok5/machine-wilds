@@ -1450,3 +1450,11 @@ belly were the drips, a pixel wide far off and as bright as near. The grey over 
 fog (`25_weather.js` `fog: 0.0085`), not a rain layer: `?off=rainfar` left it as it was.
 WebGPU stills under SwiftShader drop the device on the third frame or so (`Instance dropped`): judge the rain on the
 WebGL stills and check WebGPU with `site-check.mjs --webgpu`.
+
+**A sound came from the wrong side because the walker's body was the listener (2026-12-21).** Sides were taken from the
+body's yaw while the camera orbits it, the sources of one kind were summed into one pan (a brook on both sides became one
+in the middle), and a call kept the pan it began with. Now the listener is `cam.matrixWorld` and every voice is placed
+again each frame. Two more traps: an HRTF panner barely separates sound under 300 Hz, so a giant's step had 2 dB between
+the ears — a light stereo lean after the panner makes it 10; and the echo has to be fed from after the panner, or it pulls
+every sound back to the middle. `fetch()` cannot read files beside a page opened from a folder: the samples come by
+XMLHttpRequest.

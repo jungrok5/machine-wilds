@@ -29,7 +29,8 @@ weather, the walk). What `machine-wilds` adds:
 - **A film**: `LR.start({ film: [{ name, dur, tod, weather, t, cam: (u, LR, seconds) => ({ at: [x, z], up | y, look: [x, y, z] | yaw, pitch, fov }) }] })` → `scripts/film.mjs`.
 - **Lamps** that move: `k.lamp(...)` on a machine; `?off=lamps`, `?off=shake`.
 - **Events**: `LR.on('footfall', (p) => …)` (`{ x, y, z, tonnes, size, unit, leg }`), `LR.on('mechcall', …)`;
-  `LR.audio.footfall({ d, side, tonnes, wet })`, `LR.audio.call({ d, side, f, len, gain })`.
+  a sound at a place: `LR.audio.play('clank', { p: [x, y, z], gain, rate })` or `{ at: () => [x, y, z] }` to follow;
+  something the realm makes: `LR.ear.add((h) => { h.emit({ kind, p }, 0); h.loop({ id, kind, p }) })` (references/SOUND.md).
 The village named in the examples below is scanned-realm's worked example; the builders are the same here.
 
 Units are metres; +x east, +y up, +z south. A compass yaw of 0° looks north (−z), 90° east. A building's own frame has

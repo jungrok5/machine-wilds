@@ -1,0 +1,525 @@
+{
+ "_": "The live page's sounds: every kind, the prompt it was made with in VARCO Sound (2026-12-21) and the takes used (fileIds in the owner's VARCO library). Baked by scripts/sound/bake.py into sounds/.",
+ "kinds": {
+  "step_grass": {
+   "type": "hits",
+   "max": 0.6,
+   "per": 2,
+   "prompt": "heavy robot footstep on forest dirt and leaves, single metal foot thud with a short hydraulic servo, close, dry, five separate steps",
+   "takes": [
+    "9f63797f-9011-4b7a-819a-1a9dbd5b0e08",
+    "6c11c340-8693-4df1-bb0b-5d72ae0f0ccf",
+    "3955b445-d5c8-4b0d-91a3-f19d5051b38a",
+    "e4cca909-084f-499b-966e-8353305f554c",
+    "611cf513-97df-43d3-bef6-ad7fa7534557"
+   ]
+  },
+  "step_gravel": {
+   "type": "hits",
+   "max": 0.6,
+   "per": 2,
+   "prompt": "robot footstep on gravel and stones, single metal foot crunch, close, dry",
+   "takes": [
+    "daeeb1bb-78ed-45b4-9ceb-c949b065a60a",
+    "6d48f84c-fbc0-4790-97c8-dc34146b824e",
+    "f482832d-b78b-4ea5-beba-7c4de3e1faa9",
+    "ac8fd874-d62c-4a98-a033-ae8146789037",
+    "b241f4e5-466e-4530-ab84-c4acfce34f5c"
+   ]
+  },
+  "step_stone": {
+   "type": "hits",
+   "max": 0.45,
+   "per": 4,
+   "prompt": "boots walking on concrete floor, clear footsteps",
+   "takes": [
+    "c13a53fd-73c0-4eb5-8a51-47d33fa6ad1b",
+    "3942e519-8b37-48e3-9326-3f78ba095159",
+    "06cf0486-5b47-417a-9dc5-5b4d1c05bf22"
+   ]
+  },
+  "step_metal": {
+   "type": "hits",
+   "max": 0.7,
+   "per": 3,
+   "prompt": "single heavy boot footstep on a hollow metal deck grating, resonant clang, close",
+   "takes": [
+    "100e20c5-a8e0-4ceb-89ac-36d210da2b1e",
+    "7b6e711e-9d14-4f1b-b0c5-d38e4d39b8a9",
+    "62f81fdc-37ac-4962-b65c-d4a45e80a7cf",
+    "5ac93639-c386-4b39-a660-f8a9eae04483"
+   ]
+  },
+  "step_water": {
+   "type": "hits",
+   "max": 0.9,
+   "per": 2,
+   "prompt": "single heavy footstep splashing in shallow water, close, dry",
+   "takes": [
+    "d3e88be2-c446-4102-a7e9-6a590380f197",
+    "1e108886-6ca0-466a-b659-f54b9917e06e",
+    "5b55e8b5-370a-458b-850a-31368d00a8aa",
+    "48938cba-7222-4e6e-a11a-72f5a31ccd3c",
+    "73d65905-894a-42d7-aba7-8dda18f87e0b"
+   ]
+  },
+  "step_snow": {
+   "type": "hits",
+   "max": 0.6,
+   "per": 2,
+   "prompt": "single heavy footstep crunching in deep fresh snow, close, dry",
+   "takes": [
+    "ef69351a-7e87-4e02-b9cb-e318f08d0a63",
+    "73226c10-eb6c-4a80-9c93-3affe8067b47",
+    "f3dba206-1868-40ee-bd3b-7dbadf5213ce",
+    "084be01f-2596-4337-9f14-87feffb98270"
+   ]
+  },
+  "foot_small": {
+   "type": "hits",
+   "max": 0.35,
+   "per": 5,
+   "prompt": "light metal tapping on stone, small insect robot legs",
+   "takes": [
+    "985a86d0-e8d5-4e10-92b2-e9cb4c2e704f",
+    "81c4060f-5685-4e3d-a873-f5d2aad546cf"
+   ]
+  },
+  "foot_machine": {
+   "type": "shots",
+   "max": 2.2,
+   "prompt": "large mech walker footstep, heavy steel foot pressing into soil, thud with creaking metal and hydraulic release, single hit",
+   "takes": [
+    "2f7d2ec9-c7c4-497e-9fdf-0e7feb4d3365",
+    "b813bdd7-0b04-4fec-8006-acc220b8bfb8",
+    "d34dda25-a9ec-45cf-9f26-8a59041392df",
+    "8b51cd46-30a6-48d0-a0a4-0da6039f64a0"
+   ]
+  },
+  "foot_giant": {
+   "type": "shots",
+   "max": 4.5,
+   "level": -10,
+   "prompt": "colossal machine footstep, thousand ton metal foot slamming into earth, deep sub impact, ground rumble, falling dirt and debris, single hit",
+   "takes": [
+    "f2c4fdc6-6213-4ca4-af13-70139b2d41c5",
+    "aae220a0-a1d4-4f82-bd0e-38c1429df887",
+    "edfe3b24-4cf7-4542-9f75-e820782f1298",
+    "2803aa99-579d-4a65-afef-459d0588941c"
+   ]
+  },
+  "splash_big": {
+   "type": "shots",
+   "max": 3.2,
+   "prompt": "very large splash, a giant foot plunging into a shallow lake, heavy water falling back, single hit",
+   "takes": [
+    "36083800-5bef-4053-a405-ba0c2cd2f41a",
+    "f3b9fa11-eda0-4ed7-bf85-7115f89abf5a",
+    "eea91ecc-2c63-4770-a45e-f05d2c91ed77",
+    "b65ff273-f93c-4d39-9534-449eb1790799"
+   ]
+  },
+  "land": {
+   "type": "shots",
+   "max": 2,
+   "prompt": "heavy robot landing from a jump on dirt, body weight impact, metal rattle and hydraulic compression, single hit",
+   "takes": [
+    "54046928-838c-4c47-b979-c399927d361e",
+    "e8562dd0-e6af-4dcd-bb8d-0927f036b8f5",
+    "4e91c84e-f9ed-4fa3-824b-fb166b549a23"
+   ]
+  },
+  "call_giant": {
+   "type": "shots",
+   "max": 7,
+   "level": -12,
+   "prompt": "deep ship foghorn blast with long echo | colossal metallic horn call of a giant ancient machine, deep resonant brass groan echoing across a valley, slow swell, single call",
+   "takes": [
+    "6bce7cd9-2439-4086-961a-9b5db3bf7fff",
+    "c225f7f7-2829-4814-98f2-29cf99bcffa6",
+    "b242a7c4-9871-4b9e-b7b1-5975878919b2",
+    "4114218c-7277-4a40-8f2f-9caabe4025cb"
+   ]
+  },
+  "call_mid": {
+   "type": "shots",
+   "max": 6,
+   "prompt": "mechanical creature moan, mid-size robot animal calling, whale-like metallic tone, single call",
+   "takes": [
+    "089f40f3-82db-47a3-b6bb-c23c4651453d",
+    "5f35063f-e00a-4f53-b7da-e173751063a0",
+    "d006aea3-b8c8-4403-8fde-da44f5e4159b"
+   ]
+  },
+  "cry": {
+   "type": "shots",
+   "max": 3.6,
+   "prompt": "mechanical bird of prey cry, metallic screech high in the sky, single call",
+   "takes": [
+    "8fcd7cf9-1035-4717-992d-401de227b646",
+    "b2cda2e4-a189-4bf1-89f8-27673513a279"
+   ]
+  },
+  "servo": {
+   "type": "shots",
+   "max": 4.5,
+   "level": -16,
+   "prompt": "large hydraulic servo motor whirring as a giant robot arm moves, smooth start and stop",
+   "takes": [
+    "984d6969-2aec-4169-851f-dae1df7f489e",
+    "e279c9f2-f22b-4f3d-b264-36116d7ec033",
+    "df3ffe98-a38e-49ed-a942-5265ccfc5845",
+    "4412b6ce-1a69-4247-8d57-2177dd56930a"
+   ]
+  },
+  "hiss": {
+   "type": "shots",
+   "max": 2.6,
+   "level": -16,
+   "prompt": "pneumatic valve steam hiss release, short burst",
+   "takes": [
+    "bc7c0ef3-2bea-4bd1-b379-e1842e1da115",
+    "a950a805-342c-4f79-b9d1-f869fe1d994c",
+    "44d84b23-4aaa-481b-8abe-53cc8e63b77f"
+   ]
+  },
+  "sparks": {
+   "type": "shots",
+   "max": 1.4,
+   "level": -16,
+   "prompt": "metal grinding scrape with sparks, short burst",
+   "takes": [
+    "a83334dd-ac86-4401-ba12-963b38e3bcb5",
+    "0105f287-538a-4884-903b-d369ec5e53f5"
+   ]
+  },
+  "crackle": {
+   "type": "shots",
+   "max": 3.5,
+   "level": -15,
+   "prompt": "electricity sparking, high voltage arc",
+   "takes": [
+    "8a8fbc75-9fa5-487f-b345-4b2bc123f7c9",
+    "f5108e29-e90d-43ef-bbae-01c4d5ee6bf2",
+    "b1791694-4c6a-4504-95b9-89efab940916"
+   ]
+  },
+  "thunder_near": {
+   "type": "shots",
+   "max": 9,
+   "level": -10,
+   "prompt": "loud thunderclap",
+   "takes": [
+    "9af806f5-b265-4c0e-af55-9008e55f1ce0",
+    "5ff9a3e0-3e80-4449-8a33-2d235e835ae2",
+    "09b055ec-a083-45e3-9e34-28818fe514d5"
+   ]
+  },
+  "thunder": {
+   "type": "shots",
+   "max": 9,
+   "level": -12,
+   "prompt": "thunder rumbling",
+   "takes": [
+    "08fd4401-c566-4bbd-96e1-a42eaee6b14c",
+    "4df64bac-2833-4cf6-a619-21dc0b2354c4",
+    "27022324-8d6d-4667-a671-c4b72be33a5e"
+   ]
+  },
+  "feather": {
+   "type": "hits",
+   "max": 0.12,
+   "per": 4,
+   "level": -16,
+   "prompt": "light metal tapping on stone, small insect robot legs | metal fan blades unfolding with rapid mechanical clicks, ratchet",
+   "takes": [
+    "985a86d0-e8d5-4e10-92b2-e9cb4c2e704f",
+    "81c4060f-5685-4e3d-a873-f5d2aad546cf",
+    "d984492f-abe9-484b-b47e-0027f1ad0ae8"
+   ]
+  },
+  "wingopen": {
+   "type": "shots",
+   "max": 1.6,
+   "level": -15,
+   "prompt": "metal fan blades unfolding with rapid mechanical clicks, ratchet",
+   "takes": [
+    "d984492f-abe9-484b-b47e-0027f1ad0ae8",
+    "4d537a1f-d7ec-4b67-a1a7-ce253c391884"
+   ]
+  },
+  "wingbeat": {
+   "type": "hits",
+   "max": 1.1,
+   "per": 1,
+   "prompt": "single powerful wing beat whoosh, large mechanical wings pushing air",
+   "takes": [
+    "64730e69-55bf-4750-a9ad-30e2f8cf0927",
+    "35130aee-cdfc-4a30-b795-d371dcfa347d",
+    "67bb672c-3ca8-46f4-8a5e-34162cdc6243",
+    "cadf6505-3126-4e03-b80f-b795810331b5",
+    "3491f10f-9e6c-460b-97b1-dd5d96fce1f6"
+   ]
+  },
+  "clank": {
+   "type": "shots",
+   "max": 3,
+   "prompt": "heavy steel gate slamming shut with rattling chain",
+   "takes": [
+    "332954f4-6243-4c53-a4d7-85f2210af278",
+    "4cc2e56d-e0e5-4bf1-b57b-62c4f76cfd10",
+    "09853368-0abf-489b-a3da-f6e18d00b615"
+   ]
+  },
+  "creak_steel": {
+   "type": "shots",
+   "max": 6,
+   "level": -16,
+   "prompt": "old steel structure creaking and groaning slowly in the wind",
+   "takes": [
+    "1d15616f-382c-42e0-936c-4809cb9b773e",
+    "f226b7b6-04c6-4e99-adbf-a14bd6660208",
+    "e505e5e5-d5f1-400c-a469-ea8ca94f12a2"
+   ]
+  },
+  "creak_tree": {
+   "type": "shots",
+   "max": 5,
+   "level": -16,
+   "prompt": "tall tree trunk creaking in the wind, single slow creak",
+   "takes": [
+    "91daa780-eec5-40a9-8a9f-0e513e8bdd1c",
+    "45096dbe-621e-4b60-abd1-108a8814e649",
+    "22406cba-689b-4c4a-8699-6c606eb7234f"
+   ]
+  },
+  "ui": {
+   "type": "hits",
+   "max": 0.15,
+   "per": 2,
+   "level": -18,
+   "prompt": "soft menu select click, muted mechanical switch, video game user interface",
+   "takes": [
+    "98c95383-43ec-4d97-b8fb-638939f41991",
+    "179fee0b-9871-4429-8d25-f6efc6c258b9"
+   ]
+  },
+  "bird": {
+   "type": "shots",
+   "max": 5,
+   "prompt": "single songbird singing a short phrase on a branch, close, clean, no background",
+   "takes": [
+    "fe7e98d6-a824-43b1-b3fb-44fda8914f58",
+    "a4fb144a-6bd4-4e06-8649-4749a03cb5b3",
+    "ff2b657d-8cac-4443-b82b-6a683b9908c0",
+    "8e701dfc-a276-4c6a-8748-92f7a66827da",
+    "48d4c42a-4f7e-482b-bd5d-995349d3c7e6"
+   ]
+  },
+  "raven": {
+   "type": "shots",
+   "max": 3.5,
+   "prompt": "single raven cawing twice, clean, no background",
+   "takes": [
+    "1f98db97-dbd5-49b0-83f0-ddcadff24104",
+    "d7daccc2-20fa-43bf-af19-92312e80345d"
+   ]
+  },
+  "owl": {
+   "type": "shots",
+   "max": 4,
+   "prompt": "single owl hooting, clean, no background",
+   "takes": [
+    "67919b16-bd6c-4422-a8c4-318ec58af676",
+    "ba1dc5a6-76d8-4a17-b722-9235f5f64d59",
+    "fcb05788-6372-465f-a0b5-ccfe24fe5724"
+   ]
+  },
+  "brook": {
+   "type": "loop",
+   "steady": 0.6,
+   "prompt": "small forest brook babbling over stones, close, continuous",
+   "takes": [
+    "17fedb2e-d9fe-4360-9dfe-c3f3a63488dc",
+    "da1b7710-696a-4634-9095-0ce29e8ac08c"
+   ]
+  },
+  "frogs": {
+   "type": "loop",
+   "prompt": "frogs croaking at a pond at night, close, continuous",
+   "takes": [
+    "2ffe14b1-679e-4685-87c5-4c7c483fd813",
+    "b650a4fc-ba12-4f64-a14d-13ce41b21565"
+   ]
+  },
+  "fire": {
+   "type": "loop",
+   "prompt": "small campfire crackling, close, continuous",
+   "takes": [
+    "a420968d-9944-4bdb-8a5c-904452fc4071",
+    "869f149a-b776-48fa-84f4-aa5621f7ce75"
+   ]
+  },
+  "hum": {
+   "type": "loop",
+   "steady": 0.8,
+   "prompt": "deep idle hum of a huge old machine engine, low rumble with slow mechanical ticking, continuous",
+   "takes": [
+    "d05415e2-e4b8-4cf9-b060-73b65f555eaa",
+    "2578cdb7-2a09-49bf-856d-e4c0fdf6f9f6"
+   ]
+  },
+  "drone": {
+   "type": "loop",
+   "steady": 0.8,
+   "prompt": "enormous airship engines droning high above, slow heavy propellers, deep, continuous",
+   "takes": [
+    "05016e19-5266-470e-a26c-bab79285f8bb",
+    "e834b548-e5f6-4e32-82a3-bca77e51c744"
+   ]
+  },
+  "winch": {
+   "type": "loop",
+   "steady": 0.8,
+   "prompt": "electric motor winch running",
+   "takes": [
+    "280a43b3-ba97-4349-b013-f863e95a2963",
+    "5abe48af-9097-4080-a1fe-2c9612e18f47"
+   ]
+  },
+  "ironrain": {
+   "type": "loop",
+   "steady": 0.7,
+   "prompt": "raindrops pattering on a hollow metal car body, close, continuous",
+   "takes": [
+    "b7b1f9e3-0297-4fba-86f0-b3d68dfcd87f",
+    "0611064c-5978-4b1d-88eb-a8d3aefab77c"
+   ]
+  },
+  "tube": {
+   "type": "loop",
+   "steady": 0.5,
+   "prompt": "flickering fluorescent tube light buzzing, close, continuous",
+   "takes": [
+    "2ec203fb-1325-4d0b-8d23-baabb1014d30"
+   ]
+  },
+  "air": {
+   "type": "loop",
+   "steady": 0.8,
+   "prompt": "wind rushing past while gliding fast high in the sky, continuous airflow | strong storm wind roaring through tall trees, branches swaying, continuous, no thunder",
+   "takes": [
+    "370dcec8-e420-41e6-b7ef-1266a25449f4",
+    "20fa8331-9cb7-43c8-8a14-4513137c5b6e"
+   ]
+  },
+  "bed_day": {
+   "type": "bed",
+   "steady": 0.5,
+   "prompt": "wind blowing gently through a pine forest, rustling leaves",
+   "takes": [
+    "cb5b2cc4-2994-4d4e-a818-fe533a6b0b72",
+    "d29dc43a-dfea-49b7-9406-00892d64a2e0",
+    "27ca3e0c-609f-4ee8-9acd-3daadb30a68f"
+   ]
+  },
+  "bed_dawn": {
+   "type": "bed",
+   "steady": 0.5,
+   "prompt": "dawn chorus of many birds in a misty forest, soft, continuous ambience",
+   "takes": [
+    "47ab74b1-1f43-4c7b-9182-5fc95b144e82",
+    "adc1ef9e-7024-4bc1-bb3f-f556e8fa950f"
+   ]
+  },
+  "bed_night": {
+   "type": "bed",
+   "steady": 0.6,
+   "prompt": "quiet night forest ambience, crickets and soft air, continuous, no music",
+   "takes": [
+    "c72d9877-a158-402a-8730-eca289341887",
+    "bb9241d1-471e-4000-87d6-3632ff7602a1"
+   ]
+  },
+  "bed_rain": {
+   "type": "bed",
+   "steady": 0.8,
+   "prompt": "heavy rainfall in the forest",
+   "takes": [
+    "558a59ca-7145-4eef-bab0-8ec246e3c5b7",
+    "5e8d5a1f-5e08-4bf4-b8fd-bedb2f602909",
+    "84246a9d-8b11-4232-a779-b8109c690ca6"
+   ]
+  },
+  "bed_roof": {
+   "type": "bed",
+   "steady": 0.7,
+   "prompt": "rain drumming on a metal roof heard from inside an empty warehouse, with drips echoing, continuous",
+   "takes": [
+    "f165696a-b172-4d3b-9618-5008c3910bef",
+    "03e9eaf7-d61e-4d43-b2c5-f35463038ffd"
+   ]
+  },
+  "bed_storm": {
+   "type": "bed",
+   "steady": 0.6,
+   "prompt": "strong storm wind roaring through tall trees, branches swaying, continuous, no thunder | howling wind blowing hard",
+   "takes": [
+    "20fa8331-9cb7-43c8-8a14-4513137c5b6e",
+    "f550e3e5-e3b3-42ec-be24-3ce19f4c8489",
+    "9355ab54-8784-4c71-8f77-c98f8157d7d5"
+   ]
+  },
+  "bed_snow": {
+   "type": "bed",
+   "steady": 0.7,
+   "prompt": "soft cold winter wind over a snowy field, muffled and quiet, continuous",
+   "takes": [
+    "94368647-7fab-41d9-8b02-ef3bb8013bbf",
+    "cd3102e8-a0b7-4abe-a083-1334df26821f"
+   ]
+  },
+  "music_day1": {
+   "type": "music",
+   "prompt": "sparse cinematic ambient score for a quiet misty valley of ancient giant machines: solo cello, felt piano, warm pads",
+   "takes": [
+    "6ab2e817-abb2-5c7c-ae74-8a006fa8a563"
+   ]
+  },
+  "music_day2": {
+   "type": "music",
+   "prompt": "sparse cinematic ambient score for a quiet misty valley of ancient giant machines: solo cello, felt piano, warm pads",
+   "takes": [
+    "04c1df56-71c3-5445-8b1d-b4f68fe2ce39"
+   ]
+  },
+  "music_night1": {
+   "type": "music",
+   "prompt": "dark night ambient score: low bowed metal, glassy tones, soft sub drone",
+   "takes": [
+    "0634ada5-f850-5bd1-995f-c732c3113b07"
+   ]
+  },
+  "music_night2": {
+   "type": "music",
+   "prompt": "dark night ambient score: low bowed metal, glassy tones, soft sub drone",
+   "takes": [
+    "aed563eb-ccc2-5673-8b1d-5b9633b119bd"
+   ]
+  },
+  "music_storm": {
+   "type": "music",
+   "prompt": "ominous storm score: low brass swells, far taiko, tense string clusters",
+   "takes": [
+    "26d84fb6-898c-5a0b-9a29-046263e51aa7"
+   ]
+  },
+  "music_sky": {
+   "type": "music",
+   "prompt": "soaring cinematic flight theme: warm strings and french horns over airy pads",
+   "takes": [
+    "7ccd73d6-877e-5988-acd6-cfaadd4c4839"
+   ]
+  }
+ }
+}
