@@ -1450,3 +1450,19 @@ belly were the drips, a pixel wide far off and as bright as near. The grey over 
 fog (`25_weather.js` `fog: 0.0085`), not a rain layer: `?off=rainfar` left it as it was.
 WebGPU stills under SwiftShader drop the device on the third frame or so (`Instance dropped`): judge the rain on the
 WebGL stills and check WebGPU with `site-check.mjs --webgpu`.
+
+## Faults a player met and no check could: nothing drove the page live (2026-12-21)
+
+Every check looked at the machines, the frames or the page's load; none pressed a key. `scripts/play-check.mjs` does, on a
+clock it holds and steps. What the faults had in common:
+
+- **An object kept is an object that can be replaced.** The key handler kept `P.keys`; the film gives its hand a new one:
+  after one film the keyboard wrote into the old object and the walk was dead. Read shared state when it is needed.
+- **A mode that ends must put back everything it can have changed.** A film skipped on a deck left the walker riding; wings
+  folded in the air left the view changed. `P.grounded()` is the one place that puts a walker on its feet.
+- **A held key repeats; a page that loses the focus never hears the key come up.** A shortcut acts on a fresh press only,
+  never with Ctrl or ⌘ down, and `P.release()` lets everything go on blur, on a hidden page and under the menu.
+- **A solid without a height is a wall to the sky.** A pier's box stopped whoever walked the deck above it. A solid now ends
+  under the floor over it (`lidOf`), or says `{ top }` or `{ base }`; `{ y0, y1 }` still means its top can be stood on.
+- **A film keeps the rules it was shot with.** The walker's new footing is off while `P.cineHand` or `LR.RENDER` is set
+  (`filmed()`), so shots and stills stay as they were.

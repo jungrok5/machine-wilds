@@ -38,16 +38,18 @@ V.ruins = () => {
   { const H = V.hall, g = new LR.Geo(), y = H.y, bx = 6, bz = 7, nx = 4, nz = 2, x0 = H.x - (nx * bx) / 2, z0 = H.z - (nz * bz) / 2, fh = 4.4, col = 0.55;
     g.aoFn = (lx, ly) => 0.55 + 0.45 * LR.sat((ly - y) / 1.4);
     g.mat('slab', { seed: 4 }); g.box(H.x, y + 0.08, H.z, nx * bx + 1.2, 0.3, nz * bz + 1.2, { soft: 0.05 });
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const gone = (i === 3 && j === 0) || (i === 4 && j === 1); const hh = gone ? fh * (0.5 + r() * 0.3) : fh * 2; g.mat('concrete', { seed: i * 7 + j }); g.box(x0 + i * bx, y + hh / 2, z0 + j * bz, col, hh, col, { soft: 0.1 }); W.solidBox(x0 + i * bx, z0 + j * bz, col / 2 + 0.05, col / 2 + 0.05); if (gone) rebar(g, x0 + i * bx, y + hh, z0 + j * bz, [0.2, 1, 0.1], 6, 1.1, [0.4, 0.1, 0.4]); }
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const gone = (i === 3 && j === 0) || (i === 4 && j === 1); const hh = gone ? fh * (0.5 + r() * 0.3) : fh * 2; g.mat('concrete', { seed: i * 7 + j }); g.box(x0 + i * bx, y + hh / 2, z0 + j * bz, col, hh, col, { soft: 0.1 }); W.solidBox(x0 + i * bx, z0 + j * bz, col / 2 + 0.05, col / 2 + 0.05, 0, { top: y + hh }); if (gone) rebar(g, x0 + i * bx, y + hh, z0 + j * bz, [0.2, 1, 0.1], 6, 1.1, [0.4, 0.1, 0.4]); }
     // beams of both floors where their columns stand; the first floor's slab over the two western bays
     for (const lv of [1, 2]) { g.mat('concrete', { seed: 40 + lv }); for (let j = 0; j <= nz; j++) g.box(H.x - bx * (lv === 2 ? 0.5 : 0), y + fh * lv - 0.3, z0 + j * bz, nx * bx - (lv === 2 ? bx : 0), 0.6, 0.4, { soft: 0.1 }); for (let i = 0; i <= (lv === 2 ? 2 : nx); i++) g.box(x0 + i * bx, y + fh * lv - 0.3, H.z, 0.4, 0.6, nz * bz, { soft: 0.1 }); }
     g.mat('slab', { seed: 9 }); g.box(x0 + bx, y + fh + 0.1, H.z, bx * 2, 0.22, nz * bz, { soft: 0.05 }); g.box(x0 + bx * 0.75, y + fh * 2 + 0.1, H.z - bz * 0.5, bx * 1.5, 0.22, bz, { soft: 0.05 });
+    // what the walker stands on: the floor slab, and — come down on them out of the air — the slab of the first floor and of the roof
+    for (const [fx, fz, hx, hz, fy] of [[H.x, H.z, nx * bx / 2 + 0.6, nz * bz / 2 + 0.6, y + 0.23], [x0 + bx, H.z, bx, nz * bz / 2, y + fh + 0.21], [x0 + bx * 0.75, H.z - bz * 0.5, bx * 0.75, bz / 2, y + fh * 2 + 0.21]]) W.floors.push({ x: fx, z: fz, hx, hz, yaw: 0, c: 1, s: 0, h: () => fy, walk: true });
     // the roof slab that came down: one end still on its beam
     g.at(x0 + bx * 3.1, y + fh * 0.95, H.z + 1, 0.06, 0, -0.62); g.mat('slab', { seed: 12 }); g.box(0, 0, 0, bx * 1.9, 0.24, nz * bz * 0.8, { soft: 0.05 }); rebar(g, bx * 0.95, 0, 0, [1, 0.2, 0], 12, 1.3, [0.1, 0.2, nz * bz * 0.7]); g.pop(); W.solidBox(x0 + bx * 3.1, H.z + 1, 3.6, 5, 0.06);
     // infill walls with window holes on the north and west sides (concrete panels), what is left of them
     const panel = (px, pz, len, along, hgt, holes) => { g.mat('concrete', { seed: (px * 3 + pz) & 255, tint: '#d8d4cc' }); const ax = along === 'x'; let c = -len / 2; for (const [a, b] of [...holes, [len / 2, len / 2]]) { if (a > c) g.box(px + (ax ? (c + a) / 2 : 0), y + hgt / 2, pz + (ax ? 0 : (c + a) / 2), ax ? a - c : 0.22, hgt, ax ? 0.22 : a - c, { soft: 0.05 }); c = b; }
       for (const [a, b] of holes) { g.box(px + (ax ? (a + b) / 2 : 0), y + 0.5, pz + (ax ? 0 : (a + b) / 2), ax ? b - a : 0.22, 1.0, ax ? 0.22 : b - a, { soft: 0.05 }); if (hgt > 3) g.box(px + (ax ? (a + b) / 2 : 0), y + hgt - 0.5, pz + (ax ? 0 : (a + b) / 2), ax ? b - a : 0.22, 1.0, ax ? 0.22 : b - a, { soft: 0.05 }); }
-      W.solidBox(px, pz, ax ? len / 2 : 0.15, ax ? 0.15 : len / 2); };
+      W.solidBox(px, pz, ax ? len / 2 : 0.15, ax ? 0.15 : len / 2, 0, { top: y + hgt }); };
     for (let i = 0; i < nx; i++) if (i !== 2) panel(x0 + i * bx + bx / 2, z0, bx - col, 'x', i === 3 ? 2.2 : fh - 0.6, [[-1.4, 1.4]]);
     panel(x0, z0 + bz / 2, bz - col, 'z', fh - 0.6, [[-1.6, 1.6]]); panel(x0, z0 + bz * 1.5, bz - col, 'z', fh - 0.6, [[-1.8, 0.2]]);
     // roofing sheets: some still fixed over the western bays, some hanging, some on the floor

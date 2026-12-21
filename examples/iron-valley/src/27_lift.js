@@ -36,7 +36,7 @@ V.lift = () => {
     if (fr < 0.05) return null;
     return fr < 0.97 ? { state: 'wait', label: say.near, sub: say.nearSub, at: floor, range: 6, see: 90, mark: say.mark } : { state: 'ready', label: say.board, sub: say.boardSub, at: floor, range: 3.4, see: 90, mark: say.mark }; } });
   P.hooks.push(() => {
-    if (P.ride) return; const c = W('lift_cage'); if (!c) return; const fr = lift(); if (fr < 0.05) return;
+    if (P.ride || P.flying) return; const c = W('lift_cage'); if (!c) return; const fr = lift(); if (fr < 0.05) return;
     const l = toLocal(c, P.x, P.y, P.z), d = Math.hypot(l[0], l[2]); if (d > 26 || Math.abs(l[1] - FLOOR) > 6) return;
     if (fr < 0.97) return;
     const inside = Math.abs(l[0]) < IN + 0.5 && Math.abs(l[2]) < IN + 0.3 && Math.abs(l[1] - FLOOR) < 0.9;
