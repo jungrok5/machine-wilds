@@ -16,7 +16,7 @@ if (one) {   // (one build: every picture as raw RGBA in one file)
   writeFileSync(one, Buffer.concat(all.map((b) => Buffer.from(b, 'base64')))); await browser.close(); process.exit(0);
 }
 mkdirSync(out, { recursive: true }); const pass = args.slice(2).filter((a, i, l) => a !== '--out' && l[i - 1] !== '--out'), me = fileURLToPath(import.meta.url);
-const kids = []; for (const g of ['SIGINT', 'SIGTERM']) process.on(g, () => { for (const p of kids) p.kill(g); process.exit(1); });      /* (stopped, it does not leave its browsers behind) */
+const kids = []; process.on('exit', () => { for (const p of kids) if (p.exitCode === null) p.kill(); }); for (const g of ['SIGINT', 'SIGTERM']) process.on(g, () => { for (const p of kids) p.kill(g); process.exit(1); });      /* (stopped, it does not leave its browsers behind) */
 const run = (d, f) => new Promise((ok, no) => { const p = spawn('node', [me, resolve(d), resolve(d), ...pass, '--one', f], { stdio: ['ignore', 'inherit', 'inherit'] }); kids.push(p); p.on('exit', (c) => (c ? no(new Error(d + ' did not draw')) : ok())); });
 const fa = join(out, 'before.bin'), fb = join(out, 'after.bin'); if (args.includes('--again')) await run(args[1], fb); else await Promise.all([run(args[0], fa), run(args[1], fb)]);      /* (--again: the first build's pictures are kept from the last run) */
 const A = readFileSync(fa), Bf = readFileSync(fb), n = w * h, sz = n * 4, names = opt('shots', DEF).split('|').flatMap((s) => [s + ' · still', ...Array.from({ length: steps }, (_, i) => s + ' · live, turning ' + (i + 1))]); let bad = 0;
