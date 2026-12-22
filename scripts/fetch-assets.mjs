@@ -7,7 +7,7 @@
 // and assets/CREDITS.md.  Nothing here is committed: assets/ is in .gitignore; run this after cloning.
 // Uses curl (it honours proxies and system certificates); Node 18+.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve, dirname, basename, relative } from 'node:path';
 const args = process.argv.slice(2), dir = resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.');
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i > -1 ? args[i + 1] : d; }, force = args.includes('--force');
@@ -17,6 +17,8 @@ const API = 'https://api.polyhaven.com', UA = 'machine-wilds-fetch/1.0';
 const curl = (url, out) => execFileSync('curl', ['-sS', '-L', '--fail', '--retry', '3', '-m', '300', '-A', UA, ...(out ? ['-o', out] : []), url], { maxBuffer: 1 << 28 });
 const json = (url) => JSON.parse(curl(url).toString());
 const get = (url, out) => { if (!force && existsSync(out) && statSync(out).size > 0) return false; mkdirSync(dirname(out), { recursive: true }); curl(url, out); return true; };
+const json1 = (f) => JSON.parse(readFileSync(f, 'utf8'));
+if (args.includes('--sounds-only')) { const f = join(dir, 'assets', 'manifest.json'), m = json1(f); soundsInto(m); writeFileSync(f, JSON.stringify(m, null, 1)); process.exit(0); }
 const manifest = { source: 'Poly Haven (https://polyhaven.com), CC0', res, textures: {}, models: {}, atlases: {} }, credits = [];
 // the box of every root object of a glTF (after its nodes' transforms) and its triangles: [{ min, max, tris }, …]
 const boxes = (file) => { const j = JSON.parse(readFileSync(file, 'utf8')), bufs = (j.buffers || []).map((b) => readFileSync(join(dirname(file), b.uri)));
@@ -51,6 +53,11 @@ for (const entry of want.textures || []) {
 //   { "id": "depot_van", "local": "models/depot_van/depot_van.gltf", "name": "…", "by": "…" }
 // it is measured like a fetched one; the page reads it from the realm's folder, or with --cdn from jsDelivr's copy of the
 // repository (as it is on main, or at --ref <commit>: a commit already pushed, so the page works before it is merged)
+// (--sounds-only: write just this part into the manifest that is there)
+function soundsInto(m) { const root = resolve(dirname(new URL(import.meta.url).pathname), '..'), base = 'https://cdn.jsdelivr.net/gh/jungrok5/machine-wilds@' + opt('ref', 'main') + '/'; m.sounds = {}; let n = 0;
+  for (const from of [join(root, 'sounds'), join(dir, 'sounds')]) { const tab = join(from, 'sounds.json'); if (!existsSync(tab)) continue; mkdirSync(join(dir, 'assets', 'sounds'), { recursive: true });
+    for (const [k, e] of Object.entries(json1(tab))) { copyFileSync(join(from, e.file), join(dir, 'assets', 'sounds', e.file)); n += statSync(join(from, e.file)).size; m.sounds[k] = Object.assign({}, e, { file: 'assets/sounds/' + e.file, url: base + relative(root, join(from, e.file)).split('\\').join('/') }); } }
+  console.log(`${Object.keys(m.sounds).length} sounds  ${(n / 1e6).toFixed(1)} MB (the page reads each when it is first heard)`); }
 const REPO = 'https://cdn.jsdelivr.net/gh/jungrok5/machine-wilds@' + opt('ref', 'main') + '/' + relative(resolve(dirname(new URL(import.meta.url).pathname), '..'), dir).split('\\').join('/') + '/';
 for (const entry of (want.models || []).filter((m) => m && m.local)) {
   const e = entry, id = e.id, main = join(dir, e.local); if (!existsSync(main)) { console.error(`model ${id}: ${e.local} is not there`); continue; }
@@ -98,6 +105,9 @@ for (const e of want.atlases || []) {
   manifest.atlases[key] = m; credits.push(`- foliage atlas **${info.name}** (\`${id}\`, ${map}) by ${Object.keys(info.authors || {}).join(', ') || 'Poly Haven'} — https://polyhaven.com/a/${id} — CC0`);
   console.log(`atlas ${key}  diff alpha  ${ares}`);
 }
+// the sounds (sounds/, baked by scripts/sound/bake.py): the engine's own library, and a realm's own sounds/ over it — copied beside
+// the page's other files, or with --cdn read from jsDelivr's copy of the repository like the models above
+soundsInto(manifest);
 manifest.bytes = bytes;                                                     // what the page will load: shown before it does, inside a frame
 mkdirSync(join(dir, 'assets'), { recursive: true });
 writeFileSync(join(dir, 'assets', 'manifest.json'), JSON.stringify(manifest, null, 1));

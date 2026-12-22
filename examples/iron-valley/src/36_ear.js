@@ -6,6 +6,7 @@ LR.on('built', () => {
   // the hall: the two western bays under the floor that still holds, the rest under what is left of the roof (20_ruins)
   const H = V.hall; if (H) { const x0 = H.x - 12, z0 = H.z - 7, sm = LR.sm;
     ear.shelter = (x, y, z) => { if (y > H.y + 4.2 || y < H.y - 1) return 0; const inZ = sm(-0.8, 0.8, z - z0) * sm(-0.8, 0.8, z0 + 14 - z); return inZ * Math.max(sm(-0.8, 0.8, x - x0) * sm(-0.8, 0.8, x0 + 12 - x), 0.45 * sm(-0.8, 0.8, x - x0) * sm(-0.8, 0.8, x0 + 24 - x)); }; }
+  // (each tube a source of its own: lib/85_audio gives the nearest two a voice)
   for (const l of W.lights || []) if (l.kind === 'tube') W.sounds.push({ x: l.x, y: l.y, z: l.z, kind: 'tube', r: 9, gain: l.flicker > 0.5 ? 1 : 0.55 });
   // the lift (27_lift: Ridge's 'lift' extra, 0 up in the belly … 1 down on the ground)
   ear.add((h) => { const u = LR.mech.units.find((x) => x.name === 'Ridge'); if (!u || !u.pose || !u.pose.W) return; const c = u.pose.cmd, cage = u.pose.W.lift_cage; if (!cage) return;
