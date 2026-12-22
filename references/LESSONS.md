@@ -1540,3 +1540,18 @@ clock it holds and steps. What the faults had in common:
   whose places settle themselves (`V.tapeSpots`: dry, level, clear, off the machines' ways) before the plants grow round them.
 - *A generated radio take may have a voice in it.* The owner's rule keeps generated voices out of the repository: ask for warble and morse.
 - *The scoring stills are WebGL.* The live desktop page has the deep look by day: score what a visitor sees (SCORECARD.md).
+
+## The shore, the far country, the sky and what steel mirrors (2026-12-22)
+
+- *A shore is a band, not a line.* The water's own sheet goes on under the banks, so its shader draws the wet ground too: how high the bank
+  stands over the water, with a frayed reach of 5–22 cm, darkens what is already in the picture. Foam joined up along the edge is a chalk line round a pond: crumbs or nothing.
+- *Past thirty metres a scan is its mean.* The grain that makes ground ground has melted by then, and a bank is brown dough. The middle
+  distance needs its own, larger litter (half a metre to four), in tone and in the normal.
+- *A power curve on a ridge makes witches' hats.* Raised to 2.3 the summits bend up; above the shoulder the curve runs on straight and ridged noise breaks it into arêtes.
+- *A noise that lives between 0.65 and 0.95 shapes nothing.* The clouds were the coverage map's outline, cut out, because their shape noise was nearly
+  a constant. Look at a field's real range before building on it, and spread it. An overcast is the other case: one deck, evenly lit from inside.
+- *What a flank mirrors in a valley is wood, and a belly mirrors ground.* The environment map holds sky only, and `abs(R.y)` even turned the ground
+  into sky: every hull wore a rim of blue. A horizon of dark wood to seventeen degrees and earth below it (`75_post`, `land`) took the plastic off the machines.
+- *An effect made at night must be looked at at noon.* The fault's arcs lit a hull blue from end to end in full sun. A light of the machine's own is scaled by `LR.sky.night`.
+- *A window on a wall is a sticker until it has a frame, a sill and a bar.* Those are also what tells how big the thing is.
+- *A scan that arrives late comes up through the dither that already ends its range* (`47_models`, `d.born`): nothing pops.
