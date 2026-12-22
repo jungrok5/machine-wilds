@@ -1518,3 +1518,15 @@ clock it holds and steps. What the faults had in common:
 - *A check that dies with "browser has been closed" was stopped from outside*: here by the time limit put round it while two more browsers ran. Read the log's last good line before the stack.
 - *A lawn in the rain is not a mirror.* The bare ground's wet gloss lay under the grass too, and at a low angle threw the grey sky back: the
   turf between the blades looked like frost on every tier, and like snow on the low one, where the blades are few. Turf keeps its roughness.
+
+## Snow on needles, and keys that move (2026-12-22)
+
+- *Snow painted on a card is paper; snow that closes its gaps is snow.* Every needle white to its tip was a cut-out. The mask comes
+  from how covered the card is round there (its own coverage four mips down) and is worked out **before** the alpha test, so the
+  heap fills the spaces between needles; the tips stay green. It ends round before the cell does, or it ends in a ruled line.
+- *Derivatives stay out of branches.* `dFdx` inside an `if` is refused or undefined in WGSL: take them at the top of the shader.
+- *A key is known by what it does.* `LR.set.code()` turns the pressed key into its action at the one place keys are read; a swap,
+  never a list, so no action is ever left without a key. The key that sets it is swallowed on the way up too: Space would press the
+  focused button again.
+- *Large type is a layout, not a scale.* Notices placed under a block by a pixel number go over it as soon as its words wrap:
+  the number follows `--ts`, and `play-check` looks at the glass at 1.4.
