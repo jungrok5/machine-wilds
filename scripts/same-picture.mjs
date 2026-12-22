@@ -1,7 +1,7 @@
 // machine-wilds · same-picture.mjs — do two builds of a realm draw the same pictures?  For a change that is meant to be seen by no
 // one (speed, memory): each shot as a still, then the eye turned and walked live from there, frame by frame, the way the page
 // runs between two shadow updates.  Both builds are stepped by the same clock, so what differs is the change.
-//   node scripts/same-picture.mjs <realm before> <realm after> [--shots "cam=…;tod=…|…"] [--size 640x360] [--q "…"] [--webgpu] [--out dir]
+//   node scripts/same-picture.mjs <realm before> <realm after> [--shots "cam=…;tod=…|…"] [--frames 8] [--size 640x360] [--q "…"] [--webgpu] [--out dir]
 // Prints for every picture the mean difference (of 255), the share of pixels off by more than 8 and by more than 32, and writes
 // before / after / difference × 8 side by side for the ones that fail.  Fails over 1 ‰ of pixels off by more than 32.
 import { spawn } from 'node:child_process'; import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'; import { join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -12,11 +12,12 @@ if (one) {   // (one build: every picture as raw RGBA in one file)
   const { open, parseShot } = await import('./render.mjs'), { browser, page } = await open(), all = [];
   const get = (o, live, turn) => page.evaluate(async ([o, live, turn]) => { const LR = window.realm.LR, c = window.realm.canvas; LR.RENDER = !live; if (turn) { const cam = LR.cam; cam.rotation.y -= turn; cam.position.x += 0.07; } window.realm.shot(o); const u = c.toDataURL('image/png'), im = new Image(); im.src = u; await im.decode();
     const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, k.width, k.height).data; let s = ''; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode(...d.subarray(i, i + 32768)); return btoa(s); }, [o, live, turn]);
-  for (const s of opt('shots', DEF).split('|')) { const o = parseShot(s); all.push(await get(Object.assign({ frames: 8 }, o), false, 0)); await get(Object.assign({}, o, { frames: 6 }), true, 0); for (let i = 0; i < steps; i++) all.push(await get({ frames: 1, keep: 1 }, true, [0.02, 0.05, 0.12, 0.3, 0.02][i])); }
+  for (const s of opt('shots', DEF).split('|')) { const o = parseShot(s); all.push(await get(Object.assign({ frames: +opt('frames', 8) }, o), false, 0)); await get(Object.assign({}, o, { frames: 6 }), true, 0); for (let i = 0; i < steps; i++) all.push(await get({ frames: 1, keep: 1 }, true, [0.02, 0.05, 0.12, 0.3, 0.02][i])); }
   writeFileSync(one, Buffer.concat(all.map((b) => Buffer.from(b, 'base64')))); await browser.close(); process.exit(0);
 }
 mkdirSync(out, { recursive: true }); const pass = args.slice(2).filter((a, i, l) => a !== '--out' && l[i - 1] !== '--out'), me = fileURLToPath(import.meta.url);
-const run = (d, f) => new Promise((ok, no) => { const p = spawn('node', [me, resolve(d), resolve(d), ...pass, '--one', f], { stdio: ['ignore', 'inherit', 'inherit'] }); p.on('exit', (c) => (c ? no(new Error(d + ' did not draw')) : ok())); });
+const kids = []; for (const g of ['SIGINT', 'SIGTERM']) process.on(g, () => { for (const p of kids) p.kill(g); process.exit(1); });      /* (stopped, it does not leave its browsers behind) */
+const run = (d, f) => new Promise((ok, no) => { const p = spawn('node', [me, resolve(d), resolve(d), ...pass, '--one', f], { stdio: ['ignore', 'inherit', 'inherit'] }); kids.push(p); p.on('exit', (c) => (c ? no(new Error(d + ' did not draw')) : ok())); });
 const fa = join(out, 'before.bin'), fb = join(out, 'after.bin'); if (args.includes('--again')) await run(args[1], fb); else await Promise.all([run(args[0], fa), run(args[1], fb)]);      /* (--again: the first build's pictures are kept from the last run) */
 const A = readFileSync(fa), Bf = readFileSync(fb), n = w * h, sz = n * 4, names = opt('shots', DEF).split('|').flatMap((s) => [s + ' · still', ...Array.from({ length: steps }, (_, i) => s + ' · live, turning ' + (i + 1))]); let bad = 0;
 if (A.length !== Bf.length) { console.log('FAIL the two drew different numbers of pictures'); process.exit(1); }
