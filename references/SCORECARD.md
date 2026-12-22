@@ -27,3 +27,22 @@ FEEDBACK.md). This is the sheet. The rules that keep it honest:
 
 ## Scores
 
+### 2026-12-22 · baseline (the build of PR #46 with the first journey), scored by an independent reviewer
+
+| category | score | why not 10 |
+|---|---|---|
+| Land and ground | 5.5 | middle distance is bare brown mounds; pebbles read as holes; a slab ends in a hard line |
+| Plants | 4.5 | broadleaf crowns are torn sheets with holes; the shrub at the lens is crumpled paper; trunks meet the soil in a clean cut |
+| Light, air, weather | 5.0 | backlit trees go cream; dusk and night near black; rain changes surfaces little |
+| Machines: build | 6.0 | up close: bare planes, one rust, blobs for brush |
+| Machines: motion | 6.5 (provisional) | contact proven by the gym; weight and character not judged without clips |
+| The walker | 5.5 | small, plain, unreadable at dusk; no gesture at a relay |
+| Sound | 6.0 (provisional) | placement measured, nobody has listened; few takes of some kinds |
+| Things to do | 3.5 | six identical presses, no obstacle, no consequence, no reward |
+| Glass and comfort | 6.0 | a red alarm that means nothing; lines overlap on a phone; no remapping, no text size |
+| Steadiness | 5.5 | never measured on a real card; 5.1 M triangles in some views; no hour-long run |
+| **mean** | **5.4** | |
+
+The reviewer's word on the goal: 9.5 is not credible for this kind of work. Sound and steadiness are capped at 9 until people have listened
+and a real card has been measured; things to do, land, plants and machines at 9 and over take authored content of another scale.
+

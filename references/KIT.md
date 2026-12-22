@@ -221,6 +221,11 @@ end the realm writes (`finale()`), a line of what is next under the walker's pan
 browser. `at` / `top` are functions, so a relay may ride on a machine; `P.useFirst` gives it the use key before what carries the
 walker. `examples/iron-valley/src/34_relays.js` is the example; `play-check.mjs --only journey` walks it through.
 
+A relay may want something first: `needs()` says what is missing, `step` is another thing to use before it (the depot's generator),
+`boot` is how many seconds it takes to come up while the walker stays by it and no machine looks (a lamp put out after dark halves
+how far they see). Each relay awake makes the wings' charge last longer, and from `callAt` relays on the walker can call (Y, or the
+menu): the nearest machine turns its head and answers. A machine recorded during its `act` gets a star in the log.
+
 **Settings** (`lib/87_settings.js`): volume, music volume, look speed, inverted look, camera movement (a quarter when the system
 asks for reduced motion): `LR.set.v`, `LR.set.to(key, value)`, kept in the browser.
 

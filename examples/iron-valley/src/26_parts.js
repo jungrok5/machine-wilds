@@ -138,7 +138,8 @@ V.parts = {
       k.mat('shell'); k.loft('x', [[-0.13, 0.08, 0.1, 0.02, 0, 3], [0.02, 0.125, 0.135, 0.03, 0, 3], [0.2, 0.12, 0.125, 0.03, 0, 3], [0.32, 0.07, 0.09, 0.03, 0, 3]], { sides: 12, from: -0.55 * Math.PI, to: 0.55 * Math.PI, caps: false });
       k.mat('joint'); k.along([0.31, -0.01, 0], [1, -0.06, 0], (g2) => { g2.lathe(0, 0, [[0.062, -0.02], [0.074, 0.01], [0.066, 0.035]], { sides: k.n(12) }); }); if (k.fine) { k.mat('dark'); g.tube([[-0.05, 0.15, 0.05], [-0.07, 0.3, 0.055]], [0.005, 0.002], { sides: 4 }); for (const s of [-1, 1]) k.hose([[-0.13, -0.04, s * 0.05], [-0.2, -0.12, s * 0.055], [-0.22, -0.24, s * 0.05]], 0.008); }
     });
-    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 16, cone: 17, range: 60, lens: 0.06, proud: 0.012 });
+    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 24, cone: 23, range: 60, lens: 0.06, proud: 0.012 });
+    k.lamp('head', { name: 'spill', at: [0.3, -0.05, 0], dir: [0.55, -0.83, 0], color: [1.0, 0.84, 0.64], power: 1.5, cone: 62, range: 11, lens: 0.012, glow: 0.2 });      /* what spills from it: the ground round the feet, so a step is seen before it is taken */
     for (const s of [-1, 1]) k.lamp('head', { at: [0.2, 0.06, s * 0.118], dir: [0.5, 0, s], color: [1, 0.5, 0.14], power: 0.3, range: 4, lens: 0.016, glow: 0.7 });
     k.lamp('body', { at: [-0.985, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.02, glow: 0.6 });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });
@@ -174,8 +175,12 @@ V.parts = {
     k.neckLinks({ width: 1.4, style: 'girder' });
     k.bone('head', (g) => { k.mat('frame'); k.loft('x', [[-0.6, 0.66, 0.8, 0, 0, 4], [0.6, 0.82, 0.98, 0, 0, 4], [1.9, 0.58, 0.76, -0.1, 0, 4], [2.45, 0.34, 0.52, -0.18, 0, 3]], { sides: 14 });
       k.mat('shell'); k.loft('x', [[-0.55, 0.74, 0.9, 0.08, 0, 3], [0.6, 0.92, 1.08, 0.1, 0, 3], [1.9, 0.63, 0.82, 0.03, 0, 3]], { sides: 14, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false }); k.mat('dark'); g.box(1.5, -0.55, 0, 1.5, 0.18, 1.15, { soft: 0.3 });
-      for (const s of [-1, 1]) { k.hose([[-0.6, -0.26, s * 0.4], [-1.1, -0.6, s * 0.44], [-1.2, -1.0, s * 0.4]], 0.06); } k.grille([0.5, 0.0, 1.0], [0, 0, 1], 0.9, 0.36, { up: [0, 1, 0] }); k.grille([0.5, 0.0, -1.0], [0, 0, -1], 0.9, 0.36, { up: [0, 1, 0] }); });
-    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.72, 0.05, s * 0.88], dir: [0.86, -0.28, s * 0.42], power: 20, cone: 13, range: 80, lens: 0.24, proud: 0.03 });
+      for (const s of [-1, 1]) { k.hose([[-0.6, -0.26, s * 0.4], [-1.1, -0.6, s * 0.44], [-1.2, -1.0, s * 0.4]], 0.06); } k.grille([0.5, 0.0, 1.0], [0, 0, 1], 0.9, 0.36, { up: [0, 1, 0] }); k.grille([0.5, 0.0, -1.0], [0, 0, -1], 0.9, 0.36, { up: [0, 1, 0] });
+      // what forty years of tending left on it: a brow over each eye, a bolted seam round the neck, a grab rail, a jaw's ram and hinge, a line down each cheek, a plate patched on
+      for (const s of [-1, 1]) { k.mat('rust'); g.at(1.95, 0.42, s * 0.78, 0, -0.1, s * -0.35); g.box(0, 0, 0, 0.8, 0.07, 0.42, { soft: 0.3 }); g.pop(); k.pipe([[-0.4, 0.42, s * 0.98], [0.5, 0.3, s * 1.1], [1.35, 0.2, s * 0.94]], 0.045, { role: 'frame' }); k.hose([[1.0, -0.34, s * 0.86], [0.4, -0.62, s * 0.8], [-0.4, -0.4, s * 0.7]], 0.04);
+        k.mat('frame'); g.beam([-0.3, -0.5, s * 0.62], [1.1, -0.62, s * 0.56], 0.1, 0.1); k.rivets([-0.45, 0.62, s * 0.62], [1.7, 0.4, s * 0.55], 12, 0.028, [0, 0.8, s * 0.6]); k.rivets([-0.42, -0.1, s * 0.93], [-0.42, 0.55, s * 0.72], 5, 0.03, [-0.2, 0.1, s]); }
+      k.rail([[-0.3, 0.86, 0.3], [0.6, 1.0, 0.32], [1.4, 0.82, 0.28]], 0.24, [0, 1, 0], { role: 'frame' }); k.hatch([0.55, 0.98, -0.32], [0, 1, 0], 0.7, 0.5, { up: [1, 0, 0], role: 'rust', t: 0.06 }); });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.78, 0.05, s * 0.9], dir: [0.86, -0.28, s * 0.42], power: 20, cone: 13, range: 80, lens: 0.2, proud: 0.12 });
     k.bone('tail', (g) => { k.mat('frame'); g.tube([[0, 0, 0], [0, 1.1, 0], [0, 2.2, 0]], [0.36, 0.22, 0.07], { sides: k.n(8), caps: true }); if (k.mid) { k.mat('rust'); for (const y of [0.3, 0.9, 1.5]) g.box(0, y, 0.2, 0.5 - y * 0.2, 0.3, 0.1, { soft: 0.3 }); } });
   },
   // Crayfish: a shell of overlapping plates the red of old oxide from a spike of a snout to a jointed tail, eight girder legs under

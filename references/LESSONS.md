@@ -1474,3 +1474,19 @@ clock it holds and steps. What the faults had in common:
   under the floor over it (`lidOf`), or says `{ top }` or `{ base }`; `{ y0, y1 }` still means its top can be stood on.
 - **A film keeps the rules it was shot with.** The walker's new footing is off while `P.cineHand` or `LR.RENDER` is set
   (`filmed()`), so shots and stills stay as they were.
+
+## Leaves that were sheets, and crowns that went cream (2026-12-22)
+
+- A spray card painted with leaves until it is full is a sheet of paper with a ragged edge, whatever the lighting does. The broadleaf
+  cells were at nearly full cover: `twigs` 6, `leafStep` 0.075 and `leafFill` 0.6 leave air between the leaves, `leafTurn` 0.6 draws some
+  turned away (narrower) and each in its own light, `tilt` 0.8 stops the cards lying in one plane. More, smaller cards came second.
+- Crowns against the sun turned cream though the back light through leaves was green: it was the leaf's own specular at a grazing angle,
+  uncoloured, added on every card of a crown. A crown far off is leaves in each other's shade: its shine now fades with distance and
+  against the sun (`75_post`, the direct light). Turning layers off one at a time (`scripts/what-draws.mjs`) ruled out five others first;
+  the white seen through a crown at dusk was only the sky round the sun.
+- Snow by the card's slope whitened whole sprays into paper cut-outs. It is broken up by a noise fixed on the card.
+- What fades near the lens goes leaf by leaf (the leaf's id), not by screen noise: a stippled spray is worse than a near one.
+- One use key, several owners: what stands beside the walker asks first (`P.useFirst`), then what carries it. On Ridge's deck the key
+  climbed down instead of waking the relay.
+- An option of a script that shares `render.mjs` must not be called `--out`: that makes a folder of its value.
+
