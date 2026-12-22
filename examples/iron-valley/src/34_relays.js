@@ -14,8 +14,8 @@ V.relays = () => {
     { id: 'lookout', name: 'Lookout relay', hint: 'on the rock above the valley', x: V.lookout.x + 3.5, z: V.lookout.z + 5, yaw: 0.6 },
     { id: 'viaduct', name: 'Viaduct relay', hint: 'beyond the broken span: thirty-six metres of nothing, and you have wings', x: D.x + 3.4, z: -30, yaw: -1.2, y: D.y + 0.02 },
     { id: 'depot', name: 'Depot relay', hint: 'behind the workshop; its generator feeds it', x: V.hall.x - 16.5, z: V.hall.z + 3, yaw: 1.4 },
-    { id: 'tarn', name: 'Tarn relay', hint: 'its cells are flat: a Crane going by charges them', x: T.x - 31, z: T.z + 13, yaw: 0.2 },
-    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and stops while a Porter looks', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }];
+    { id: 'tarn', name: 'Tarn relay', hint: 'its cells are flat: a Crane charges them, passing by or called', x: T.x - 31, z: T.z + 13, yaw: 0.2 },
+    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and dies down while a machine sees you: hide', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }];
   const relays = spots.map((s) => { const y = s.y === undefined ? L.h(s.x, s.z) : s.y, g = new LR.Geo(); V.mast(g, s.x, y, s.z, s.yaw); W.add(g, { name: 'relay-' + s.id, double: true }); W.solidBox(s.x, s.z, 0.6, 0.6, s.yaw, s.y === undefined ? { top: y + 5 } : { y0: y - 0.4, y1: y + 5 });
     const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lamp = [s.x - 0.2 * n, y + 5.6, s.z - 0.2 * c]; return { id: s.id, name: s.name, hint: s.hint, at: () => [s.x, y, s.z], top: () => lamp }; });
   const body = (name) => { const u = M.units.find((q) => q.name === name); return u && u.pose && u.pose.W ? u.pose.W.body : null; }, on = (name, p) => () => { const B = body(name); return B ? M.apply(B, p) : null; };
@@ -23,8 +23,10 @@ V.relays = () => {
   // the depot's: the generator by the camp (30_details puts it there) has to run
   Object.assign(by('depot'), { needs: () => (LR.journey.state.steps.generator ? null : { label: 'No power', sub: 'the generator in the workshop feeds it' }),
     step: { id: 'generator', at: [C.x - 3.2, C.y + 0.4, C.z - 2.6], label: 'Start the generator', sub: 'it has fuel for the relay behind the hall', mark: 'Generator', said: 'The generator runs', done: (first) => { if (first && LR.audio && LR.audio.ready) LR.audio.play('relay', { p: [C.x - 3.2, C.y + 0.4, C.z - 2.6], gain: 0.9, rate: 0.7 }); V.generator = [C.x - 3.2, C.y + 0.4, C.z - 2.6]; } } });
-  // the tarn's: a Crane within fifty metres charges it, once
-  { const s = spots.find((q) => q.id === 'tarn'); let full = false; by('tarn').needs = () => { if (LR.journey.state.steps.tarn || full) return null; const d = near('Crane', s.x, s.z); if (d < 50) { full = true; LR.journey.state.steps.tarn = 1; LR.journey.save(); LR.hud.toast('A Crane goes by: the cells are charged', 3.4); return null; } return { label: 'Its cells are flat', sub: `a Crane going by charges them · the nearest is ${Math.round(d)} m off` }; }; }
+  // the tarn's: a Crane charges it — one passing within fifty metres while the walker is there to see it, or one that answers a call from there
+  { const s = spots.find((q) => q.id === 'tarn'), r = by('tarn'), S = () => LR.journey.state.steps, here = (P) => Math.hypot(P.x - s.x, P.z - s.z) < 60; const charge = (u) => { if (S().tarn) return; S().tarn = 1; LR.journey.save(); LR.hud.toast(u ? u.name + ' charges the cells' : 'A Crane goes by: the cells are charged', 3.4); };
+    r.needs = () => { if (S().tarn) return null; const P = LR.player, d = near('Crane', s.x, s.z); if (d < 50 && here(P)) { charge(null); return null; } return { label: 'Its cells are flat', sub: `a Crane charges them: ${LR.journey.canCall() ? 'call one' : 'wait for one to pass, or come back when the machines can hear you'} · ${Math.round(d)} m off` }; };
+    r.called = (P, answer) => (!S().tarn && here(P) ? answer(1.1, 400, 1, true, 'Crane', charge) : null); }
   by('yard').boot = 14;
   relays.push({ id: 'ridge', name: 'Ridge’s relay', hint: 'on the giant’s bow deck: ride its lift, or fly', at: on('Ridge', [22, -0.1, -8.2]), top: on('Ridge', [22, 5.5, -8.4]) });
   V.journey = { id: 'iron-valley', callAt: 3, relays, last: { id: 'nimbus', name: 'Nimbus', hint: 'fly up to its deck and send the call', at: on('Nimbus', [-30, V.skyDeck ? V.skyDeck.y : -33, 0]), top: on('Nimbus', [-30, (V.skyDeck ? V.skyDeck.y : -33) + 2, 0]) },
