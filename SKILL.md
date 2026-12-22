@@ -82,6 +82,7 @@ and one standing in the water) is a second, unrelated topic.
 | `scripts/site-check.mjs` | serves `docs/`, opens the walk at 1280 and 390 px, the film and the old address: errors, failed requests, width, the world up, the forward (`--shots <dir>`) |
 | `scripts/play-check.mjs` | drives the walk live as a player does (keys, mouse, pad, fingers, every view, mode and place, the film and after it, the glass at five sizes) on a clock it steps itself: run it after any change to the player, the HUD, the film's hand-over or a solid (`--only <text>`, `--quick`, `--shots <dir>`) |
 | `scripts/view-audit.mjs` | frames in a row of any view, audited for flicker: for a place no film shot shows |
+| `scripts/play-shots.mjs` | pictures of the live game at chosen moments, HUD and all: a player's keys on a held clock (`--do --keys --at --out`); what the walker and its eye do in play is only seen here (`held-clock.mjs`: the clock it shares with `play-check`) |
 | `scripts/what-draws.mjs` | which layer makes a fault: one shot, then the same with one layer off at a time, side by side and named |
 | `scripts/same-picture.mjs` | two builds, the same stills and live frames, pixel against pixel; after any change that should change nothing |
 | `scripts/frame-cost.mjs` · `pass-cost.mjs` · `pose-bench.mjs` · `land-hides.mjs` | what a live frame costs: calls, triangles, JavaScript and memory by layer and function · time by pass · the machines' poses alone · what stands behind the land |

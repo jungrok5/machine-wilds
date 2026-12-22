@@ -153,6 +153,7 @@ gathers a tenth of a second before a hop and gives at the knees after, by how fa
 | `swing: [slowest, quickest]`, `lift: [walk, run]` | swing time (s) · how high the foot is carried (m) |
 | `lean: [walk°, run°]`, `sway`, `roll`, `bob`, `crouch: [walk, run]` | the body's attitude and height through a step |
 | `gather`, `dip`, `tuck`, `breath` | how far it sinks before a hop · how much it gives per m/s of landing · how far the legs fold in the air · the rise of a breath |
+| `probe: [along, up, across]` | where, from the head, its contacts end when they are out: with it the body can touch a thing (`P.touch({ at, … })`, `M.touchReach`): it leans, its neck solves for the thing's height, the `probe` bone slides out, stays, draws back. The gym judges it (within 12 mm, 4 cm back) |
 
 For the gym, the cylinder fit and the cast sheet it walks an **exercise** from a script of key presses (stand · walk · turn
 · run · stop · turn on the spot · back · side · hop · leap), on the realm's land from where it is spawned — the same

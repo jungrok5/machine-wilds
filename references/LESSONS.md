@@ -1501,3 +1501,20 @@ clock it holds and steps. What the faults had in common:
 - White foam all along a bank makes a slab of the water. Scraps, torn by a noise that moves with the current; at the edge itself the water
   is only a wet bank. Plants ask `LR.water.levelAt`, or ferns stand on the bed of the brook.
 - A trunk built of a ring every metre and a half cannot flare: whatever the numbers say, its foot is a cylinder. The foot has rings of its own.
+
+## A gesture that has to touch something, wet that shows, and faces that are plates (2026-12-22)
+
+- *A hand that must land on a thing starts from the touching pose.* Correcting the body toward the terminal while the reach went on threw it at
+  19.8 m/s²; now the pose at the touch is solved first (neck and head for the terminal's height, the body for the last centimetres) and
+  the correction is eased in with the reach. The land under the feet is not flat, so the height is part of the solution: without it the
+  contacts missed by 12–14 cm on a slope. The gym judges it: within 12 mm at the touch, 4 cm back after it.
+- *A place to stand is asked for, not assumed*: one terminal had a rock before it. Terminals are given in pairs and `P.roomAt` picks.
+- *Under a grey sky wet is dark, not bright.* A sheen all over changes nothing the eye can name. What reads as rain is the difference: dark
+  runs with a dry wall between them, a film in patches, threads. Beads are finer than a pixel beyond a couple of metres, and must fade out by the pixel's size.
+- *A wall stands under its own top edge*: the map of what is above a point has the wall itself in it, so a standing face asks for
+  the sky a step out from its face.
+- *'No edge' is not one number.* `LR.EDGE_NONE` is 300 m, and the kit divides by `edgeK` (up to 2.2): 136 on the Ridge. A test for `> 290` took every
+  drum and joint there for a 136 m plate and gave it one coat of primer. Real panels are under 100.
+- *A check that dies with "browser has been closed" was stopped from outside*: here by the time limit put round it while two more browsers ran. Read the log's last good line before the stack.
+- *A lawn in the rain is not a mirror.* The bare ground's wet gloss lay under the grass too, and at a low angle threw the grey sky back: the
+  turf between the blades looked like frost on every tier, and like snow on the low one, where the blades are few. Turf keeps its roughness.
