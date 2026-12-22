@@ -3516,7 +3516,7 @@ void main(){
     // exposure: what a camera would need for this light
     const ev = LR.lerp(LR.lerp(1.9, 1.2, LR.sm(-0.24, 0.0, sunY)), 0.36, Math.pow(LR.sm(0.0, 0.36, sunY), 0.6));       // night is dark: lamps and windows carry it
     W.exposure = ev * (1 + 0.55 * LR.sat(W.cloud * 1.3 - 0.4) * day * (1 - 0.6 * W.snow)) * (1 - 0.32 * W.snow * day) * (1 + 0.6 * night * LR.sat(W.cloud * 1.5 - 0.6));
-    const P = LR.render.U; P.uExposure.value = W.exposure; P.uKey.value = LR.lerp(W.key, 0.036, night) * (1 + 0.45 * W.snow * day);
+    const P = LR.render.U; P.uExposure.value = W.exposure; P.uKey.value = LR.lerp(W.key, 0.05, night) * (1 + 0.45 * W.snow * day);
     const golden = LR.sm(0.36, 0.05, sunY) * LR.sm(-0.12, 0.02, sunY) * (1 - LR.sat(W.cloud * 1.4 - 0.5));
     // the look: W.punch = contrast (AgX power), W.colour = saturation; rain and snow take colour out, night a little
     // contrast is raised where the air would wash the picture flat: after dark (1.35), at dusk and in haze (1.3).  Rain keeps it
@@ -3527,7 +3527,7 @@ void main(){
     // beside it, not 10:1 (Look 3; measured on look-shade.json's yard-top).  Not under cloud, in rain, mist or at night,
     // where more fill is the milky veil the owner keeps out.  ?fill=k scales it all, to judge it on stills
     const sunFill = 1 + LR.sm(0.05, 0.3, sunY) * (1 - LR.sat(W.cloud * 1.4 - 0.5)) * (1 - hazy);
-    P.uFill.value = W.fill * sunFill * LR.qn('fill', 1) * (1 + 0.5 * LR.sat(W.cloud * 1.4 - 0.5)); P.uBounce.value = W.bounce; P.uShaft.value = W.shafts;
+    P.uFill.value = W.fill * sunFill * (1 + 0.6 * night) * LR.qn('fill', 1) * (1 + 0.5 * LR.sat(W.cloud * 1.4 - 0.5)); P.uBounce.value = W.bounce; P.uShaft.value = W.shafts;
     // mist after dark holds a light of its own (the moon and the last of the sky, scattered through it): trunks and machines stand
     // dark against it instead of sinking into it.  W.airGlow sets how much (0.015: a moonlit fog); by day it is nothing
     P.uAirGlow.value.w = (c.glow || 0) * (W.airGlow === undefined ? 0.015 : W.airGlow) * LR.sm(0.12, -0.08, sunY);
@@ -3542,7 +3542,7 @@ void main(){
     // 8 % grey); the coolness of night goes into the mids (uSplit.y) instead of into a blue floor
     P.uLiftG.value.set(LR.lerp(0.0005, 0.001, night), LR.lerp(0.0008, 0.002, night), LR.lerp(0.0014, 0.004, night));
     P.uSplit.value.set(0.3, 0.5 + 0.5 * night + 0.35 * golden, 0.5 + 0.2 * golden, 0);
-    P.uBlack.value.set(LK.black * dk + 0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.qn('adaptmax', LR.lerp(2.2, 1.3, night)), 0, 0);
+    P.uBlack.value.set(LK.black * dk + 0.004 + 0.004 * night + 0.004 * hazy + 0.003 * LR.sat(W.rain + W.snowfall) * (1 - night), LR.qn('adaptmax', LR.lerp(2.2, 1.75, night)), 0, 0);
     // a low sun: the blue of the sky overhead fills the shade (else one orange hue lies over everything)
     { const zf = golden * LR.sm(-0.06, 0.04, sunY) * (1 - 0.7 * LR.sat(W.cloud * 1.4 - 0.4)); P.uZenFill.value.set(0.035 * zf, 0.06 * zf, 0.13 * zf, zf > 0.01 ? 1 : 0); }
     // the far air: full by day; at a low sun the land below the light is a silhouette, not a wall of glowing haze
@@ -3708,6 +3708,14 @@ void main(){
       for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = base + j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1; this.idx(a, b, c); this.idx(b, d, c); }
       return this;
     }
+    // a clump of leaves round a point: n leaf-shaped faces, each its own way, lying mostly outwards and drooping — ivy, brush, a small
+    // crown.  o: { size (a leaf's length), squash, seed, tints: [colour…], mat, flags, weight, two }
+    leaves(cx, cy, cz, r, n, o = {}) { const R = LR.rng('leaves' + (o.seed || 0)), sq = o.squash || [1, 1, 1], L = o.size || 0.13, tints = o.tints || ['#4d6a37'];
+      for (let i = 0; i < n; i++) { if (i % 4 === 0) this.mat(o.mat || 'moss', { tint: tints[Math.floor(R() * tints.length)], flags: o.flags === undefined ? FLAG.SWAY : o.flags, weight: o.weight === undefined ? 0.6 : o.weight, ao: 0.62 + 0.38 * R() });
+        const a = R() * LR.TAU, y = R() * 1.7 - 0.7, q = Math.sqrt(Math.max(0, 1 - Math.min(1, y * y))), k = Math.cbrt(0.25 + 0.75 * R()), out = [Math.cos(a) * q, Math.max(-1, Math.min(1, y)), Math.sin(a) * q], p = [cx + out[0] * r * k * sq[0], cy + out[1] * r * k * sq[1], cz + out[2] * r * k * sq[2]];
+        const b = a + (R() - 0.5) * 1.8, dr = -0.25 - 0.7 * R(), l = L * (0.7 + 0.6 * R()), d = [Math.cos(b) * Math.sqrt(1 - dr * dr), dr, Math.sin(b) * Math.sqrt(1 - dr * dr)], t = (R() - 0.5) * 1.1, w = [-Math.sin(b) * Math.cos(t), Math.sin(t), Math.cos(b) * Math.cos(t)], h = l * 0.36;
+        const N = [out[0] * 0.6 + 0.2 * (R() - 0.5), 0.75 + out[1] * 0.35, out[2] * 0.6 + 0.2 * (R() - 0.5)], nl = Math.hypot(N[0], N[1], N[2]) || 1; N[0] /= nl; N[1] /= nl; N[2] /= nl;
+        this.poly([p, [p[0] + d[0] * l * 0.38 + w[0] * h, p[1] + d[1] * l * 0.38 + w[1] * h, p[2] + d[2] * l * 0.38 + w[2] * h], [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l], [p[0] + d[0] * l * 0.38 - w[0] * h, p[1] + d[1] * l * 0.38 - w[1] * h, p[2] + d[2] * l * 0.38 - w[2] * h]], { n: [N, N, N, N], two: o.two }); } return this; }
     // append another writer's vertices (already in world space)
     merge(g) { this._need(g.n, g.ni); const o = this.n; this.P.set(g.P.subarray(0, g.n * 3), o * 3); this.N.set(g.N.subarray(0, g.n * 4), o * 4); this.UV.set(g.UV.subarray(0, g.n * 2), o * 2); this.C.set(g.C.subarray(0, g.n * 4), o * 4); this.M.set(g.M.subarray(0, g.n * 4), o * 4); if (this.E) { if (g.E) this.E.set(g.E.subarray(0, g.n * 4), o * 4); else for (let i = 0; i < g.n; i++) this.E.set([EB * 50, EB * 100, EB * 50, EB * 100], (o + i) * 4); } for (let i = 0; i < g.ni; i++) this.I[this.ni + i] = g.I[i] + o; this.n += g.n; this.ni += g.ni; for (let k = 0; k < 3; k++) { this.min[k] = Math.min(this.min[k], g.min[k]); this.max[k] = Math.max(this.max[k], g.max[k]); } return this; }
     geometry() {
@@ -6547,14 +6555,14 @@ void main(){
       // way, and some seconds later looks again (each machine on its own beat, from the clock: a film's frame is the same every
       // time).  The moment it first finds them its lenses flare and, live, it calls low — it has seen you.  It lets go slowly.
       const A = u.aware, range = K.spec.aware === undefined ? K.spec.ride * 4 : K.spec.aware, Pl = LR.player, E = M.awareAt || (!LR.RENDER && Pl && typeof Pl.x === 'number' ? [Pl.x, Pl.y + 1.4, Pl.z] : [cam.position.x, cam.position.y, cam.position.z]);
-      if (live && Wd.head && range > 0 && !u.avatar) { const H = Wd.head.p, dx = E[0] - H[0], dz = E[2] - H[2], dh = Math.hypot(dx, dz), near = Math.hypot(dh, E[1] - H[1]) < range && !(Pl && Pl.ride && Pl.ride.unit === u);
+      if (live && Wd.head && range > 0 && !u.avatar) { const H = Wd.head.p, dx = E[0] - H[0], dz = E[2] - H[2], dh = Math.hypot(dx, dz), called = A.call > time && !M.awareAt, near = (called || Math.hypot(dh, E[1] - H[1]) < range * (!M.awareAt && Pl && Pl.seen !== undefined ? Pl.seen : 1)) && !(Pl && Pl.ride && Pl.ride.unit === u);
         const lm = K.spec.lookMax || 110, yawT = LR.clamp(LR.wrapPi(Math.atan2(dz, dx) - c.h) / D2R, -lm, lm), pitchT = LR.clamp(Math.atan2(H[1] - E[1], Math.max(1, dh)) / D2R, -10, 62);
         if (near) A.t = (A.t || 0) + dt; else A.t = 0;
-        const beat = K.spec.glance || [9, 6], cyc = beat[0] + beat[1], ph = (u.phase !== undefined ? u.phase : (u.name.charCodeAt(u.name.length - 1) * 0.618) % 1) * cyc, looking = near && (A.t < beat[0] || (A.t + ph) % cyc < beat[0]);
+        const beat = K.spec.glance || [9, 6], cyc = beat[0] + beat[1], ph = (u.phase !== undefined ? u.phase : (u.name.charCodeAt(u.name.length - 1) * 0.618) % 1) * cyc, looking = near && (called || A.t < beat[0] || (A.t + ph) % cyc < beat[0]);
         const was = A.w; A.w = LR.damp(A.w, looking ? 1 : 0, looking ? 0.55 : 0.3, dt); if (near) { A.yaw = LR.damp(A.yaw, yawT, 0.8, dt); A.pitch = LR.damp(A.pitch, pitchT, 0.8, dt); }
         if (was < 0.22 && A.w >= 0.22 && !A.seen) { A.seen = true; A.n = 1; if (!LR.RENDER) LR.emit('mechcall', { unit: u, at: H, f: Math.max(38, 150 - Math.sqrt(K.spec.tonnes || 50) * 4), len: 1.6, gain: 0.5 }); }
         if (!near && A.w < 0.05) A.seen = false; A.n = Math.max(0, (A.n || 0) - dt * 0.9); } else { A.w = 0; A.n = 0; A.t = 0; A.seen = false; }
-      u.uBone.value.y = c.light * (K.spec.lensGain === undefined ? 26 : K.spec.lensGain) * (1 + 0.5 * A.w + 1.4 * (A.n || 0) * (A.n || 0));
+      u.uBone.value.y = c.light * (0.4 + 0.6 * LR.sat(LR.wx.lampsOn * 1.5)) /* (by day a lamp is a lit glass, not a white hole) */ * (K.spec.lensGain === undefined ? 26 : K.spec.lensGain) * (1 + 0.5 * A.w + 1.4 * (A.n || 0) * (A.n || 0));
       if (!(u.avatar && u.live && !LR.player.torch)) for (const L of u.lampDefs) { const f = Wd[kin.bones[L.bone][0]]; lamps.push({ p: M.apply(f, L.at), d: u.avatar && LR.player.lampDir ? LR.player.lampDir : M.dir(f, L.dir), color: L.color, power: L.power * c.light * (1 + (L.beam ? 0.6 : 0.2) * A.w + (L.beam ? 0.9 : 0.4) * (A.n || 0) * (A.n || 0)), cone: L.cone, range: L.range, beam: L.beam, unit: u, self: !!u.avatar, eye: hid }); }      /* self: the walker's own lamp seen from inside its head */
       // feet: what the walker bumps into while a foot is down or low, and the footfalls of the last seconds
       if (u.avatar) continue;      // (it does not bump into its own feet, and its steps are the walker's own)
@@ -6798,7 +6806,7 @@ void main(){
       // trades height for speed; a flare bleeds the speed and softens the sink; below stalling speed it drops
       const sink = 0.85 + 0.011 * (s2 - 10) * (s2 - 10) + (s2 < 5 ? (5 - s2) * 1.1 : 0), vyT = (-sink - dive * 6 - w.tuck * 9) * (1 - 0.35 * w.brake) + w.amp * (4.4 + 4.0 * Math.sin(phw));      /* (a flare halves the sink while it bleeds the speed: a short event that ends on the ground, not a hover) */
       P.vy = LR.damp(P.vy, vyT, 4 - 2.6 * w.brake, dt);      /* (in a flare the sink is softened over half a second, not cut) */ if (lift && w.liftT < 1 / beat) P.vy += 20 * down * dt;      // (the first stroke off the ground)
-      P.energy = LR.clamp(P.energy + (flapIn ? -0.1 : 0.028 + (env.charge ? env.charge(P) : 0)) * dt, 0, 1);
+      P.energy = LR.clamp(P.energy + (flapIn ? -0.1 * (P.thrift || 1) : 0.028 + (env.charge ? env.charge(P) : 0)) * dt, 0, 1);
       w.speed = s2; w.gust = Math.sin(w.t * 0.63) * 0.5 + Math.sin(w.t * 1.71 + 1.3) * 0.3;
       const d = f(), wind = env.wind || [0, 0]; let nx = P.x + (d[0] * s2 + (wind[0] || 0) * 0.6) * dt, nz = P.z + (d[1] * s2 + (wind[1] || 0) * 0.6) * dt, ny = P.y + P.vy * dt;
       if (env.collide && ny - env.ground(nx, nz, ny) < 3) [nx, nz] = env.collide(nx, nz, (env.radius || 0.34) * 1.6);
@@ -7056,7 +7064,7 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
       const SC = scanOf(L), pal = L.summer.map(hex), tw = hex(L.twig), sh = L.spray, ll = (L.leafLen || 0.078) * (SC ? SC.size || 1.15 : 1), la = L.leafAspect || 0.3, fill = (L.leafFill === undefined ? 0.92 : L.leafFill) * (SC ? SC.fill || 0.72 : 1), leaves = [];
       const inside = (x, y) => x > 0.035 && x < 0.965 && y > 0.03 && y < 0.97;
       const twig = (x0, y0, ang, len, w0, depth, tone) => {
-        const n = Math.max(2, Math.round(len / 0.042)); let x = x0, y = y0, a = ang; const bend = r.range(-0.3, 0.3); tone = tone || r.range(0.62, 1.28);
+        const n = Math.max(2, Math.round(len / (L.leafStep || 0.042))); let x = x0, y = y0, a = ang; const bend = r.range(-0.3, 0.3); tone = tone || r.range(0.62, 1.28);
         for (let i = 0; i < n; i++) { const nx = x + Math.cos(a) * len / n, ny = y + Math.sin(a) * len / n; if (!inside(nx, ny)) break; line(x, y, nx, ny, w0 * (1 - i / n * 0.7), w0 * (1 - (i + 1) / n * 0.7), tw, 0, 0);
           for (const sd of [-1, 1]) if (r() < fill) leaves.push([x + (nx - x) * r(), y + (ny - y) * r(), a + sd * r.range(0.5, 1.15), ll * r.range(0.75, 1.2), tone * (0.8 + 0.3 * i / n)]);
           if (depth > 0 && i > 0 && r() < 0.5) twig(nx, ny, a + (r() < 0.5 ? -1 : 1) * r.range(0.6, 1.0), len * r.range(0.3, 0.45), w0 * 0.6, depth - 1, tone * r.range(0.85, 1.15));
@@ -7074,7 +7082,7 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
       for (const l of leaves) { let len = Math.min(l[3], 0.3); for (let k = 0; k < 4 && !inside(l[0] + Math.cos(l[2]) * len, l[1] + Math.sin(l[2]) * len); k++) { l[2] = Math.atan2(0.5 - l[1], 0.5 - l[0]) + r.range(-0.8, 0.8); len *= 0.85; }
         const c = leafCol(pal, r), tn = l[4] || 1; c[0] *= tn; c[1] *= tn; c[2] *= tn; if (r() < 0.05) { c[0] *= 1.5; c[1] *= 1.15; }
         if (SC) { const P = SC._p[r.int(SC._p.length)]; stamp(P, l[0], l[1], l[2], len, tintFor(P, c, SC.own === undefined ? 0.35 : SC.own, SC.gain || 1), r(), 0, SC.cut ? SHAPES[SC.cut] : null, len * la); }
-        else leaf(l[0], l[1], l[2], len, len * la, sh, c, r()); }
+        else leaf(l[0], l[1], l[2], len, len * la * (L.leafTurn ? 1 - L.leafTurn * r() : 1), sh, L.leafTurn ? c.map((q) => q * r.range(0.62, 1.3)) : c, r()); }      /* leafTurn: leaves seen turned away from the eye are narrower, and each takes the light its own way */
     };
     const sprayNeedle = (L, r) => {                                              // a flat spruce branchlet: herringbone twigs, needles all along
       const pal = L.summer.map(hex), tw = hex(L.twig), nl = L.leafLen || 0.034, nw = L.needleWidth || 0.0065;
@@ -7351,6 +7359,7 @@ void main(){
 #ifdef BAKE
     if (alpha < 0.5) discard;
 #else
+    { float nd = length(uCamPos - vWorld); if (nd < 1.8 && fract(B.g * 17.3 + vAux.w * 5.7) > smoothstep(0.35, 1.8, nd)) discard; }      // (a spray against the lens is a green wall: it goes leaf by leaf as the eye comes into it)
     alpha *= smoothstep(0.05, 0.3, abs(dot(normalize(uCamPos - vWorld), gn)));          // a card seen edge-on is a smear: let it go
     { float mip = 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * LEAF_PX * LEAF_PX + 1e-8);                  // far cards: a hashed cut-out — a crown thins into a lace of leaves, it does not close into blobs
       // (the cut-out's noise is the leaf's own, fixed on it: a noise new every frame relied on the history to average it, and a
@@ -7378,8 +7387,10 @@ void main(){
 #ifndef BAKE
     albedo *= mix(1.0, 0.72, uWx.x); rough = mix(rough, rough * 0.5, uWx.x * leafy);
     if (uWx.z > 0.01) {                                                             // snow lies on whatever faces up: needle sprays, bare twigs
-      float sm_ = uWx.z * uLeafP.z * smoothstep(0.05, 0.45, gn.y) * smoothstep(0.62 - uWx.z * 0.45, 0.8 - uWx.z * 0.4, B.a * 0.6 + n1 * 0.12 + 0.3 * sat(Ng.y));
-      albedo = mix(albedo, vec3(0.82, 0.86, 0.92), sm_); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sm_ * 0.6)); rough = mix(rough, 0.72, sm_); trans *= 1.0 - sm_; snow = sm_;
+      // (in clots along the spray, the needles' tips left green, thicker where the bough lies level: a card all white is a paper cut-out)
+      float clot = texture(uNoise, vUv * 9.0 + vInst.xy).r * 0.6 + texture(uNoise, vUv * 23.0 + vInst.yx).g * 0.4;
+      float sm_ = uWx.z * uLeafP.z * smoothstep(0.18, 0.75, gn.y) * smoothstep(0.62 - uWx.z * 0.45, 0.8 - uWx.z * 0.4, B.a * 0.6 + n1 * 0.12 + 0.3 * sat(Ng.y)) * smoothstep(0.36, 0.56, clot + 0.14 * B.a);
+      albedo = mix(albedo, vec3(0.74, 0.79, 0.86) * (0.72 + 0.28 * clot) * (0.8 + 0.2 * sat(dot(albedo, vec3(6.0)))), sm_); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sm_ * 0.6)); rough = mix(rough, 0.72, sm_); trans *= 1.0 - sm_; snow = sm_;
     }
 #endif
   }
@@ -11695,7 +11706,7 @@ void main(){
 #endif
     float shT = trans > 0.0 ? mix(sh, 1.0, (0.2 + 0.2 * trans) * g0.a * g0.a) : sh;        // light filters down through leaves — less the deeper in the crown
     float micro = sat(NoL * 6.0 + ao * ao * 2.0 - 1.0);                              // light does not reach into tight creases
-    vec3 dl = diff * (trans > 0.0 ? sat((NoLr + 0.45) / 1.45) : NoL) + specGGX(f0, a2, sat(dot(N, H)), NoV, NoL, sat(dot(V, H))) * NoL * (trans > 0.0 ? smoothstep(380.0, 180.0, dist) : 1.0);
+    vec3 dl = diff * (trans > 0.0 ? sat((NoLr + 0.45) / 1.45) : NoL) + specGGX(f0, a2, sat(dot(N, H)), NoV, NoL, sat(dot(V, H))) * NoL * (trans > 0.0 ? smoothstep(380.0, 180.0, dist) * mix(1.0, 0.3, smoothstep(12.0, 90.0, dist)) * (1.0 - 0.75 * sat(-dot(V, L))) : 1.0);      // (a leaf shines; a crown of them, each in the next one's shade, does not — against the sun it went cream)
     col = dl * uSunCol * (trans > 0.0 ? mix(sh, shT, 0.5) : sh) * mix(1.0, micro, 0.6);
     // (far off, a crown's back-light is a speckle of single leaves turned to the sun: it fades out past ~300 m, where a crown is a few pixels)
     if (trans > 0.0) { float back = (pow(sat(dot(V, -L)), 2.0) * 1.1 + sat(-NoLr) * 0.5) * smoothstep(420.0, 220.0, dist); col += diff * vec3(1.0, 1.08, 0.5) * uSunCol * back * trans * shT; }
@@ -13203,7 +13214,7 @@ void main(){
   P.update = (dt, cam) => {
     const K = P.keys;
     // head
-    const sens = 0.0022, orbit = mmo(); P.lookT = P.look.dx || P.look.dy ? 0 : P.lookT + dt; if (orbit) P.orb.yaw += P.look.dx * sens; else P.yaw += P.look.dx * sens; P.pitch = LR.clamp(P.pitch - P.look.dy * sens, -1.35, 1.35); P.look.dx = P.look.dy = 0;
+    const st = LR.set ? LR.set.v : { look: 1, invert: 0 }, sens = 0.0022 * st.look, orbit = mmo(); P.lookT = P.look.dx || P.look.dy ? 0 : P.lookT + dt; if (orbit) P.orb.yaw += P.look.dx * sens; else P.yaw += P.look.dx * sens; P.pitch = LR.clamp(P.pitch - P.look.dy * sens * (st.invert ? -1 : 1), -1.35, 1.35); P.look.dx = P.look.dy = 0;
     const turn = (K.ArrowRight || K.KeyE ? 1 : 0) - (K.ArrowLeft || K.KeyQ ? 1 : 0); if (orbit) P.orb.yaw += turn * 1.9 * dt; else P.yaw += turn * 1.9 * dt; if (turn) P.lookT = 0;
     if (K.PageUp) P.pitch = Math.min(1.3, P.pitch + dt); if (K.PageDown) P.pitch = Math.max(-1.3, P.pitch - dt);
     // a gamepad, if one is plugged in: read each frame (the browser has no events for sticks).  Left stick walks, right
@@ -13216,13 +13227,13 @@ void main(){
         if (ax || ay || rx || ry || gp.buttons.some((q) => q.pressed)) P.input = 'pad';      /* (the HUD shows a pad's buttons from then on) */
         s9 = s9 || b(9); y3 = y3 || b(3); if (menu) continue;      /* (the menu is open: only Start answers) */
         if (ax || ay) { pad.x += ax; pad.y += ay; P.stopTour(); }
-        if (rx || ry) { P.lookT = 0; if (orbit) P.orb.yaw += rx * Math.abs(rx) * 2.6 * dt; else P.yaw += rx * Math.abs(rx) * 2.6 * dt; P.pitch = LR.clamp(P.pitch - ry * Math.abs(ry) * 1.9 * dt, -1.35, 1.35); P.stopTourLook(); }
+        if (rx || ry) { P.lookT = 0; const st = LR.set ? LR.set.v : { look: 1, invert: 0 }, kx = 2.6 * st.look, ky = 1.9 * st.look * (st.invert ? -1 : 1); if (orbit) P.orb.yaw += rx * Math.abs(rx) * kx * dt; else P.yaw += rx * Math.abs(rx) * kx * dt; P.pitch = LR.clamp(P.pitch - ry * Math.abs(ry) * ky * dt, -1.35, 1.35); P.stopTourLook(); }
         if (b(6) || b(7) || b(10)) pad.run = true; if (b(0)) { pad.hop = true; P.stopTour(); } if (b(2)) pad.use = true;
         if (b(12)) P.zoomBy(Math.exp(-1.2 * dt)); if (b(13)) P.zoomBy(Math.exp(1.2 * dt)); }
       if (s9 && !pad.s9) LR.emit('key', 'PadStart'); pad.s9 = s9; if (y3 && !pad.y3 && !menu) P.setView(); pad.y3 = y3; }
     if (P.lookHold > 0) P.lookHold -= dt;
     // use: R pressed (or a pad's X, or a film's hand on KeyR) this frame
-    const useNow = !!(K.KeyR || pad.use); P.use = !!P.useKey || (useNow && !P.useWas); P.useWas = useNow; P.useKey = false;
+    const useNow = !!(K.KeyR || pad.use); P.use = !!P.useKey || (useNow && !P.useWas); P.useWas = useNow; P.useKey = false; if (P.use && P.useFirst && P.useFirst()) P.use = false;      /* (86_journey: beside a relay on a deck the key is the relay's, not the way down) */
     P.rideDelta = null;
     // the double tap: two presses of Space (or the pad's A, or two taps of the looking thumb) within a third of a second
     { const now = performance.now() / 1000, down = !!(K.Space || P.pad.hop || P.btn.jump), tap = (down && !spaceWas) || P.tapHop; spaceWas = down;
@@ -13305,7 +13316,7 @@ void main(){
     }
     for (const h of P.hooks) h(dt, K);
     // the eye, with a little of the step in it
-    P.bob += P.speed * dt * (P.running ? 0.95 : 1.25); const amp = P.moving ? (P.running ? 0.055 : 0.032) : 0;
+    P.bob += P.speed * dt * (P.running ? 0.95 : 1.25); const amp = (P.moving ? (P.running ? 0.055 : 0.032) : 0) * (LR.set ? LR.set.v.motion : 1);
     P.bobAmp = LR.damp(P.bobAmp || 0, amp, 8, dt);
     P.dip = Math.max(0, Math.min(0.75, (P.dip || 0) + (P.dipV || 0) * dt)); P.dipV = (P.dipV || 0) - (P.dip * 60 + (P.dipV || 0) * 9) * dt; if (P.dip <= 0 && P.dipV < 0) P.dipV = 0;      // the knees giving after a drop: down fast, up slower
     P.body = LR.mech && LR.mech.units ? LR.mech.units.find((u) => u.avatar && u.live) || null : null; if (P.view !== 'first' && !hasBody()) P.view = 'first';
@@ -13328,7 +13339,7 @@ void main(){
     // for a frame by the fault in the last pass (75_post: uScout), and the HUD frames it (88_hud)
     { const S = LR.render.U && LR.render.U.uScout; P.scoutK = LR.damp(P.scoutK || 0, P.scout ? 1 : 0, 6, dt); const k = P.scoutK, t = LR.wx.time || 0;
       const arc = LR.vfx && LR.vfx.arcAt ? LR.vfx.arcAt(t) : null, live = arc && t - arc.t0 < arc.dur ? 1 : 0, fault = live * (0.5 + 0.5 * Math.sin(t * 61) * Math.sin(t * 23));
-      if (k > 0.001) { const a = (0.0028 + (P.moving ? (P.running ? 0.011 : 0.0055) : 0)) * k, n = (f, ph) => Math.sin(t * f + ph) + 0.5 * Math.sin(t * f * 2.31 + ph * 1.7) + 0.25 * Math.sin(t * f * 5.13 + ph * 2.9);
+      if (k > 0.001) { const a = (0.0028 + (P.moving ? (P.running ? 0.011 : 0.0055) : 0)) * k * (LR.set ? LR.set.v.motion : 1), n = (f, ph) => Math.sin(t * f + ph) + 0.5 * Math.sin(t * f * 2.31 + ph * 1.7) + 0.25 * Math.sin(t * f * 5.13 + ph * 2.9);
         cam.rotation.x += n(1.7, 0.3) * a + (P.moving ? Math.sin(P.bob * LR.TAU) * a * 0.8 : 0); cam.rotation.y += n(1.25, 2.1) * a; cam.rotation.z += n(0.9, 4.2) * a * 0.9;
         if (fault > 0) { const j = (q) => (Math.sin(Math.floor(t * 30) * 12.9898 + q) * 43758.5453) % 1; cam.rotation.x += j(1.3) * 0.012 * fault * k; cam.rotation.y += j(7.1) * 0.012 * fault * k; }      /* (a jolt from the clock: a film's frame is the same every time) */ }
       if (S) S.value.set(k, fault * k, 0, 0); }
@@ -13363,7 +13374,7 @@ void main(){
   const LIB = (LR.ASSETS && LR.ASSETS.sounds) || {};
   // kind → [bus, half-level distance (m), level, how much goes to the echo]
   const K = { foot_giant: ['machines', 70, 1.25, 0.5], foot_machine: ['machines', 30, 0.85, 0.35], foot_small: ['machines', 8, 0.3, 0.2], splash_big: ['machines', 26, 0.7, 0.3], call_giant: ['machines', 130, 0.85, 0.9], call_mid: ['machines', 60, 0.6, 0.7], cry: ['machines', 90, 0.42, 0.8],
-    servo: ['machines', 14, 0.5, 0.2], hiss: ['machines', 16, 0.5, 0.25], sparks: ['machines', 14, 0.45, 0.2], crackle: ['machines', 14, 0.55, 0.25], creak_steel: ['machines', 34, 0.42, 0.5], clank: ['machines', 34, 0.8, 0.5], hum: ['machines', 12, 0.42, 0.1], drone: ['machines', 130, 0.6, 0.3], winch: ['machines', 14, 0.5, 0.2],
+    servo: ['machines', 14, 0.5, 0.2], hiss: ['machines', 16, 0.5, 0.25], sparks: ['machines', 14, 0.45, 0.2], crackle: ['machines', 14, 0.55, 0.25], creak_steel: ['machines', 34, 0.42, 0.5], clank: ['machines', 34, 0.8, 0.5], relay: ['world', 16, 0.8, 0.4], shutter: ['ui', 0, 0.6, 0], hum: ['machines', 12, 0.42, 0.1], drone: ['machines', 130, 0.6, 0.3], winch: ['machines', 14, 0.5, 0.2],
     thunder: ['world', 1500, 1.0, 0.5], thunder_near: ['world', 900, 1.35, 0.5], ironrain: ['world', 7, 0.6, 0.05], brook: ['world', 9, 0.75, 0.05], fire: ['world', 5, 0.75, 0.05], frogs: ['world', 20, 0.5, 0.15], tube: ['world', 2.6, 0.3, 0.05],
     bird: ['world', 26, 0.3, 0.35], raven: ['world', 60, 0.42, 0.7], owl: ['world', 50, 0.36, 0.7], creak_tree: ['world', 14, 0.4, 0.2],
     step_grass: ['steps', 9, 0.3, 0.05], step_gravel: ['steps', 9, 0.27, 0.05], step_stone: ['steps', 10, 0.26, 0.12], step_metal: ['steps', 12, 0.24, 0.2], step_water: ['steps', 11, 0.34, 0.08], step_snow: ['steps', 9, 0.28, 0.02], land: ['steps', 14, 0.6, 0.15], feather: ['steps', 9, 0.2, 0.1], wingopen: ['steps', 10, 0.4, 0.15], wingbeat: ['steps', 14, 0.55, 0.05], air: ['steps', 12, 0.5, 0], ui: ['ui', 1, 0.35, 0] };
@@ -13507,6 +13518,7 @@ void main(){
   A.hear = (h) => guard((E) => { if (E.ctx.state === 'running' && E.listener) E.hear(h); });
   A.play = (kind, q) => guard((E) => E.play(kind, q)); A.ui = (g) => guard((E) => E.play('ui', { gain: g || 1, i: 0, late: 0 }));
   A.setVolume = (v) => { A.volume = clamp(num(v, 0.8), 0, 1); guard((E) => E.setVolume(A.volume)); };
+  A.setMusicVolume = (v) => { A.mix.music = clamp(num(v, 1), 0, 1.5); if (live && MU.el) MU.el.g.gain.setTargetAtTime(0.42 * A.mix.music, live.ctx.currentTime, 0.2); };
   let sleepT = 0; A.mute = (m) => { if (OFF) return A.muted; A.muted = m === undefined ? !A.muted : !!m; clearTimeout(sleepT); sleeping = false; if (A.muted) sleepT = setTimeout(() => { sleeping = true; wake(); }, 700); else wake(); guard((E) => E.mute(A.muted)); return A.muted; };
   A.setMusic = (on) => { A.musicOn = on === undefined ? !A.musicOn : !!on; if (!A.musicOn) stop(0.8); else MU.rest = Math.min(MU.rest, 1.5); return A.musicOn; };
   A.stats = () => (live ? { state: live.ctx.state, voices: live.voices.map((v) => ({ kind: v.kind, d: +v.d.toFixed(1), side: +v.side.toFixed(2), level: +v.now.toFixed(3) })), loops: [...live.loops].map(([id, v]) => ({ id, kind: v.kind, d: +v.d.toFixed(1), side: +v.side.toFixed(2), level: +v.now.toFixed(3) })), beds: Object.fromEntries(Object.entries(live.beds).map(([k, b]) => [k, +(b.g || 0).toFixed(3)])), shelter: +live.shelter.toFixed(2), music: MU.el ? MU.el.kind : null, mood: MU.mood, played: Object.assign({}, live.played), missing: A.missing.slice(), errors: A.errors } : null);
@@ -13524,6 +13536,106 @@ void main(){
     tick(0); for (let i = 1; i * dt < seconds; i++) ctx.suspend(i * dt).then(() => { try { if (!failed) tick(ctx.currentTime); } catch (err) { failed = err; } ctx.resume(); }, () => {});
     const b = await ctx.startRendering(); let peak = 0, sq = 0; const channels = []; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let q = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; q += v * v; } sq += q; channels.push(Math.sqrt(q / d.length)); }
     const res = { peak, rms: Math.sqrt(sq / (2 * b.length)), sampleRate: sr, seconds: b.duration, channels, played: E.played, missing: A.missing.slice() }; if (failed) res.error = String(failed.stack || failed); if (sc.keep) res.buffer = b; return res; };
+}
+
+
+// ── lib/86_journey.js ──
+// machine-wilds · journey — something to do in the valley: relays to wake (press use beside one), machines to record (hold one
+// in the scout camera's frame), a last place that opens when every relay is awake, and an end.  Kept in the browser.
+//   V.journey = { id, relays: [{ id, name, hint, at: () => [x, y, z], top: () => [x, y, z] }], last: { …the same, opened by the rest },
+//     machines: [{ key: 'Crane', note }], intro: [title, sub], opened: [title, sub], done: [title, sub], finale() }
+// A relay may ask for something first: needs() → null | { label, sub } (what is still missing: the prompt says it and waits) ·
+// step: { id, at, label, sub, done(first) } something else to use before it · boot: seconds it takes to come up while the walker stays by it
+// and no machine on the ground looks (it waits while one does; a lamp put out halves how far they see) .
+// Rewards: every relay awake makes the wings' charge last longer; def.callAt relays awake teach the walker to call (Y): the nearest
+// machine turns and answers.  A machine recorded while it does what only it does (its move) has a star in the log.
+// (a machine's key is its unit's name without the number).  LR.journey.state is what is kept; LR.emit('relay', r, n),
+// 'recorded', 'journeyopen' and 'journeyend' say what has happened.  Nothing here runs in a film or a still.
+{
+  const J = (LR.journey = { def: null, state: { relays: {}, log: {}, acts: {}, steps: {}, done: 0 }, frame: null });
+  const key = () => 'mw-journey-' + J.def.id, MAX = 10;
+  J.save = () => { try { localStorage.setItem(key(), JSON.stringify(J.state)); } catch (e) { /* a page that may not keep anything: the walk goes on */ } };
+  J.load = () => { try { const s = JSON.parse(localStorage.getItem(key()) || 'null'); if (s && typeof s === 'object') for (const k of ['relays', 'log', 'acts', 'steps']) if (s[k] && typeof s[k] === 'object') Object.assign(J.state[k], s[k]); if (s && s.done) J.state.done = 1; } catch (e) { /* kept badly: begin again */ } };
+  J.reset = () => { J.state = { relays: {}, log: {}, acts: {}, steps: {}, done: 0 }; for (const r of J.all) { r.k = 0; r.up = 0; } J.boot = null; gifts(); J.save(); LR.emit('journey'); };
+  J.awake = () => J.def.relays.filter((r) => J.state.relays[r.id]).length;
+  J.open = () => J.awake() === J.def.relays.length;
+  // what to go for: the nearest relay asleep, then the last place
+  J.next = () => { const P = LR.player; if (J.state.done) return null; if (J.open()) return J.def.last || null; let best = null, bd = 1e9; for (const r of J.def.relays) { if (J.state.relays[r.id]) continue; const a = r.at(); if (!a) continue; const d = Math.hypot(a[0] - P.x, a[2] - P.z); if (d < bd) { bd = d; best = r; } } return best; };
+  const live = () => J.def && !LR.RENDER && !(LR.cine && LR.cine.on);
+  const units = () => LR.mech.units.filter((u) => !u.avatar && u.pose && u.pose.W && u.pose.W.body), mouth = (u) => (u.pose.W.head || u.pose.W.body).p;
+  const gifts = () => { LR.player.thrift = 1 - 0.09 * J.awake() - (J.state.done ? 0.2 : 0); };
+  J.canCall = () => J.awake() >= (J.def.callAt === undefined ? 3 : J.def.callAt);
+  // a machine answers: it turns its head to the walker and calls, from where it is, when the sound has had time to get there
+  const answer = (after, reach, gain = 1, tell = true) => { const P = LR.player; let best = null, bd = reach; for (const u of units()) { if (u.fly) continue; const p = u.pose.W.body.p, d = Math.hypot(p[0] - P.x, p[2] - P.z); if (d < bd) { bd = d; best = u; } } if (!best) return null; const u = best;
+    J.later.push({ t: after + Math.min(0.9, bd / 340), f: () => { u.aware.call = (LR.wx.time || 0) + 9; if (LR.audio && LR.audio.ready) LR.audio.play((u.K.spec.tonnes || 0) >= 1000 ? 'call_giant' : 'call_mid', { p: mouth(u), at: () => mouth(u), gain }); if (tell) LR.hud.toast(u.name + ' answers', 3.2); } }); return u; };
+  J.answer = answer; J.later = []; let calledAt = -1e9;
+  J.call = () => { const P = LR.player, t = LR.wx.time || 0; if (!live() || !J.canCall() || t - calledAt < 5) return null; calledAt = t; const at = () => [P.x, P.y + 1.6, P.z]; if (LR.audio && LR.audio.ready) LR.audio.play('call_mid', { p: at(), at, gain: 0.55, rate: 1.7 }); const u = answer(1.1, 260); if (!u) LR.hud.toast('No machine near enough to hear', 2.6); LR.emit('called', u); return u; };
+  // the eye goes up to the lamp as it lights, unless the player looks elsewhere
+  const lookUp = (r) => { J.gaze = { r, t: 0 }; };
+  const wake = (r) => { r.up = 0; J.boot = null; lookUp(r); const p = (r.top || r.at)(); J.state.relays[r.id] = 1; r.t0 = LR.wx.time || 0; if (LR.audio && LR.audio.ready) LR.audio.play('relay', { p, gain: 1 }); const last = r === J.def.last, n = J.awake();
+    if (last) { J.state.done = 1; J.save(); if (J.def.finale) J.def.finale(); LR.hud.card(J.def.done[0], J.def.done[1], ''); LR.emit('journeyend'); }
+    else { J.save(); if (J.open()) { LR.hud.card(J.def.opened[0], J.def.opened[1], r.name); LR.emit('journeyopen'); } else LR.hud.card(r.name, n === J.def.callAt ? 'the machines can hear you now: ' + (LR.gpu.mobile ? 'Call, in the menu' : 'Y calls them') : `awake · ${n} of ${J.def.relays.length}`, ''); answer(2.4, 400); } gifts();
+    LR.emit('relay', r, n); LR.emit('journey'); };
+  J.wake = wake;
+
+  // ── the record: the machine nearest the middle of the scout camera's frame, near enough to fill some of it, nothing of
+  // the land in front of it; held there for a second and a half it is in the log ──
+  const kindOf = (u) => u.name.replace(/ \d+$/, '');
+  const inFrame = () => { const c = LR.cam, M = LR.mech; if (!c || !M) return null; c.updateMatrixWorld(); const e = c.matrixWorld.elements, f = [-e[8], -e[9], -e[10]], o = [e[12], e[13], e[14]]; let best = null, bs = 0;
+    for (const u of M.units) { if (u.avatar || !u.pose || !u.pose.W || !u.pose.W.body || !J.def.machines.some((m) => m.key === kindOf(u))) continue; const b = u.pose.W.body.p, d = [b[0] - o[0], b[1] - o[1], b[2] - o[2]], l = Math.hypot(d[0], d[1], d[2]), size = u.K && u.K.spec && u.K.spec.height || (u.pose.W.body.p[1] - LR.land.h(b[0], b[2])) || 8, R = LR.clamp(u.fly && kindOf(u) !== 'Nimbus' ? 5 : size, 2, 60), reach = 24 + R * 9; if (l > reach) continue;
+      const cs = (d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / (l || 1), wide = Math.cos(Math.min(1.2, 0.2 + Math.atan(R * 0.5 / Math.max(1, l)))); if (cs < wide) continue;
+      let hid = false; for (let i = 1; i < 14 && !hid; i++) { const t = i / 15; if (LR.land.h(o[0] + d[0] * t, o[2] + d[2] * t) > o[1] + d[1] * t + 1.5) hid = true; } if (hid) continue;
+      const s = (J.state.log[kindOf(u)] ? 0.01 : 1) * cs; if (s > bs) { bs = s; best = u; } } return best; };
+  const record = (dt) => { const P = LR.player; if (!P.scout || P.touring) { J.frame = null; return; } const u = inFrame(), was = J.frame; if (!u) { J.frame = null; return; } const k = kindOf(u); J.frame = was && was.key === k ? was : { key: k, t: 0 }; const act = !!(u.pose.cmd && u.pose.cmd.move && !u.fly); if (act && J.state.log[k] && !J.state.acts[k]) { J.frame.a = (J.frame.a || 0) + dt; if (J.frame.a > 1) { J.state.acts[k] = 1; J.save(); if (LR.audio && LR.audio.ready) LR.audio.play('shutter', { gain: 1, late: 0 }); LR.hud.toast(`${k} recorded in the act ★`, 3.4); LR.emit('journey'); } } if (J.state.log[k]) { J.frame.t = 1.5; return; }
+    J.frame.t += dt; if (J.frame.t >= 1.5) { J.state.log[k] = 1; J.save(); if (LR.audio && LR.audio.ready) LR.audio.play('shutter', { gain: 1, late: 0 }); const n = J.def.machines.filter((m) => J.state.log[m.key]).length; LR.hud.toast(`${k} recorded · ${n} of ${J.def.machines.length}`, 3.4); LR.emit('recorded', k, n); LR.emit('journey'); } };
+
+  // ── what stands over a relay that is awake: its lamp, and a thin light straight up into the air, seen across the valley ──
+  const beacons = () => { const K = LR.fx && LR.fx.kit; if (!K) return; const T = THREE, B = (J.uB = { value: Array.from({ length: MAX }, () => new T.Vector4()) }), n = Math.min(MAX, J.all.length), g = K.quad(), a = new Float32Array(n * 2 * 4); for (let i = 0; i < n * 2; i++) { a[i * 4] = i >> 1; a[i * 4 + 1] = i & 1; a[i * 4 + 2] = (i >> 1) * 0.37; } g.setAttribute('seed', new T.InstancedBufferAttribute(a, 4)); g.instanceCount = n * 2;
+    K.mk('beacons', g, K.P + `in vec3 position; in vec4 seed; uniform vec4 uBeacon[${MAX}]; out vec2 vQ; out float vA; out float vUp;
+void main(){ vec4 b = uBeacon[int(seed.x + 0.5)]; float d = length(b.xyz - uCamPos), on = b.w, night = 0.22 + 0.78 * uWx2.z; vUp = seed.y; vQ = position.xy; vec3 wp;
+  if (seed.y > 0.5) { vec3 to = b.xyz - uCamPos; vec3 side = normalize(vec3(-to.z, 0.0, to.x) + vec3(1e-4, 0.0, 0.0)); float up = position.y * 0.5 + 0.5; wp = b.xyz + side * position.x * (0.2 + 0.005 * d + up * 0.9) + vec3(0.0, up * 90.0, 0.0); vA = on * night * 0.9; }
+  else { vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); float s = 0.5 + 0.012 * d; wp = b.xyz + (r * position.x + u * position.y) * s; vA = on * (0.5 + 0.5 * night) * (0.9 + 0.1 * sin(uTime * 2.1 + seed.z * 9.0)); }
+  gl_Position = vA > 0.001 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      `in vec2 vQ; in float vA; in float vUp; out vec4 o; void main(){ float f = softDepth(0.4), g; if (vUp > 0.5) { float y = vQ.y * 0.5 + 0.5; g = pow(max(1.0 - abs(vQ.x), 0.0), 2.0) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.01, y); } else { float k = max(1.0 - length(vQ), 0.0); g = pow(k, 5.0) * 3.0 + 0.22 * k * k; }
+  o = vec4(vec3(0.42, 0.86, 1.0) * g * vA * f, 0.0); }`, { order: 5, uniforms: { uBeacon: B } }); };
+
+  // ── the glass: the line under the unit's panel, the log in the menu ──
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const glass = () => { const E = LR.hud.els; if (!E.unit) return; const D = J.def, st = document.createElement('style');
+    st.textContent = `#lr-unit .goal{margin-top:7px;font:600 11px/1.45 system-ui,sans-serif;letter-spacing:.04em;max-width:240px} #lr-unit .goal b{color:var(--acc);font-weight:700} #lr-unit .goal small{display:block;font-size:10.5px;color:var(--dim);letter-spacing:.02em}
+#lr-rec{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);min-width:180px;text-align:center;font:700 11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 1px 3px #000} #lr-rec.on{opacity:1} #lr-rec i{display:block;height:2px;margin-top:8px;background:rgba(241,237,228,.25)} #lr-rec i u{display:block;height:100%;width:0;background:var(--acc)}
+#lr-menu .log{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid rgba(241,237,228,.14)} #lr-menu .log .lcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 26px} #lr-menu .log p{margin:0;padding:4px 0;font-size:12.5px;line-height:1.35;color:var(--dim)} #lr-menu .log p b{color:inherit;font-weight:600} #lr-menu .log p.got{color:#f1ede4} #lr-menu .log p.got b::before{content:'◆ ';color:var(--acc)} #lr-menu .log p b::before{content:'◇ '}
+#lr-menu .log button.again{width:auto;height:30px;margin-top:8px} @media (max-width:720px){#lr-unit .goal{max-width:150px;font-size:10.5px}} @media (max-width:430px){#lr-watch{top:calc(max(14px,env(safe-area-inset-top)) + 160px)!important} #lr-toast{top:calc(max(14px,env(safe-area-inset-top)) + 184px)!important}}`; document.head.appendChild(st);
+    E.goal = E.unit.appendChild(document.createElement('div')); E.goal.className = 'goal'; E.rec = document.getElementById('hud').appendChild(document.createElement('div')); E.rec.id = 'lr-rec'; E.rec.innerHTML = '<span></span><i><u></u></i>';
+    E.log = document.createElement('div'); E.log.className = 'log'; const cols = E.menu.querySelector('.cols'); cols.parentNode.insertBefore(E.log, cols); E.log.addEventListener('click', (e) => { const b = e.target.closest('.again'); if (!b) return; if (b.classList.contains('call')) { LR.hud.openMenu(false); J.call(); return; } if (b.dataset.sure) J.reset(); else { b.dataset.sure = 1; b.textContent = 'Press again to forget everything'; } });
+    const draw = () => { const S = J.state, row = (got, name, note, star) => `<p class="${got ? 'got' : ''}"><b>${esc(name)}</b>${star ? ' ★' : ''} · ${esc(note)}</p>`, any = Object.keys(S.relays).length + Object.keys(S.log).length;
+      E.log.innerHTML = `<div class="lcols"><div><h4>Relays ${J.awake()} / ${D.relays.length}</h4>${D.relays.map((r) => row(S.relays[r.id], r.name, r.hint)).join('')}${D.last ? row(S.relays[D.last.id], D.last.name, J.open() ? D.last.hint : 'answers when every relay is awake') : ''}</div><div><h4>Field log ${D.machines.filter((m) => S.log[m.key]).length} / ${D.machines.length}</h4>${D.machines.map((m) => (S.log[m.key] ? row(1, m.key, m.note + (m.act && !S.acts[m.key] ? ' (★ ' + m.act + ')' : ''), S.acts[m.key]) : row(0, '—', m.where))).join('')}</div></div>${J.canCall() ? '<button type="button" class="again call">Call the nearest machine' + (LR.gpu.mobile ? '' : ' · Y') + '</button> ' : ''}${any ? '<button type="button" class="again">Start over</button>' : ''}`; };
+    draw(); LR.on('journey', draw); };
+
+  LR.on('init', () => { if (typeof V === 'undefined' || !V.journey) return; J.def = V.journey; J.all = J.def.relays.concat(J.def.last ? [J.def.last] : []); if (!LR.RENDER) J.load(); beacons(); for (const r of J.all) r.k = J.state.relays[r.id] ? 1 : 0; if (LR.RENDER) return; glass();
+    for (const r of J.all) LR.interact.add({ poll: (P) => { if (!live() || P.touring || J.state.relays[r.id] || (r === J.def.last && !J.open())) return null; const at = r.at(); if (!at) return null; const next = J.goal === r, far = { at: [at[0], at[1] + 1.2, at[2]], range: 3.2, see: next ? 600 : 70, mark: r.name }, w = r.needs && r.needs(); if (w) return Object.assign({ state: 'wait' }, w, far); if (r.up > 0) return Object.assign({ state: 'wait', label: `Coming up · ${Math.round((r.up / r.boot) * 100)}%`, sub: r.held ? r.held + ' is looking: it waits' : 'stay by it, unseen' }, far); return { state: 'ready', label: r === J.def.last ? 'Send the call' : 'Wake the relay', sub: r.name, at: [at[0], at[1] + 1.2, at[2]], range: 3.2, see: next ? 600 : 70, mark: r.name, relay: r, up: at[1] }; } });
+    for (const r of J.all) if (r.step) LR.interact.add({ poll: (P) => { if (!live() || P.touring || J.state.relays[r.id] || J.state.steps[r.step.id]) return null; return { state: 'ready', label: r.step.label, sub: r.step.sub, at: r.step.at, range: 2.6, see: J.goal === r ? 60 : 14, mark: r.step.mark || r.step.label }; } });
+    for (const r of J.all) if (r.step && J.state.steps[r.step.id] && r.step.done) r.step.done(false); gifts();
+    LR.on('key', (code) => { if (code === 'KeyY') J.call(); });
+    // (asked before what carries the walker: beside a relay on a deck the key is the relay's, not the way down)
+    LR.player.useFirst = () => { const P = LR.player; return live() && !P.flying && reach(P); }; }, 95);
+  const reach = (P) => { for (const r of J.all) { if (J.state.relays[r.id] || (r === J.def.last && !J.open())) continue; const a = r.at(); if (a && Math.hypot(a[0] - P.x, a[2] - P.z) < 3.2 && Math.abs(a[1] - P.y) < 4) { if (r.needs && r.needs()) return true; if (r.boot) { if (!r.up) { r.up = 0.001; J.boot = r; if (LR.audio && LR.audio.ready) LR.audio.play('clank', { p: a, gain: 0.5 }); } return true; } wake(r); return true; } }
+    for (const r of J.all) { const s = r.step; if (s && !J.state.steps[s.id] && !J.state.relays[r.id] && Math.hypot(s.at[0] - P.x, s.at[2] - P.z) < 2.6 && Math.abs(s.at[1] - P.y) < 4) { J.state.steps[s.id] = 1; J.save(); if (s.done) s.done(true); if (s.said) LR.hud.toast(s.said, 3.4); LR.emit('journey'); return true; } } return false; };
+  // every frame: what comes up while the walker stays by it, what was promised for later, the look up the mast, how far the
+  // machines see the walker (its lamp out, after dark, halves it)
+  const tick = (dt) => { const P = LR.player, night = LR.wx.lampsOn || 0; P.seen = P.torch ? 1 : 1 - 0.55 * night;
+    for (let i = J.later.length - 1; i >= 0; i--) { const q = J.later[i]; if ((q.t -= dt) <= 0) { J.later.splice(i, 1); q.f(); } }
+    const r = J.boot; if (r) { const a = r.at(), by = a && Math.hypot(a[0] - P.x, a[2] - P.z) < 7 && !P.flying, w = units().find((u) => !u.fly && u.aware && u.aware.w > 0.3); r.held = w ? w.name : ''; if (!by) { r.up -= dt * 2; if (r.up <= 0) { r.up = 0; J.boot = null; } } else if (!w) { r.up += dt; if (r.up >= r.boot) wake(r); } }
+    const g = J.gaze; if (g) { g.t += dt; if (g.t > 2.6 || P.lookT < dt * 1.5 && g.t > 0.3 || P.flying) J.gaze = null; else { const p = (g.r.top || g.r.at)(); if (p && LR.set.v.motion > 0.3) { const k = Math.min(1, dt * 2.2), c = LR.cam.position, yaw = Math.atan2(p[0] - c.x, -(p[2] - c.z)), d = Math.hypot(p[0] - c.x, p[2] - c.z), by = LR.wrapPi(yaw - P.camYaw()) * k; if (P.view === 'third') P.orb.yaw += by; else if (P.view === 'first') P.yaw += by; if (P.view !== 'top') P.pitch += (LR.clamp(Math.atan2(p[1] - c.y, Math.max(1.5, d)), -0.2, 0.75) - P.pitch) * k; } } } };
+
+  let nextT = 0, said = false;
+  LR.on('frame', (time, dt) => { if (!J.def || !J.uB) return; J.all.forEach((r, i) => { if (i >= MAX) return; const on = J.state.relays[r.id] ? 1 : 0; r.k += (on - r.k) * Math.min(1, dt * 0.9); const p = r.k > 0.002 ? (r.top || r.at)() : null, v = J.uB.value[i]; if (p) v.set(p[0], p[1], p[2], r.k * (J.state.done ? 1.6 : 1)); else v.w = 0; }); const m = LR.fx.parts && LR.fx.parts.beacons; if (m) m.visible = J.all.some((r) => r.k > 0.002) && !(LR.cine && LR.cine.on); });
+  LR.on('after', (time, dt) => { const E = LR.hud.els; if (!E.goal) return; const on = live(); E.goal.style.display = on ? '' : 'none'; if (!on) { E.rec.classList.remove('on'); return; }
+    tick(dt); if (E.watch) E.watch.classList.toggle('hot', !!(J.boot && J.boot.held));      /* (red only when being seen costs something) */ record(dt); { const f = J.frame; E.rec.classList.toggle('on', !!f); if (f) { E.rec.firstChild.textContent = J.state.log[f.key] ? f.key + ' · in the log' : 'Recording ' + f.key; E.rec.querySelector('u').style.width = Math.min(100, (f.t / 1.5) * 100) + '%'; } }
+    if ((nextT -= dt) > 0) return; nextT = 0.4; const r = (J.goal = J.next()), P = LR.player, D = J.def, logN = D.machines.filter((m) => J.state.log[m.key]).length; let s;
+    if (r) { const a = r.at(), d = a ? Math.round(Math.hypot(a[0] - P.x, a[2] - P.z)) : 0; s = `<b>${r === D.last ? 'Send the call' : 'Wake the relays ' + J.awake() + ' / ' + D.relays.length}</b><small>${esc(r.name)} · ${d} m</small><small>Log ${logN} / ${D.machines.length}${logN ? '' : ' · scout camera' + (LR.gpu.mobile ? '' : ' (N)')}</small>`; }
+    else s = `<b>The valley answers</b><small>Log ${logN} / ${D.machines.length}</small>`; if (E.goal.innerHTML !== s) E.goal.innerHTML = s;
+    if (!said && time > 4 && !P.touring) { said = true; if (!J.awake() && D.intro) LR.hud.card(D.intro[0], D.intro[1], ''); } });
 }
 
 
@@ -13668,6 +13780,26 @@ void main(){
 }
 
 
+// ── lib/87_settings.js ──
+// machine-wilds · settings — the player's own: how loud the machines, the valley and the music are, how fast the look turns,
+// which way is up, how much the camera moves.  Sliders in the menu; kept in the browser.  LR.set.v is what is set now.
+{
+  const S = (LR.set = { v: { volume: 0.8, music: 1, look: 1, invert: 0, motion: 1 } }), KEY = 'mw-settings';
+  const RANGE = { volume: [0, 1], music: [0, 1.5], look: [0.3, 2.5], invert: [0, 1], motion: [0, 1] };
+  try { const k = JSON.parse(localStorage.getItem(KEY) || 'null'); if (k) for (const q in S.v) if (Number.isFinite(k[q])) S.v[q] = LR.clamp(k[q], RANGE[q][0], RANGE[q][1]); } catch (e) { /* kept badly, or not kept: as it comes */ }
+  if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches && S.v.motion === 1) S.v.motion = 0.25;
+  if (LR.RENDER) Object.assign(S.v, { look: 1, invert: 0, motion: 1 });
+  S.apply = () => { if (LR.audio) { LR.audio.setVolume(S.v.volume); LR.audio.mix.music = S.v.music; if (LR.audio.setMusicVolume) LR.audio.setMusicVolume(S.v.music); } };
+  S.to = (k, x) => { if (!(k in S.v)) return; S.v[k] = LR.clamp(+x, RANGE[k][0], RANGE[k][1]); S.apply(); try { localStorage.setItem(KEY, JSON.stringify(S.v)); } catch (e) { /* for this visit only */ } };
+  LR.on('init', () => { S.apply(); const E = LR.hud && LR.hud.els; if (LR.RENDER || !E || !E.menu) return;
+    const st = document.createElement('style'); st.textContent = `#lr-menu .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 22px;margin:18px 0 0;padding-top:16px;border-top:1px solid rgba(241,237,228,.14)} #lr-menu .sets h4{grid-column:1/-1;margin:0} #lr-menu .sets label{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12.5px;letter-spacing:.04em} #lr-menu .sets output{color:var(--dim);font-variant-numeric:tabular-nums;font-size:11px} #lr-menu .sets input[type=range]{grid-column:1/-1;width:100%;height:24px;margin:0;accent-color:var(--acc)} #lr-menu .sets label.tick{grid-template-columns:auto 1fr;align-items:center;min-height:34px} #lr-menu .sets input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--acc)}`; document.head.appendChild(st);
+    const row = (k, name) => `<label>${name}<output></output><input type="range" data-s="${k}" min="${RANGE[k][0]}" max="${RANGE[k][1]}" step="0.05"></label>`, box = document.createElement('div'); box.className = 'sets';
+    box.innerHTML = `<h4>Settings</h4>${row('volume', 'Volume')}${row('music', 'Music volume')}${row('look', 'Look speed')}${row('motion', 'Camera movement')}<label class="tick"><input type="checkbox" data-s="invert">Invert up and down</label>`;
+    E.menu.querySelector('.ctl').before(box); const show = () => { for (const i of box.querySelectorAll('[data-s]')) { const v = S.v[i.dataset.s]; if (i.type === 'checkbox') i.checked = !!v; else { i.value = v; i.parentNode.querySelector('output').textContent = Math.round(v * 100) + '%'; } } }; show();
+    box.addEventListener('input', (e) => { const i = e.target; S.to(i.dataset.s, i.type === 'checkbox' ? +i.checked : i.value); show(); }); }, 96);
+}
+
+
 // ── lib/88_hud.js ──
 // machine-wilds · 88_hud — what is on the glass, laid out the way a console game lays it out: the walker's own machine and
 // where it is (top left), a compass with the giants, the named places and anything you can use on it (top), what the
@@ -13695,7 +13827,7 @@ void main(){
     keyboard: 'Keyboard', gamepad: 'Gamepad', discovered: 'Discovered', fault: 'Fault', watching: 'is watching you', tap: 'Tap', noticed: 'has seen you', use: 'Use',
     legend: { move: 'Move', look: 'Look', run: 'Run', hop: 'Hop', view: 'Camera', lamp: 'Lamp', menu: 'Menu', wings: 'Wings', beat: 'Beat', dive: 'Dive · Flare', bank: 'Bank', fold: 'Fold' }, wingsLabel: 'Wings',
     help: [['W A S D · ↑ ↓', 'walk', 'left stick'], ['Q E · ← →', 'turn', 'right stick'], ['mouse', 'look (click to capture, Esc to release); behind and above, the camera circles the body', 'right stick'], ['Shift', 'run', 'trigger'], ['Space', 'hop', 'A'], ['Space twice', 'open the wings (twice again folds them); behind, Space in the air opens them too', 'A twice'], ['Space, held, flying', 'beat the wings: climb, on their charge', 'A'], ['W A S D, flying, behind', 'fly where the camera looks: look up to climb, down to dive', 'left stick'], ['X, flying', 'dive', ''], ['W S, flying, inside', 'dive · flare', 'left stick'], ['Shift, flying', 'tuck into a stoop', 'trigger'],
-      ['R', 'use (when a prompt shows)', 'X'], ['V', 'camera: inside · behind · above', 'Y'], ['wheel · + −', 'nearer · further', 'd-pad ↑ ↓'], ['B', 'lamp', ''], ['N', 'scout camera (its own lens, its own faults)', ''], ['Tab', 'menu', 'Start'],
+      ['R', 'use (when a prompt shows)', 'X'], ['V', 'camera: inside · behind · above', 'Y'], ['wheel · + −', 'nearer · further', 'd-pad ↑ ↓'], ['B', 'lamp', ''], ['N', 'scout camera (its own lens, its own faults)', ''], ['Y', 'call the machines (once three relays are awake)', ''], ['Tab', 'menu', 'Start'],
       ['1 2 3 4', 'dawn · day · dusk · night', ''], ['5 6 7 8', 'clear · rain · snow · mist', ''], ['T', 'cycle the hour and the weather', ''], ['C', 'camera tour', ''], ['L', 'depth of field while walking', ''],
       ['G', 'quality', ''], ['M', 'sound', ''], ['U', 'music', ''], ['F', 'full screen', ''], ['P', 'fps · resolution · draw calls', ''], ['H', 'hide the HUD', '']],
     taking: 'You have the walk · C for the tour', lensOn: 'Depth of field on · L to turn it off', lensOff: 'Depth of field off', lensNone: 'No depth of field at this quality · G to change it',
@@ -13723,7 +13855,7 @@ void main(){
 #lr-unit.nobody .nm,#lr-unit.nobody .bar,#lr-unit.nobody .flt{display:none} #lr-unit.nobody .loc{margin-top:0}
 #lr-comp{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(560px,52vw,100vw - 430px);height:38px;pointer-events:none}
 #lr-comp canvas{width:100%;height:100%;display:block}
-#lr-watch{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 42px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--red);text-shadow:var(--sh);opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}
+#lr-watch{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 42px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);text-shadow:var(--sh);opacity:0;transition:opacity .35s,color .2s;pointer-events:none;white-space:nowrap} #lr-watch.hot{color:var(--red)}
 #lr-watch.on{opacity:1} #lr-watch.seen{animation:lrpulse .5s ease-out 3}
 @keyframes lrpulse{0%{scale:1.25}100%{scale:1}}
 #lr-chip{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:6px;pointer-events:auto}
@@ -14376,7 +14508,7 @@ V.ruins = () => {
     // forty years of creepers over its edges: stems down the parapets' outer faces and off the torn ends, leaves in clumps along them
     { const gv = new LR.Geo(), rv = LR.rng('viaduct-creepers'), stem = (px, py, pz, len, ox, oz) => { const n = 5, pts = []; for (let q = 0; q <= n; q++) { const u = q / n; pts.push([px + ox * 0.25 * u + (rv() - 0.5) * 0.25 * u, py - len * u, pz + oz * 0.25 * u + (rv() - 0.5) * 0.3 * u]); }
         gv.mat('moss', { tint: '#3f5230', flags: LR.FLAG.SWAY, weight: 0.5 }); gv.tube(pts, [0.04, 0.035, 0.03, 0.025, 0.02, 0.012], { sides: 4 });
-        gv.mat('moss', { tint: rv() < 0.3 ? '#6b7f3e' : '#4d6a37', flags: LR.FLAG.SWAY, weight: 0.8 }); for (let q = 1; q <= n; q++) for (let c = 0; c < 2; c++) { const p = pts[q], u = q / n; gv.blob(p[0] + ox * 0.12 + (rv() - 0.5) * 0.3, p[1] + (rv() - 0.5) * len / n * 0.8, p[2] + oz * 0.12 + (rv() - 0.5) * 0.4, 0.2 + rv() * 0.22 * (1.2 - u), { squash: [1, 0.55, 1.2], seg: 6, rings: 3, seed: q * 7 + c }); } };
+for (let q = 1; q <= n; q++) { const p = pts[q], u = q / n; gv.leaves(p[0] + ox * 0.1, p[1] + len / n * 0.3, p[2] + oz * 0.1, 0.3 * (1.25 - 0.6 * u), 26, { size: 0.15, squash: [ox ? 0.45 : 1.1, len / n * 1.7, oz ? 0.45 : 1.1], seed: q + Math.floor(rv() * 997), tints: ['#4d6a37', '#5b7440', '#3f5930', '#6b7f3e'] }); } };
       for (let i = 0; i < D.piers.length - 1; i++) { if (D.piers[i] === D.gone[0]) continue; const z0 = D.piers[i] - (i === 0 ? 6 : 0), z1 = D.piers[i + 1] + (i === D.piers.length - 2 ? 6 : 0);
         for (let z = z0 + 1; z < z1 - 1; z += 1.6 + rv() * 2.4) for (const s of [-1, 1]) if (rv() < 0.62) stem(x + s * (w / 2 + 0.06), Y + 0.86, z, 1.6 + rv() * rv() * 8.5, s, 0); }
       for (const [z, dir] of [[D.gone[0], 1], [D.gone[1], -1]]) for (let px = x - w / 2 + 0.6; px < x + w / 2 - 0.4; px += 0.9 + rv() * 1.2) stem(px, Y - 0.1, z + dir * 0.35, 2.5 + rv() * 7, 0, dir);
@@ -14724,7 +14856,8 @@ V.parts = {
       k.mat('shell'); k.loft('x', [[-0.13, 0.08, 0.1, 0.02, 0, 3], [0.02, 0.125, 0.135, 0.03, 0, 3], [0.2, 0.12, 0.125, 0.03, 0, 3], [0.32, 0.07, 0.09, 0.03, 0, 3]], { sides: 12, from: -0.55 * Math.PI, to: 0.55 * Math.PI, caps: false });
       k.mat('joint'); k.along([0.31, -0.01, 0], [1, -0.06, 0], (g2) => { g2.lathe(0, 0, [[0.062, -0.02], [0.074, 0.01], [0.066, 0.035]], { sides: k.n(12) }); }); if (k.fine) { k.mat('dark'); g.tube([[-0.05, 0.15, 0.05], [-0.07, 0.3, 0.055]], [0.005, 0.002], { sides: 4 }); for (const s of [-1, 1]) k.hose([[-0.13, -0.04, s * 0.05], [-0.2, -0.12, s * 0.055], [-0.22, -0.24, s * 0.05]], 0.008); }
     });
-    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 16, cone: 17, range: 60, lens: 0.06, proud: 0.012 });
+    k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 24, cone: 23, range: 60, lens: 0.06, proud: 0.012 });
+    k.lamp('head', { name: 'spill', at: [0.3, -0.05, 0], dir: [0.55, -0.83, 0], color: [1.0, 0.84, 0.64], power: 1.5, cone: 62, range: 11, lens: 0.012, glow: 0.2 });      /* what spills from it: the ground round the feet, so a step is seen before it is taken */
     for (const s of [-1, 1]) k.lamp('head', { at: [0.2, 0.06, s * 0.118], dir: [0.5, 0, s], color: [1, 0.5, 0.14], power: 0.3, range: 4, lens: 0.016, glow: 0.7 });
     k.lamp('body', { at: [-0.985, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.02, glow: 0.6 });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });
@@ -14760,8 +14893,12 @@ V.parts = {
     k.neckLinks({ width: 1.4, style: 'girder' });
     k.bone('head', (g) => { k.mat('frame'); k.loft('x', [[-0.6, 0.66, 0.8, 0, 0, 4], [0.6, 0.82, 0.98, 0, 0, 4], [1.9, 0.58, 0.76, -0.1, 0, 4], [2.45, 0.34, 0.52, -0.18, 0, 3]], { sides: 14 });
       k.mat('shell'); k.loft('x', [[-0.55, 0.74, 0.9, 0.08, 0, 3], [0.6, 0.92, 1.08, 0.1, 0, 3], [1.9, 0.63, 0.82, 0.03, 0, 3]], { sides: 14, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false }); k.mat('dark'); g.box(1.5, -0.55, 0, 1.5, 0.18, 1.15, { soft: 0.3 });
-      for (const s of [-1, 1]) { k.hose([[-0.6, -0.26, s * 0.4], [-1.1, -0.6, s * 0.44], [-1.2, -1.0, s * 0.4]], 0.06); } k.grille([0.5, 0.0, 1.0], [0, 0, 1], 0.9, 0.36, { up: [0, 1, 0] }); k.grille([0.5, 0.0, -1.0], [0, 0, -1], 0.9, 0.36, { up: [0, 1, 0] }); });
-    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.72, 0.05, s * 0.88], dir: [0.86, -0.28, s * 0.42], power: 20, cone: 13, range: 80, lens: 0.24, proud: 0.03 });
+      for (const s of [-1, 1]) { k.hose([[-0.6, -0.26, s * 0.4], [-1.1, -0.6, s * 0.44], [-1.2, -1.0, s * 0.4]], 0.06); } k.grille([0.5, 0.0, 1.0], [0, 0, 1], 0.9, 0.36, { up: [0, 1, 0] }); k.grille([0.5, 0.0, -1.0], [0, 0, -1], 0.9, 0.36, { up: [0, 1, 0] });
+      // what forty years of tending left on it: a brow over each eye, a bolted seam round the neck, a grab rail, a jaw's ram and hinge, a line down each cheek, a plate patched on
+      for (const s of [-1, 1]) { k.mat('rust'); g.at(1.95, 0.42, s * 0.78, 0, -0.1, s * -0.35); g.box(0, 0, 0, 0.8, 0.07, 0.42, { soft: 0.3 }); g.pop(); k.pipe([[-0.4, 0.42, s * 0.98], [0.5, 0.3, s * 1.1], [1.35, 0.2, s * 0.94]], 0.045, { role: 'frame' }); k.hose([[1.0, -0.34, s * 0.86], [0.4, -0.62, s * 0.8], [-0.4, -0.4, s * 0.7]], 0.04);
+        k.mat('frame'); g.beam([-0.3, -0.5, s * 0.62], [1.1, -0.62, s * 0.56], 0.1, 0.1); k.rivets([-0.45, 0.62, s * 0.62], [1.7, 0.4, s * 0.55], 12, 0.028, [0, 0.8, s * 0.6]); k.rivets([-0.42, -0.1, s * 0.93], [-0.42, 0.55, s * 0.72], 5, 0.03, [-0.2, 0.1, s]); }
+      k.rail([[-0.3, 0.86, 0.3], [0.6, 1.0, 0.32], [1.4, 0.82, 0.28]], 0.24, [0, 1, 0], { role: 'frame' }); k.hatch([0.55, 0.98, -0.32], [0, 1, 0], 0.7, 0.5, { up: [1, 0, 0], role: 'rust', t: 0.06 }); });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.78, 0.05, s * 0.9], dir: [0.86, -0.28, s * 0.42], power: 20, cone: 13, range: 80, lens: 0.2, proud: 0.12 });
     k.bone('tail', (g) => { k.mat('frame'); g.tube([[0, 0, 0], [0, 1.1, 0], [0, 2.2, 0]], [0.36, 0.22, 0.07], { sides: k.n(8), caps: true }); if (k.mid) { k.mat('rust'); for (const y of [0.3, 0.9, 1.5]) g.box(0, y, 0.2, 0.5 - y * 0.2, 0.3, 0.1, { soft: 0.3 }); } });
   },
   // Crayfish: a shell of overlapping plates the red of old oxide from a spike of a snout to a jointed tail, eight girder legs under
@@ -14922,10 +15059,12 @@ V.parts = {
       // cables slung from hip to hip under each edge
       for (const s of [-1, 1]) for (const [x0, x1] of [[18, 6], [6, -6], [-6, -18]]) k.hose([[x0 - 1.6, -3.9, s * 10.7], [(x0 + x1) / 2 + 2, -6.0, s * 10.95], [(x0 + x1) / 2 - 2, -6.3, s * 10.95], [x1 + 1.6, -3.9, s * 10.7]], 0.17);
       // trees have taken on the deck and the roofs: a stem, a few crowns that move in the wind
+      if (k.lod < 2) V.mast(g, 22, -0.1, -8.6, 0);      /* its relay (34_relays) */
       { const tr = LR.rng('ridge-trees'); for (const [x, y, z, h] of [[-20.5, 0, -7.6, 5.2], [24.4, 0, 7.4, 3.8], [5.5, 0, -8.2, 4.4], [-1.5, 9.9, 3.2, 3.2], [12.2, 6.5, 4.6, 2.8], [-17.6, 0, 7.8, 4.6], [-10.5, 16.5, -3.6, 2.4]].slice(0, k.lod === 2 ? 3 : 7)) {
           g.mat('iron', { tint: '#4b4034' }); g.tube([[x, y, z], [x + (tr() - 0.5) * 0.5, y + h * 0.5, z + (tr() - 0.5) * 0.5], [x + (tr() - 0.5) * 0.9, y + h * 0.82, z + (tr() - 0.5) * 0.9]], [0.2 + h * 0.02, 0.13, 0.05], { sides: k.n(6), caps: true });
           for (let q = 0; q < (k.lod === 2 ? 2 : 4); q++) { const cx = x + (tr() - 0.5) * h * 0.5, cy = y + h * (0.6 + tr() * 0.4), cz = z + (tr() - 0.5) * h * 0.5, cr = h * (0.2 + tr() * 0.14);      /* a crown: a cluster of small lobes, light and dark, not one ball */
-            for (let j = 0; j < (k.lod === 0 ? 6 : 3); j++) { const a = j * 2.4 + q, rj = cr * (0.45 + 0.25 * ((j * 7 + q) % 3) / 2); g.mat('moss', { tint: j % 2 ? '#7a9352' : '#5f7744', flags: LR.FLAG.SWAY, weight: 0.5 }); g.blob(cx + Math.cos(a) * cr * 0.55, cy + (j % 3 - 1) * cr * 0.3, cz + Math.sin(a) * cr * 0.55, rj, { squash: [1.1, 0.75, 1.1], amp: 0.3, seg: k.n(7), rings: 4, seed: q * 7 + j }); } } } }
+            if (k.lod === 0) g.leaves(cx, cy, cz, cr * 1.05, Math.round(90 + 150 * cr), { size: 0.3, squash: [1.15, 0.8, 1.15], seed: q * 7 + Math.floor(tr() * 99), tints: ['#5f7744', '#6d8649', '#52693b', '#7a9352'], two: true, weight: 0.5 });
+            else for (let j = 0; j < 3; j++) { const a = j * 2.4 + q, rj = cr * (0.45 + 0.25 * ((j * 7 + q) % 3) / 2); g.mat('moss', { tint: j % 2 ? '#7a9352' : '#5f7744', flags: LR.FLAG.SWAY, weight: 0.5 }); g.blob(cx + Math.cos(a) * cr * 0.55, cy + (j % 3 - 1) * cr * 0.3, cz + Math.sin(a) * cr * 0.55, rj, { squash: [1.1, 0.75, 1.1], amp: 0.3, seg: k.n(7), rings: 4, seed: q * 7 + j }); } } } }
       // forty years of growth: moss banks along every edge, brush on the roofs
       g.mat('moss', { tint: '#5e6b4e', flags: LR.FLAG.SWAY, weight: 0.25 }); const rr = LR.rng('ridge-moss'); for (let i = 0; i < (k.lod === 0 ? 46 : k.lod === 1 ? 24 : 10); i++) { const top = rr() < 0.4, x = -25 + rr() * 50, z = top ? -6 + rr() * 9 : (rr() < 0.5 ? -1 : 1) * (7 + rr() * 2.4), y = top ? (Math.abs(x + 4) < 15 && z < 4.4 ? (Math.abs(x + 9) < 8.5 && z < 2.7 ? 16.6 : 10) : 0.1) : 0.1; const sz = 0.9 + rr() * 1.5, sq = 0.45 + rr() * 0.5; if (y < 1 && ((x > 9 && x < 27.5 && z < -5.2) || (Math.abs(x - 14) < 3.6 && Math.abs(z + 2.5) < 3.6))) continue;      /* (the way from the lift's hatch out along the port edge to the bow is kept clear: people walk it) */
         if (y > 1) continue; g.mat('moss', { tint: i % 3 ? '#5e6b4e' : '#71804f', flags: LR.FLAG.SWAY, weight: 0.25 }); g.blob(x, y + 0.1, z, sz * 0.62, { squash: [1.5, sq * 0.36, 1.4], amp: 0.34, freq: 2.4, seg: k.n(9), rings: 4, seed: i }); }      /* (cushions lying on the deck, not domes; the roofs carry the tanks) */
@@ -15426,6 +15565,50 @@ V.skyPad = () => {
 };
 
 
+// ── src/34_relays.js ──
+// Machine Wilds · the relays: six masts the valley's people talked by, asleep since they left — five where the walk goes and one
+// carried by Ridge — and Nimbus, which listens over all of them (lib/86_journey runs it).  Awake, a mast lights its lamp and a
+// thin blue line into the mist; when the last is lit Nimbus can be called from its own deck, and every machine in the valley answers.
+// a mast: a cabinet with its door ajar, a pole on three stays, two arms, a dish and the lamp's cage at the top
+V.mast = (g, x, y, z, yaw) => { g.at(x, y, z, yaw, 0, 0); g.mat('concrete', { seed: 31 }); g.box(0, 0.05, 0, 1.5, 0.3, 1.3, { soft: 0.1 });
+    g.mat('paintmetal', { tint: '#7f9a97', seed: 5 }); g.box(0.12, 0.85, 0.3, 0.72, 1.3, 0.5, { soft: 0.06 }); g.at(-0.2, 0.85, 0.57, 0.5, 0, 0); g.box(0.3, 0, 0, 0.62, 1.2, 0.04, { soft: 0.03 }); g.pop();
+    g.mat('iron', { tint: '#8c8a84' }); g.box(0.12, 1.55, 0.3, 0.82, 0.06, 0.62, {}); g.cyl(0, 0.1, -0.2, 0.09, 0.06, 5.3, { seg: 8 }); for (const [a, h] of [[0, 3.4], [2.1, 3.4], [4.2, 3.4]]) g.beam([Math.cos(a) * 0.08, h, -0.2 + Math.sin(a) * 0.08], [Math.cos(a) * 1.25, 0, -0.2 + Math.sin(a) * 1.25], 0.025, 0.025, { caps: false });
+    g.beam([-0.75, 4.2, -0.2], [0.75, 4.2, -0.2], 0.05, 0.05); g.beam([-0.45, 4.7, -0.2], [0.45, 4.7, -0.2], 0.04, 0.04); for (const s of [-1, 1]) g.cyl(s * 0.72, 3.95, -0.2, 0.035, 0.035, 0.5, { seg: 6 });
+    g.mat('paintmetal', { tint: '#c9c4b6', seed: 9 }); g.at(0.02, 3.4, 0.05, 0.4, 0.5, 0); g.cyl(0, 0, 0, 0.06, 0.42, 0.16, { seg: 14 }); g.pop();
+    g.mat('iron', { tint: '#5e5c58' }); for (const s of [-1, 1]) { g.beam([s * 0.1, 5.4, -0.2], [s * 0.1, 5.75, -0.2], 0.02, 0.02); g.beam([0, 5.4, -0.2 + s * 0.1], [0, 5.75, -0.2 + s * 0.1], 0.02, 0.02); } g.box(0, 5.77, -0.2, 0.28, 0.03, 0.28, {}); g.pop(); };
+V.relays = () => {
+  const W = LR.world, L = LR.land, M = LR.mech, D = V.viaduct, T = V.tarn;
+  const spots = [
+    { id: 'lookout', name: 'Lookout relay', hint: 'on the rock above the valley', x: V.lookout.x + 3.5, z: V.lookout.z + 5, yaw: 0.6 },
+    { id: 'viaduct', name: 'Viaduct relay', hint: 'beyond the broken span: thirty-six metres of nothing, and you have wings', x: D.x + 3.4, z: -30, yaw: -1.2, y: D.y + 0.02 },
+    { id: 'depot', name: 'Depot relay', hint: 'behind the workshop; its generator feeds it', x: V.hall.x - 16.5, z: V.hall.z + 3, yaw: 1.4 },
+    { id: 'tarn', name: 'Tarn relay', hint: 'its cells are flat: a Crane going by charges them', x: T.x - 31, z: T.z + 13, yaw: 0.2 },
+    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and stops while a Porter looks', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }];
+  const relays = spots.map((s) => { const y = s.y === undefined ? L.h(s.x, s.z) : s.y, g = new LR.Geo(); V.mast(g, s.x, y, s.z, s.yaw); W.add(g, { name: 'relay-' + s.id, double: true }); W.solidBox(s.x, s.z, 0.6, 0.6, s.yaw, s.y === undefined ? { top: y + 5 } : { y0: y - 0.4, y1: y + 5 });
+    const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lamp = [s.x - 0.2 * n, y + 5.6, s.z - 0.2 * c]; return { id: s.id, name: s.name, hint: s.hint, at: () => [s.x, y, s.z], top: () => lamp }; });
+  const body = (name) => { const u = M.units.find((q) => q.name === name); return u && u.pose && u.pose.W ? u.pose.W.body : null; }, on = (name, p) => () => { const B = body(name); return B ? M.apply(B, p) : null; };
+  const by = (id) => relays.find((r) => r.id === id), C = V.camp, near = (kind, x, z) => { let bd = 1e9; for (const u of M.units) if (u.name.startsWith(kind) && u.pose && u.pose.W) { const p = u.pose.W.body.p; bd = Math.min(bd, Math.hypot(p[0] - x, p[2] - z)); } return bd; };
+  // the depot's: the generator by the camp (30_details puts it there) has to run
+  Object.assign(by('depot'), { needs: () => (LR.journey.state.steps.generator ? null : { label: 'No power', sub: 'the generator in the workshop feeds it' }),
+    step: { id: 'generator', at: [C.x - 3.2, C.y + 0.4, C.z - 2.6], label: 'Start the generator', sub: 'it has fuel for the relay behind the hall', mark: 'Generator', said: 'The generator runs', done: (first) => { if (first && LR.audio && LR.audio.ready) LR.audio.play('relay', { p: [C.x - 3.2, C.y + 0.4, C.z - 2.6], gain: 0.9, rate: 0.7 }); V.generator = [C.x - 3.2, C.y + 0.4, C.z - 2.6]; } } });
+  // the tarn's: a Crane within fifty metres charges it, once
+  { const s = spots.find((q) => q.id === 'tarn'); let full = false; by('tarn').needs = () => { if (LR.journey.state.steps.tarn || full) return null; const d = near('Crane', s.x, s.z); if (d < 50) { full = true; LR.journey.state.steps.tarn = 1; LR.journey.save(); LR.hud.toast('A Crane goes by: the cells are charged', 3.4); return null; } return { label: 'Its cells are flat', sub: `a Crane going by charges them · the nearest is ${Math.round(d)} m off` }; }; }
+  by('yard').boot = 14;
+  relays.push({ id: 'ridge', name: 'Ridge’s relay', hint: 'on the giant’s bow deck: ride its lift, or fly', at: on('Ridge', [22, -0.1, -8.2]), top: on('Ridge', [22, 5.5, -8.4]) });
+  V.journey = { id: 'iron-valley', callAt: 3, relays, last: { id: 'nimbus', name: 'Nimbus', hint: 'fly up to its deck and send the call', at: on('Nimbus', [-30, V.skyDeck ? V.skyDeck.y : -33, 0]), top: on('Nimbus', [-30, (V.skyDeck ? V.skyDeck.y : -33) + 2, 0]) },
+    machines: [
+      { key: 'Crane', note: 'wades the tarn and passes under the viaduct on its round', act: 'surveying', where: 'something tall wades near the tarn' }, { key: 'Porter', note: 'three of them, still hauling to a yard nobody empties', act: 'kneeling at the yard', where: 'three walk in line to the freight yard' },
+      { key: 'Ridge', note: 'a thousand tonnes and a town’s worth of tanks; it lets a lift down once a round', act: 'calling, or letting its lift down', where: 'the rim of the valley moves' }, { key: 'Crayfish', note: 'keeps to the brook and rears when it is met', act: 'rearing', where: 'something works along the brook' },
+      { key: 'Turtle', note: 'draws its legs in and waits', act: 'tucked in', where: 'a hill by the tarn that was not there before' }, { key: 'Woodlouse', note: 'four in a row, nose to tail, along the shelf', where: 'a small train on the shelf' },
+      { key: 'Kite', note: 'five, always turning; they never land', where: 'look up' }, { key: 'Nimbus', note: 'lives on lightning, inside its own cloud', where: 'the storm has something in it' }],
+    intro: ['The relays are asleep', 'wake them, and see who still listens'], opened: ['Nimbus is listening', 'fly up to its deck and send the call'], done: ['The valley answers', 'every machine heard you'],
+    // the storm breaks and the morning comes; one after another, the nearest first, every machine calls
+    finale: () => { LR.wx.set({ weather: 'clear', tod: 7.2, manual: true }); const P = LR.player, us = M.units.filter((u) => !u.avatar && u.pose && u.pose.W && u.pose.W.body).map((u) => ({ u, d: Math.hypot(u.pose.W.body.p[0] - P.x, u.pose.W.body.p[2] - P.z) })).sort((a, b) => a.d - b.d);
+// (heard at Nimbus's height, two hundred metres up: the relays carry them, so each is loud and comes from its own side)
+      us.forEach(({ u }, i) => LR.journey.later.push({ t: 1.8 + i * 0.85, f: () => { if (!u.pose.W) return; if (u.aware) u.aware.call = (LR.wx.time || 0) + 20; if (!LR.audio || !LR.audio.ready) return; const at = () => { const q = (u.pose.W.head || u.pose.W.body).p, d = Math.hypot(q[0] - P.x, q[1] - P.y, q[2] - P.z), k = Math.min(1, 45 / (d || 1)); return [P.x + (q[0] - P.x) * k, P.y + (q[1] - P.y) * k, P.z + (q[2] - P.z) * k]; }; LR.audio.play(u.name === 'Ridge' ? 'call_giant' : u.fly && u.name !== 'Nimbus' ? 'cry' : 'call_mid', { p: at(), at, gain: 1.2 }); } })); } };
+};
+
+
 // ── src/36_ear.js ──
 // Machine Wilds · what the valley adds to what is heard (lib/87_ear, references/SOUND.md): the relic's lift — its winch while the
 // cage moves, the cage meeting the ground, the cage locking home in the belly — the hall's roof over the camp and the
@@ -15457,7 +15640,10 @@ V.plants = () => {
   const onDeck = (x, z) => V.deck && Math.abs(x - V.deck.x) < V.deck.w / 2 + 2.5 && z > V.viaduct.piers[0] - 8 && z < V.viaduct.piers[5] + 8;
   const avoid = (x, z) => wet(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
   // the young broadleaf is a quiet green, not lime: three-quarters of the stock birch's (and brush's) saturation and value
-  F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6; F.defs.bush.leaf.summer = ['#3b542e', '#476036', '#324928'];
+  F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6;
+  // … and hung with more and smaller sprays, with air between their leaves: large ones read as torn sheets close to
+  Object.assign(F.defs.birch.leaf, { size: [0.62, 0.92], perTwig: 14, twigs: 6, leafStep: 0.075, leafFill: 0.6, leafLen: 0.085, leafAspect: 0.42, leafTurn: 0.6, tilt: 0.8 }); Object.assign(F.defs.bush.leaf, { perTwig: 10, twigs: 6, leafStep: 0.078, leafFill: 0.62, leafLen: 0.1, leafTurn: 0.6, tilt: 0.7 });
+  F.defs.bush.leaf.summer = ['#3b542e', '#476036', '#324928'];
   // stands: the wood grows in runs of 50–200 m — dark spruce, mixed spruce and pine, lighter birch — with clearings between, not
   // tree by tree; the far forest and the land's paint of it (lib/70_render) follow the same field
   const stand = (x, z) => LR.fbm(x * 0.0075 + 13, z * 0.0075 + 5, 3), glade = (x, z) => LR.sm(0.64, 0.72, LR.fbm(x * 0.011 + 3, z * 0.011 + 17, 2));
@@ -15844,7 +16030,7 @@ LR.start({
   // the automatic round of this valley: mist at dusk, into the night, a grey dawn with shafts through the trees, a clear noon, rain, and back
   round: [{ t: 0, weather: 'mist' }, { t: 26, tod: 23.2 }, { t: 60, tod: 5.6 }, { t: 92, weather: 'haze', tod: 7.4 }, { t: 110, weather: 'clear', tod: 11.5 }, { t: 138, weather: 'rain', tod: 16.5 }, { t: 176, weather: 'mist', tod: 18.8 }, { t: 200, tod: 20.4 }, { t: 226, end: true }],
   build: async () => {
-    V.land(); V.ruins(); V.machines(); LR.mech.plan(); V.details(); V.plants(); LR.mech.start(); V.lift(); if (V.skyPad) V.skyPad();
+    V.land(); V.ruins(); V.machines(); LR.mech.plan(); V.details(); V.plants(); LR.mech.start(); V.lift(); if (V.skyPad) V.skyPad(); V.relays();
     LR.canopy.mist = 1.5; LR.wx.key = 0.2; LR.world.radius = 262;      /* out past the rim way (240 m, 38 m wide): the walker can go in under the relic */ LR.world.spawn = { x: V.spawn.x, z: V.spawn.z, yaw: 70 };
   },
   // the tour: in along the old road, out on the viaduct to its broken edge (the cranes pass below it), back, to the hall and its
