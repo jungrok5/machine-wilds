@@ -1496,3 +1496,8 @@ clock it holds and steps. What the faults had in common:
   a line of the grass's colour never ran. Comments inside a line are `/* */`.
 - Five browsers at once make a page time out (`site-check --webgpu`: not up after 90 s): two or three, and a red result is run again alone
   before it is believed.
+- A stone is judged against what it lies on: one colour for mud and for gravel makes holes of the pebbles on the shore. What lies on the
+  ground takes the ground's lightness (`54_debris.js`: `shore`).
+- White foam all along a bank makes a slab of the water. Scraps, torn by a noise that moves with the current; at the edge itself the water
+  is only a wet bank. Plants ask `LR.water.levelAt`, or ferns stand on the bed of the brook.
+- A trunk built of a ring every metre and a half cannot flare: whatever the numbers say, its foot is a cylinder. The foot has rings of its own.
