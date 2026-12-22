@@ -1530,3 +1530,13 @@ clock it holds and steps. What the faults had in common:
   focused button again.
 - *Large type is a layout, not a scale.* Notices placed under a block by a pixel number go over it as soon as its words wrap:
   the number follows `--ts`, and `play-check` looks at the glass at 1.4.
+
+## Something to lose, somebody's words (2026-12-22)
+
+- *A machine that sees you must be able to do something about it.* `J.danger`: five seconds in its sight, near, and it lets its current go. Said
+  before it happens (lenses, crackle, red line), ended by breaking its sight, never to one that rides, flies, touches a relay or was
+  answered; a setting turns it off. Never a death, never progress lost: a lamp and a charge, which a relay awake gives back at once.
+- *Words are found, not told.* A keeper's log in dated days, so the relays may wake in any order; eight tapes found by their ticking,
+  whose places settle themselves (`V.tapeSpots`: dry, level, clear, off the machines' ways) before the plants grow round them.
+- *A generated radio take may have a voice in it.* The owner's rule keeps generated voices out of the repository: ask for warble and morse.
+- *The scoring stills are WebGL.* The live desktop page has the deep look by day: score what a visitor sees (SCORECARD.md).

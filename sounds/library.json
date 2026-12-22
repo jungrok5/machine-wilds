@@ -293,6 +293,8 @@
     "22406cba-689b-4c4a-8699-6c606eb7234f"
    ]
   },
+  "tape": {"type": "loop", "steady": 0.8, "prompt": "old reel to reel tape recorder idling, soft regular mechanical ticking and tape flutter, close, quiet room", "takes": ["1ed2a277-041f-4b50-98a0-c9f924a0326f"]},
+  "radio": {"type": "shots", "max": 5, "level": -20, "prompt": "old shortwave radio tuning, whistling warble, static and faint morse code beeps, no voice", "takes": ["71f1df55-a072-4bbc-8875-ce9a287312cb", "6381d65b-8a96-4858-b35c-12655dcd1e0b", "bfb64501-4eb3-4bac-b3a2-270a0e5303e7"]},
   "relay": {
    "type": "shots",
    "max": 6,

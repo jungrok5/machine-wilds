@@ -69,3 +69,23 @@ pad could not call; a conifer's spray hung alone in the sky by the lens.
 Then, from the same list (also not scored again): the "pebbles that read as holes" were stones as dark as mud lying on pale gravel; the
 "pale slab with a hard line" was the brook, rimmed with a half-metre band of white foam and grown over with ferns; trunks have roots that
 spread and a birch is dark at the foot; the spruce before the yard's relay is gone.
+
+### 2026-12-22 · third score (walker-wakes, PR #50), by the same kind of reviewer, who fixed its scores before reading the earlier ones
+
+| category | was | now | why not 10 |
+|---|---|---|---|
+| Land and ground | 5.5 | 5.0 | far peaks are flat white pyramids; the water meets gravel in a hard edge; bare mounds in the middle distance; the tread repeats on the wet road |
+| Plants | 5.5 | 5.2 | near conifers are bare poles hung with flat cards, snow on them a smear |
+| Light, air, weather | 5.5 | 5.5 | the ground at night is black, night clouds are hard-edged blobs, the haze flat beige |
+| Machines: build | 6.2 | 5.2 | plain shells, smeared texture, big cube bolts, windows painted on, bushes as balls |
+| Machines: motion | 6.5 (provisional) | 6.5 (provisional) | no clip judged |
+| The walker | 5.5 | 5.5 | the touch reads now; the body is still a plain box on sticks |
+| Sound | 6.0 (provisional) | 6.3 (provisional) | nobody has listened; two calls for every machine that walks |
+| Things to do | 5.0 | 4.8 | six switches and eight photographs: nothing to lose, nobody's story, no reason to come back |
+| Glass and comfort | 6.5 | 6.2 | no remapping, no text size, the goal line lost over bright leaves, the relay's prompt twice |
+| Steadiness | 5.5 | 5.5 | no real card, no hour-long run |
+| **mean** | **5.7** | **5.6** | |
+
+The same build within a tenth: another reviewer's scale, not a step back. What it called a fault of WebGPU (light 68 against 102 on WebGL)
+is the deep look, on by design there by day (`LR.look`): **scoring stills are taken with it on** (`--q "lookblack=0.045&lookcon=1.3"`),
+since it is what a desktop visitor sees.
