@@ -8,7 +8,10 @@ V.plants = () => {
   const onDeck = (x, z) => V.deck && Math.abs(x - V.deck.x) < V.deck.w / 2 + 2.5 && z > V.viaduct.piers[0] - 8 && z < V.viaduct.piers[5] + 8;
   const avoid = (x, z) => wet(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
   // the young broadleaf is a quiet green, not lime: three-quarters of the stock birch's (and brush's) saturation and value
-  F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6; F.defs.bush.leaf.summer = ['#3b542e', '#476036', '#324928'];
+  F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6;
+  // … and hung with more and smaller sprays, with air between their leaves: large ones read as torn sheets close to
+  Object.assign(F.defs.birch.leaf, { size: [0.58, 0.86], perTwig: 13, leafFill: 0.62 }); Object.assign(F.defs.bush.leaf, { leafFill: 0.62 });
+  F.defs.bush.leaf.summer = ['#3b542e', '#476036', '#324928'];
   // stands: the wood grows in runs of 50–200 m — dark spruce, mixed spruce and pine, lighter birch — with clearings between, not
   // tree by tree; the far forest and the land's paint of it (lib/70_render) follow the same field
   const stand = (x, z) => LR.fbm(x * 0.0075 + 13, z * 0.0075 + 5, 3), glade = (x, z) => LR.sm(0.64, 0.72, LR.fbm(x * 0.011 + 3, z * 0.011 + 17, 2));
