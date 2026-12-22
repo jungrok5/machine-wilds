@@ -31,6 +31,7 @@ fault that lives between two frames or at a pixel's size, which is why several o
 | Take-off lost in a white-out of dust | a giant's heavy footfalls on a dirt road under the camera | preview | a shot may ask for less dust (`dust: 0…1`) |
 | Camera through a giant's works; a landing hidden behind an awning | a chase camera on a moving giant; a landing spot under cover | key frames | cameras fixed in the giant's frame, outside it; cut where the action is seen |
 | The walker missing in a shot's first frames | placed after the first frame drew | first frame of every shot | act runs before the first frame |
+| The walker a flat pale silhouette for one frame at a cut (WC: put into the air at s = 0) | the shutter's motion pass still held the bones of before the cut: the history is warmed with the clock standing still, and the last bones only move on when the clock does | `film-audit.mjs` cut-in (2.57×); `?off=mvel` | after the warm-up the last bones are set to this frame's (`89_cine.js`) |
 | A cloud ring / loop in clear weather | a divide by zero in the cloud's scud remap | 100 % crop | guarded |
 | Cloud bank as smooth brown blobs, no billows, no lit rims (WC, from below at 18.6) | erosion thresholds all ~0.5 (a Worley fbm's narrow band); an outline remapped by its coverage (a cliff); a forward phase seen side-on | 100 % crop; `L = vec3(threshold)` debug | film path CLOUD_FILM (`64_cloud.js`): stretched noise, fixed-depth margin, deep two-scale erosion, in-scatter-weighted octaves |
 | Moiré of fine diagonals over the whole bank in a film frame | interleaved gradient noise held still with no history; one light jitter per pixel | 100 % crop of a still | white hash jitter, the light's jitter per step |
@@ -56,6 +57,10 @@ three 100 % crops before calling it a fault, and write the shot down here so the
   `cut.mjs` passes the list to `frame-audit.py --known`, which prints `motion` up to the ceiling and still fails above it.
   Add a shot there only after opening its crops; never raise `--fail`. The ceilings are for whole shots (`cut.mjs`): a
   one-second window from `film-audit.mjs` can score higher and is read on its crops.
+
+- **A lightning stroke (E1, 2026-12-22).** The bolt, its light on the wet floor and on the wall come and go in three frames.
+  Over the audit's own length (24 frames at 1440×810) that is 1.3 ‰; over 12 frames at 960×540 the same stroke is most of the
+  window and scores 10–29 ‰. Compare scores only at the same length and size, and judge a shot at the defaults.
 
 ## The cut-in frame
 
