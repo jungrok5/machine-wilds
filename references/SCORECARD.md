@@ -46,3 +46,22 @@ FEEDBACK.md). This is the sheet. The rules that keep it honest:
 The reviewer's word on the goal: 9.5 is not credible for this kind of work. Sound and steadiness are capped at 9 until people have listened
 and a real card has been measured; things to do, land, plants and machines at 9 and over take authored content of another scale.
 
+### 2026-12-22 · second score (the quest branch before its last fixes), by the same kind of reviewer, who had not seen the changes made
+
+| category | was | now | why not 10 |
+|---|---|---|---|
+| Land and ground | 5.5 | 5.5 | unchanged: pebbles read as holes, a slab ends in a hard line, bare mounds |
+| Plants | 4.5 | 5.5 | crowns have single leaves now; snow lies on them in flat cards; trunks meet the soil in a clean cut |
+| Light, air, weather | 5.0 | 5.5 | the cream forest is gone, night is lighter (mean 13.9 → 19.5 of 255); the foreground at night still near black, rain unchanged |
+| Machines: build | 6.0 | 6.2 | the Turtle's head has a brow, pipes, rivets; bodies are still large plain planes |
+| Machines: motion | 6.5 (provisional) | 6.5 (provisional) | no clip judged |
+| The walker | 5.5 | 5.5 | crude body, no gesture at a relay |
+| Sound | 6.0 (provisional) | 6.0 (provisional) | nobody has listened |
+| Things to do | 3.5 | 5.0 | tasks differ, a call, an end; two were mostly waiting, the call had no use |
+| Glass and comfort | 6.0 | 6.5 | no remapping, no text size |
+| Steadiness | 5.5 | 5.5 | no real card, no hour-long run; views got heavier |
+| **mean** | **5.4** | **5.7** | |
+
+Fixed after it, not scored again: the tarn charged itself with nobody there and stayed charged after starting over; waiting out the
+yard's relay was no hiding (walls count now); the call had no use (it brings the Crane); nothing said that a relay awake lengthens the wings' charge; a
+pad could not call; a conifer's spray hung alone in the sky by the lens.
