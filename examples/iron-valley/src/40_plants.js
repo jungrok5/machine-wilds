@@ -10,7 +10,7 @@ V.plants = () => {
   // the young broadleaf is a quiet green, not lime: three-quarters of the stock birch's (and brush's) saturation and value
   F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6;
   // … and hung with more and smaller sprays, with air between their leaves: large ones read as torn sheets close to
-  Object.assign(F.defs.birch.leaf, { size: [0.58, 0.86], perTwig: 13, leafFill: 0.62 }); Object.assign(F.defs.bush.leaf, { leafFill: 0.62 });
+  Object.assign(F.defs.birch.leaf, { size: [0.62, 0.92], perTwig: 14, twigs: 6, leafStep: 0.075, leafFill: 0.6, leafLen: 0.085, leafAspect: 0.42, leafTurn: 0.6, tilt: 0.8 }); Object.assign(F.defs.bush.leaf, { perTwig: 10, twigs: 6, leafStep: 0.078, leafFill: 0.62, leafLen: 0.1, leafTurn: 0.6, tilt: 0.7 });
   F.defs.bush.leaf.summer = ['#3b542e', '#476036', '#324928'];
   // stands: the wood grows in runs of 50–200 m — dark spruce, mixed spruce and pine, lighter birch — with clearings between, not
   // tree by tree; the far forest and the land's paint of it (lib/70_render) follow the same field
