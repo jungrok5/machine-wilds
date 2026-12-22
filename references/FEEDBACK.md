@@ -213,3 +213,6 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - The résumé entry is written for a game developer: what was built and how, its limits, how it was optimised, the
   result, and the AI-driven way it was made — with silent GIFs or MP4s like the other projects ("기술적으로 무엇을
   어떻게 구현했고 어떤한계점이있고 최적화를 어떻게했거 결과는 …").
+- The page is scored against an AAA open-world game on `references/SCORECARD.md` and its lowest category is worked on until the
+  total is 9.5; a score needs evidence and is not given by whoever made the change; what cannot be measured is said, not
+  assumed (2026-12-21: "완전 AAA게임이 될수 있게 점수매겨서 9.5가 될때까지 개선해봐").

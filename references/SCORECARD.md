@@ -1,0 +1,29 @@
+# The scorecard: how far from an AAA game
+
+The owner asked for the page to be scored against an AAA open-world game and improved until it reaches 9.5 (2026-12-21,
+FEEDBACK.md). This is the sheet. The rules that keep it honest:
+
+- **A score needs evidence**: a still, a clip, a check's number or a line of code. No evidence, no score: write "not judged".
+- **The scorer is not the maker.** Whoever changed a thing does not score it; a reviewer who sees only the build, the stills
+  and this sheet does, and is told to look for what is wrong.
+- **10 is a shipped open-world game of the first rank** (Horizon Forbidden West, Death Stranding 2), not "good for a browser".
+  5 is a solid independent game; 3 a tech demo.
+- **The total is the mean of the categories, and the lowest one is worked on next.** A total is never rounded up to reach a goal.
+- What cannot be measured here (a real graphics card, real ears, a real phone, people playing) is listed at the end and caps
+  the category it belongs to at 9 until somebody has measured it.
+
+| | category | what 10 looks like | judged from |
+|---|---|---|---|
+| 1 | Land and ground | no tile, no seam, no floating or sunk thing at eye level, anywhere on the walk | stills at eye height, day and rain |
+| 2 | Plants | trees and undergrowth read as photographed at every distance; move with weight | stills near, middle, far |
+| 3 | Light, air, weather | hours and weather each a place of their own; night readable, nothing milky | sheet of views by state |
+| 4 | Machines: build | detail holds at arm's length; every part has a job | close stills |
+| 5 | Machines: motion | weight, contact, recovery; no slide, no pop | gym, clips |
+| 6 | The walker | reads as a character; answers at once on foot and in the air | clips, play-check |
+| 7 | Sound | every sound from where it is made; mixed; music fits | sound-check, listening |
+| 8 | Things to do | a goal, choices on the way, discovery, an end, a reason to return | playing it through |
+| 9 | Glass and comfort | everything explained when needed; settings; pad, touch, keys | stills at sizes, play-check |
+| 10 | Steadiness | no fault in an hour's play; loads fast; holds its frame rate | checks, measured load, a real card |
+
+## Scores
+
