@@ -156,8 +156,48 @@ lighting, see-through, lens, resolve, bloom, final. They are measured by the gra
 (`EXT_disjoint_timer_query_webgl2`: desktop Chrome and Edge have it; where it is missing only the CPU side is shown),
 smoothed over a few frames. This is the first thing to look at on a real machine — nothing here could measure it.
 
+## The same picture for less (2026-12)
+Everything here was accepted only with `scripts/same-picture.mjs`: the old and the new build draw the same stills and the same
+live frames in pairs and the pixels are compared, on WebGL 2 and on WebGPU. Stills differ by a mean of at most 0.02 of 255;
+after a sharp turn up to 1.2 pixels in a thousand differ by more than 8, because a shadow cascade is redrawn a frame earlier.
+
+| a live frame on `medium`, mean of nine views | before | after |
+|---|---|---|
+| draw calls | 400 | 240 |
+| triangles | 3.36 M | 2.72 M |
+| memory the page asks for (two views, same conditions) | 5.4–6.0 MB | 1.5–1.7 MB |
+| JavaScript (two views, same conditions, this machine's CPU) | 14.9 ms | 11.0 ms |
+| the whole frame on the software renderer, every cascade drawn (two views, twice each, alone) | 5.8–7.2 s | 3.7–4.4 s |
+| of that: the three shadow cascades | 4.1–4.7 s | 2.2–2.5 s |
+| of that: the G-buffer | 1.4–2.2 s | 1.1–1.5 s |
+
+- **Shadow casters are culled by the picture**: a caster is drawn in a cascade only when its sphere, swept along the light, meets
+  the view (`SH.seen`, `lib/70_render.js`), with a list of copies for each cascade. A cascade kept over frames is culled for a
+  view 0.14 rad wider and 4 m larger, and redrawn when the eye has gone beyond that. `?off=shadowcull` shows the old way.
+- **Parts of one material are one mesh** at each level of detail (`realise`, `lib/47_models.js`): the hall was 720 calls, now 309.
+- **Nearest first**: trees, scans and, along the light, the crowns in each cascade; the land last. Depth turns away what is behind.
+- **The land reads only what shows**: a layer under a weight of 0.144 adds exactly nothing and one over 0.856 hides all below, so
+  neither is read; of the three turned copies, the normal is read only of those over 1/500 of the join.
+- **A leaf's shadow asks one map** while no leaf falls (an evergreen, or any tree before autumn).
+- **Lamps outside the view are dropped** before the light pass (`?off=lightcull`).
+- **Poses** make no arrays (4.4 → 1.0 ms for the valley's machines, `scripts/pose-bench.mjs`: every number within 2.1e-11);
+  `LR.hyp` stands for `Math.hypot`, which allocates and is slow.
+- **A WebGPU draw is made ready without strings**: program, pipeline and bind group are kept, and only changed state is set.
+
+The tools: `frame-cost.mjs` counts calls, triangles, JavaScript and memory by layer and function; `pass-cost.mjs` times each pass
+(`--by`: each layer) on whatever draws the page; `land-hides.mjs` says what the land hides. Milliseconds from this machine are a
+CPU's: they order the work, they are not a frame rate.
+
+Tried on paper or measured, and left out:
+- **Occlusion culling**: in the nine views the land hides no tile of itself, and 0–11 of 101–179 trees (at most 3 k triangles).
+  It would cost more than it saves. (Buildings hiding things behind them were not measured.)
+- **Dropping WebGL 2**: none of the above was held back by it, and phones and every script here draw with it.
+- **Compressed textures, smaller maps, fewer samples, shorter ranges**: they change pixels.
+- **Culling on the GPU, indirect draws, render bundles**: the calls left are about 240 and WebGPU only; not worth a second path until a
+  real card's `?prof=1` says the CPU is what waits.
+
 ## What is not done
-- No occlusion culling (a house does not hide the houses behind it), no screen-space reflections, no GPU-driven
+- No occlusion culling (measured: above), no GPU-driven
   culling, no compressed textures (materials are baked at load, uncompressed: about 70 MB at 512², 270 MB at 1024² — a scan
   costs the same as the recipe it replaces; each scanned model adds two textures of 0.1–11 MB).
 - Scanned objects keep no metalness per texel (one number an object), no per-instance culling on the GPU (the CPU

@@ -1490,4 +1490,9 @@ clock it holds and steps. What the faults had in common:
 - One use key, several owners: what stands beside the walker asks first (`P.useFirst`), then what carries it. On Ridge's deck the key
   climbed down instead of waking the relay.
 - An option of a script that shares `render.mjs` must not be called `--out`: that makes a folder of its value.
-
+- `gl.finish()` returns at once in Chrome: a pass is timed by reading one pixel back (`scripts/pass-cost.mjs`).
+- `Math.hypot` in code that runs every frame was 0.28 MB of garbage a frame: `LR.hyp`.
+- Joining lines after a `//` comment swallows code, and nothing complains: the beam shadows' camera kept three's default lens for weeks, and
+  a line of the grass's colour never ran. Comments inside a line are `/* */`.
+- Five browsers at once make a page time out (`site-check --webgpu`: not up after 90 s): two or three, and a red result is run again alone
+  before it is believed.
