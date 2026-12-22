@@ -11,7 +11,10 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **Replies in Korean; everything on screen, in the repository and in commits in English.** The page, the HUD, the
   title card, machine and place names, README, comments. (2026-11, "한글로된것들 영어로바꿔주고"; a Korean subtitle was
   once put back to English: "부제영어그대로둬 왜 한글로바꾼거야".)
-- **Merge only on the owner's word for that PR**, and when the word comes, merge everything it covers ("작업한거 다머지").
+- **A PR of this repository is merged by whoever made it, once every check has passed** (check, gym, site on both renderers, sound, play, the
+  flicker audit of what changed) and GitHub calls it `clean`: a merge commit through the API, never a push to `main`, never auto-merge. A
+  check that fails or cannot be explained: no merge, fix it or ask. Other repositories still wait for the owner's word (2026-12-22: "앞으로도 점검 통과하면
+  알아서 머지해"; before that, only on the owner's word for each PR: "작업한거 다머지").
   Always finish with a PR; never push to `main`.
 - **Before a full film render, ask the owner and wait for a yes** (2026-11-28, "전체랜더전에 컨펌받아"): show the cut
   first — the shot list with lengths and a key-frame sheet (or short low-resolution previews) — say how long the render
