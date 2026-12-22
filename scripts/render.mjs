@@ -39,14 +39,15 @@ const outDir = resolve(dir, opt('out', 'out')); mkdirSync(outDir, { recursive: t
 const PHONE = has('phone'), Q = opt('q', PHONE ? 'q=low&scale=0.7&heavy=0' : '');      // --phone: a 390 × 844 screen at two canvas pixels a CSS pixel, the `low` tier where it starts
 const [W, H] = opt('size', PHONE ? '780x1688' : '1280x720').split('x').map(Number), scale = +opt('scale', '1'), w = Math.round(W * scale), h = Math.round(H * scale);
 const frames = +opt('frames', '12'), ext = has('png') ? 'png' : 'jpg', mime = has('png') ? 'image/png' : 'image/jpeg';
-const ARGS = has('gpu') ? ['--allow-file-access-from-files', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=default'] : ['--allow-file-access-from-files', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-dev-shm-usage'];
+// --webgpu: the renderer a desktop visitor gets, on the CPU here (Vulkan's software driver)
+const ARGS = has('webgpu') ? ['--allow-file-access-from-files', '--enable-unsafe-webgpu', '--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] : has('gpu') ? ['--allow-file-access-from-files', '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=default'] : ['--allow-file-access-from-files', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--disable-dev-shm-usage'];
 export async function open(query = '', quiet = false) {
   const browser = await chromium.launch({ args: ARGS });
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   let failed = null; const seen = new Set();
   page.on('pageerror', (e) => { failed = failed || e; console.error('page error:', e.message.slice(0, 2000)); });
   page.on('console', (m) => { const t = m.text(); if (/GPU stall|ReadPixels|Automatic fallback|useProgram: program not valid/.test(t)) return; const k = t.slice(0, 200); if (seen.has(k)) return; seen.add(k); if (m.type() === 'error' || m.type() === 'warning') { if (!quiet && seen.size < 8) console.error(`console ${m.type()}:`, t.replace(/\n\s*\n/g, '\n').slice(0, 1800)); if (/Shader Error|not compiled|program not valid/.test(t)) failed = failed || new Error('a shader failed: ' + t.slice(0, 400)); } });
-  const url = pathToFileURL(join(dir, 'index.html')).href + `?render=1&w=${w}&h=${h}&frames=2` + (Q ? '&' + Q : '') + (query ? '&' + query : '');
+  const url = pathToFileURL(join(dir, 'index.html')).href + `?render=1&w=${w}&h=${h}&frames=2` + (has('webgpu') ? '&gpu=webgpu' : '') + (Q ? '&' + Q : '') + (query ? '&' + query : '');
   await page.goto(url, { waitUntil: 'commit', timeout: 0 });
   for (const t0 = Date.now(); ;) {
     const s = await page.evaluate(() => [window.READY === true, window.FAILED || null]);

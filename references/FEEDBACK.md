@@ -216,3 +216,9 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - The page is scored against an AAA open-world game on `references/SCORECARD.md` and its lowest category is worked on until the
   total is 9.5; a score needs evidence and is not given by whoever made the change; what cannot be measured is said, not
   assumed (2026-12-21: "완전 AAA게임이 될수 있게 점수매겨서 9.5가 될때까지 개선해봐").
+
+## Speed
+
+- Optimising changes nothing one can see: every step is compared pixel for pixel with the build before it (`scripts/same-picture.mjs`),
+  on WebGL 2 and WebGPU, and what would cost quality is left out and written down in `PERF.md`. WebGL 2 may be dropped if it stands in
+  the way; so far it has not (2026-12-22: "현존하는 모든 최적화 기법으로 최적화도 해줘 보이는것엔 영향없게 퀄리티는 유지하면서. webgl이 걸리적거리면 버려").
