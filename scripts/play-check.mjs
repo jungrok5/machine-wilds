@@ -1,7 +1,8 @@
 // machine-wilds · play-check.mjs — the walk as a player has it: opens a built realm live and drives it with the keys, the mouse, a
 // pad and fingers through every case a player once tripped on, then through every key, view, mode and place.  The page's clock is held
 // and stepped by hand (nothing depends on how fast this machine draws) and nothing is drawn, so it takes some minutes on a CPU.
-//   node scripts/play-check.mjs [examples/iron-valley] [--only <text>] [--page <index.html>] [--quick] [--shots <dir>]
+// The parts do not depend on each other: run them side by side (two at a time on four cores).
+//   node scripts/play-check.mjs [examples/iron-valley] [--only <text>] [--page <index.html>] [--quick] [--part cases,smoke,glass,reload] [--shots <dir>]
 // Build first (scripts/build.mjs).  --only: the cases whose name has the text; --quick: without the smoke pass, the whole film and the
 // reloads; --shots: the HUD at each size, drawn, to look at.  Prints a line a case; exits 1 when one fails or the page throws.
 import { createRequire } from 'node:module';
@@ -11,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i > -1 && args[i + 1] !== undefined ? args[i + 1] : d; };
-const realm = args[0] && !args[0].startsWith('--') ? args[0] : 'examples/iron-valley', page = resolve(opt('page', join(realm, 'index.html'))), only = opt('only', ''), quick = args.includes('--quick'), shots = opt('shots', null);
+const realm = args[0] && !args[0].startsWith('--') ? args[0] : 'examples/iron-valley', page = resolve(opt('page', join(realm, 'index.html'))), only = opt('only', ''), quick = args.includes('--quick'), shots = opt('shots', null), part = opt('part', ''), has = (k) => !part || part.split(',').includes(k);
 if (!existsSync(page)) { console.error(`${page} is not there: node scripts/build.mjs ${realm}`); process.exit(2); }
 const require = createRequire(import.meta.url); let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(join(execSync('npm root -g').toString().trim(), 'playwright'))); }
 const b = await chromium.launch({ args: ['--allow-file-access-from-files', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -104,14 +105,14 @@ let failed = 0, ran = 0; const line = (name, why) => { ran++; if (why) failed++;
 const run = async (p, list) => { for (const [name, fn, arg] of list) { if (only && !name.includes(only)) continue; const n = errors.length; let why; try { await p.evaluate(() => window.fresh()); why = await p.evaluate(fn, arg); } catch (e) { why = String(e.message || e).split('\n')[0]; } if (!why && errors.length > n) why = 'the page threw: ' + errors[n]; line(name, why); } };
 
 let p = await open(Q);
-await run(p, cases); if (!quick) await run(p, smoke);
+if (has('cases')) await run(p, cases); if (!quick && has('smoke')) await run(p, smoke);
 
 // the window turned with the scout's wide lens on: the lens it goes back to is the new window's
-if (!only || 'the lens after the window changes shape'.includes(only)) { await p.evaluate(() => { fresh(); P.scout = true; step(1); }); await p.setViewportSize({ width: 390, height: 700 }); await p.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+if (has('glass') && (!only || 'the lens after the window changes shape'.includes(only))) { await p.evaluate(() => { fresh(); P.scout = true; step(1); }); await p.setViewportSize({ width: 390, height: 700 }); await p.evaluate(() => new Promise((r) => setTimeout(r, 300)));
   line('the lens after the window changes shape', await p.evaluate(() => { step(0.5); P.scout = false; step(1); const a = LR.cam.fov; P.fovSet = false; LR.fit(); return say(Math.abs(a - LR.cam.fov) < 0.05, `${a.toFixed(1)}°, should be ${LR.cam.fov.toFixed(1)}°`); })); }
 
 // the glass at each size: nothing over anything else, nothing off the screen
-for (const [w, h, touch] of [[1280, 720, false], [390, 844, true], [844, 390, true], [667, 375, true], [768, 1024, true]]) for (const mode of ['walking', 'flying', 'prompt', 'menu']) { const name = `the glass at ${w}×${h}, ${mode}`; if (only && !name.includes(only)) continue;
+if (has('glass')) for (const [w, h, touch] of [[1280, 720, false], [390, 844, true], [844, 390, true], [667, 375, true], [768, 1024, true]]) for (const mode of ['walking', 'flying', 'prompt', 'menu']) { const name = `the glass at ${w}×${h}, ${mode}`; if (only && !name.includes(only)) continue;
   await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => new Promise((r) => setTimeout(r, 300)));
   await p.evaluate(([touch, mode]) => { fresh(); LR.gpu.mobile = touch; P.input = touch ? 'touch' : 'keys'; document.querySelectorAll('#lr-hint, .hint').forEach((e) => e.classList.remove('on')); if (mode === 'flying') fly(-150, 118, 30, 70); window.__it = { poll: () => (mode === 'prompt' ? { state: 'ready', label: 'Board the lift', sub: "Ridge's cage · it goes up to the deck", at: null } : null) }; LR.interact.add(__it); step(1); LR.interact.list.splice(LR.interact.list.indexOf(__it), 1); if (mode === 'menu') LR.hud.openMenu(true); }, [touch, mode]);
   await p.waitForTimeout(700);      // (the fades are the browser's own time)
@@ -123,7 +124,7 @@ for (const [w, h, touch] of [[1280, 720, false], [390, 844, true], [844, 390, tr
     window.__parts = parts.map((q) => q[0]); return bad.join('; ') || (parts.length < 2 ? 'found too little of it: ' + __parts : ''); }, [mode]);
   line(name, why); if (shots) { mkdirSync(shots, { recursive: true }); await p.screenshot({ path: join(shots, `hud-${w}x${h}-${mode}.png`), timeout: 90000 }).catch(() => {}); } }
 
-if (!quick && !only) {
+if (!quick && !only && has('reload')) {
   // another quality is a reload: the place, the view, the hour and the round are kept, a film that is over is not played again
   await p.setViewportSize({ width: 640, height: 360 });
   const was = await p.evaluate(() => { fresh(); LR.gpu.mobile = false; const u = new URL(location.href); u.searchParams.set('film', '1'); history.replaceState(null, '', u); P.setView('first'); P.place(30, 100, 45); LR.wx.set({ auto: true }); step(0.2); window.READY = false; LR.hud.reload('low'); return true; });
