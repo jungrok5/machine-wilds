@@ -10,6 +10,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { clock } from './held-clock.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i > -1 && args[i + 1] !== undefined ? args[i + 1] : d; };
 const realm = args[0] && !args[0].startsWith('--') ? args[0] : 'examples/iron-valley', page = resolve(opt('page', join(realm, 'index.html'))), only = opt('only', ''), quick = args.includes('--quick'), shots = opt('shots', null), part = opt('part', ''), has = (k) => !part || part.split(',').includes(k);
@@ -17,15 +18,7 @@ if (!existsSync(page)) { console.error(`${page} is not there: node scripts/build
 const require = createRequire(import.meta.url); let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(join(execSync('npm root -g').toString().trim(), 'playwright'))); }
 const b = await chromium.launch({ args: ['--allow-file-access-from-files', '--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
-// ── in the page: a clock held and stepped by hand, and the player's hands ──
-const clock = () => {
-  const raf = window.requestAnimationFrame.bind(window), now0 = performance.now.bind(performance), c = { hold: false, t: 0, q: [] };
-  window.requestAnimationFrame = (f) => (c.hold ? (c.q.push(f), 0) : raf((t) => (c.hold ? c.q.push(f) : f(t))));
-  performance.now = () => (c.hold ? c.t : now0());
-  window.__hold = () => new Promise((r) => { c.t = now0(); c.hold = true; setTimeout(r, 1500); });
-  window.step = (s, dt = 1 / 30, each) => { const n = Math.round(s / dt); for (let i = 0; i < n; i++) { c.t += dt * 1000; const q = c.q; c.q = []; for (const f of q) f(c.t); if (each && each(i) === false) break; } };
-  window.pads = null; Object.defineProperty(navigator, 'getGamepads', { value: () => { if (window.pads === 'shut') throw new DOMException('blocked', 'SecurityError'); return window.pads || []; } });
-};
+// ── in the page: a clock held and stepped by hand (held-clock.mjs), and the player's hands ──
 const hands = async () => {
   await window.__hold(); const LR = window.LR = window.realm.LR, P = window.P = LR.player, cv = document.getElementById('view');
   window.draw = LR.render.draw; LR.render.draw = () => {};
@@ -33,6 +26,7 @@ const hands = async () => {
   window.tap = (code, o) => { key(code, true, o); step(0.07); key(code, false, o); step(0.07); };
   window.walkFor = (s, dt, keys = ['KeyW']) => { const x = P.x, z = P.z; for (const k of keys) key(k); step(s, dt); for (const k of keys) key(k, false); return Math.hypot(P.x - x, P.z - z); };
   window.fingers = (type, list) => { const all = list.map(([id, x, y]) => new Touch({ identifier: id, target: cv, clientX: x, clientY: y })); cv.dispatchEvent(new TouchEvent(type, { changedTouches: all, touches: type === 'touchend' ? [] : all, bubbles: true, cancelable: true })); };
+  window.touched = () => step(4.5, 1 / 30, () => !!P.act);      // until the walker has walked up to a relay, touched it and let go
   window.unit = (n) => LR.mech.units.find((u) => u.name === n);
   // in the air at x, z, h metres up, wings open
   window.fly = (x, z, h, yaw = 0, o) => { P.ride = null; P.place(x, z, yaw); P.y += h; P.air = true; P.vy = 0; P.openWings(o); };
@@ -40,7 +34,7 @@ const hands = async () => {
   window.jump = (s, dt = 1 / 30, on) => { let m = 0, a = [P.x, P.y, P.z]; step(s, dt, () => { const q = [P.x, P.y, P.z]; m = Math.max(m, Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2])); a = q; return on ? on() : true; }); return m; };
   // everything as at the start of a case: on foot at the spawn point, in third person, nothing held, no menu
   window.fresh = () => { window.pads = null; document.getElementById('hud').style.display = ''; if (LR.cine.on) LR.cine.stop(); if (P.flying) P.closeWings(); P.stopTour(); if (LR.hud.menu) LR.hud.openMenu(false); if (!LR.hud.show) LR.hud.act('hide'); window.dispatchEvent(new Event('blur')); for (const k in P.keys) P.keys[k] = false;
-    P.ride = null; P.air = false; P.vx = P.vy = P.vz = 0; P.wings.open = false; P.viewBeforeFly = null; P.energy = 1; P.torch = P.scout = false; P.input = 'keys'; P.orb.yaw = 0; Object.assign(P.zoom, { first: 1, third: 4.4, top: 13 }); P.setView('third'); P.enabled = true; LR.wx.set({ auto: false }); LR.wx.snap({ weather: 'clear', tod: 13 }); const s = LR.world.spawn; P.place(s.x, s.z, s.yaw || 0); step(0.4); };
+    P.ride = P.act = null; P.air = false; P.vx = P.vy = P.vz = 0; P.wings.open = false; P.viewBeforeFly = null; P.energy = 1; P.torch = P.scout = false; P.input = 'keys'; P.orb.yaw = 0; Object.assign(P.zoom, { first: 1, third: 4.4, top: 13 }); P.setView('third'); P.enabled = true; LR.wx.set({ auto: false }); LR.wx.snap({ weather: 'clear', tod: 13 }); const s = LR.world.spawn; P.place(s.x, s.z, s.yaw || 0); step(0.4); };
   window.say = (ok, text) => (ok ? '' : text);      // a case answers '' when it is right, else what was seen
 };
 const errors = [];
@@ -60,13 +54,21 @@ const cases = [
       else { let ok = false; for (let k = 0; k < 8 && !ok; k++) { const c = Math.cos(k * 0.785) * 7, s = Math.sin(k * 0.785) * 7; P.ride = null; P.place(a[0] + c, a[2] + s, 0); P.y = P.floorAt(a[0] + c, a[2] + s, a[1] + 0.5).y; if (Math.abs(P.y - a[1]) > 3.5) continue; P.yaw = Math.atan2(-c, s); P.orb.yaw = 0; const x = P.yaw; key('KeyW'); step(4, 1 / 30, () => { a = r.at(); return Math.hypot(P.x - a[0], P.z - a[2]) > 2.6; }); key('KeyW', false); step(0.2); ok = Math.hypot(P.x - a[0], P.z - a[2]) < 3.1; } if (!ok) { bad.push(r.id + ' cannot be walked to'); continue; } }
       if (r.step) { tap('KeyR'); if (J.state.relays[r.id]) bad.push(r.id + ' wakes without its ' + r.step.id); const q = r.step.at, x = P.x, z = P.z, y = P.y; P.place(q[0] + 1, q[2] + 1, 0); P.y = P.floorAt(q[0] + 1, q[2] + 1, q[1] + 0.5).y; step(0.2); tap('KeyR'); if (!J.state.steps[r.step.id]) bad.push('the ' + r.step.id + ' does not start'); fresh(); P.ride = null; P.place(x, z, 0); P.y = y; step(0.2); }
       else if (r.needs && r.needs()) { let w = 0; tap('KeyR'); if (J.state.relays[r.id]) bad.push(r.id + ' wakes with nothing in it'); while (r.needs() && (w += 2) < 900) step(2, 0.1); if (r.needs()) bad.push(r.id + ' is never charged'); P.ride = null; const e = r.at(); if (Math.hypot(P.x - e[0], P.z - e[2]) > 3.1) { P.place(e[0] + 1.6, e[2] + 1.6, 0); step(0.2); } }
-      tap('KeyR'); if (r.boot) { if (J.state.relays[r.id]) bad.push(r.id + ' wakes at once'); let w = 0; const eyes = () => LR.mech.units.some((u) => !u.avatar && !u.fly && u.pose && u.pose.W && u.pose.W.body && Math.hypot(u.pose.W.body.p[0] - P.x, u.pose.W.body.p[2] - P.z) < 160 && J.sees(u));
+      tap('KeyR'); touched(); if (r.boot) { if (J.state.relays[r.id]) bad.push(r.id + ' wakes at once'); let w = 0; const eyes = () => LR.mech.units.some((u) => !u.avatar && !u.fly && u.pose && u.pose.W && u.pose.W.body && Math.hypot(u.pose.W.body.p[0] - P.x, u.pose.W.body.p[2] - P.z) < 160 && J.sees(u));
         // (as a player would: seen, get something between; died down, press again)
-        while (!J.state.relays[r.id] && (w += 1) < 240) { if (r.held && eyes()) for (let k = 0; k < 24; k++) { const c = Math.cos(k * 0.785), s = Math.sin(k * 0.785), d = 4 + 3.5 * Math.floor(k / 8); P.place(a[0] + c * d, a[2] + s * d, 0); if (!eyes()) break; } if (!r.up) { P.place(a[0] + 1.6, a[2] + 1.6, 0); step(0.1); tap('KeyR'); } step(1, 0.1); } }
+        while (!J.state.relays[r.id] && (w += 1) < 240) { if (r.held && eyes()) for (let k = 0; k < 24; k++) { const c = Math.cos(k * 0.785), s = Math.sin(k * 0.785), d = 4 + 3.5 * Math.floor(k / 8); P.place(a[0] + c * d, a[2] + s * d, 0); if (!eyes()) break; } if (!r.up) { P.place(a[0] + 1.6, a[2] + 1.6, 0); step(0.1); tap('KeyR'); touched(); } step(1, 0.1); } }
       if (!J.state.relays[r.id]) bad.push(r.id + ' does not wake'); if (ride && !P.ride) bad.push('waking it threw the walker off the deck'); P.ride = null; fresh(); }
     if (J.next() !== J.def.last) bad.push('the last place does not open'); if (bad.length) return bad.join(', ');
     const n = LR.pads.filter((d) => d.name === J.def.last.name)[0], a = J.def.last.at(), F = n.frame(), d = [a[0] - F.p[0], a[1] - F.p[1], a[2] - F.p[2]]; n.board([F.x, F.y, F.z].map((q) => d[0] * q[0] + d[1] * q[1] + d[2] * q[2])); step(0.3); tap('KeyR'); if (!J.state.done) bad.push('the call is not sent'); step(1); if (!/answers/.test(LR.hud.els.goal.textContent)) bad.push('the glass does not say so');
     const kept = JSON.parse(localStorage.getItem('mw-journey-' + J.def.id) || '{}'); if (!kept.done || Object.keys(kept.relays).length !== J.all.length) bad.push('it is not kept'); J.reset(); return say(!bad.length, bad.join(', ')); }],
+  ['the walker wakes a relay with its own contacts, from any side of it, on a deck too; walking off or the first view does not lose the key', () => { const J = LR.journey; if (!J || !J.def || !LR.mech.touchReach) return ''; const bad = [], u = LR.mech.units.find((q) => q.avatar), M = LR.mech, tipOff = (p) => { const t = M.apply(u.kin.boneAt('head', u.av.now), u.K.spec.avatar.probe); return Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2]); };
+    const go = (r, name) => { const n0 = M.units.length; tap('KeyR'); if (!P.act) return bad.push(name + ': nothing begins'), false; let worst = 0, on = 0, t = 0; step(4.5, 1 / 30, () => { const A = P.act; if (!A) return false; t += 1 / 30; if (A.k > M.TOUCH.on + 0.04 && A.k < M.TOUCH.off - 0.04) { on++; worst = Math.max(worst, tipOff(A.at().p)); } return true; }); if (!J.state.relays[r.id]) bad.push(name + ': it does not wake'); if (!on) bad.push(name + ': it never reaches the terminal'); else if (worst > 0.05) bad.push(`${name}: its contacts are ${(worst * 100).toFixed(0)} cm off`); if (t > 4) bad.push(`${name}: it takes ${t.toFixed(1)} s`); return on > 0; };
+    const again = () => { J.reset(); J.state.steps.generator = J.state.steps.tarn = 1; };
+    for (const id of ['lookout', 'tarn']) { const r = J.def.relays.find((q) => q.id === id); if (!r) continue; for (let k = 0; k < 8; k++) { again(); fresh(); const a = r.at(), c = Math.cos(k * 0.785) * 2.6, s = Math.sin(k * 0.785) * 2.6; P.place(a[0] + c, a[2] + s, k * 100); P.y = P.floorAt(P.x, P.z, a[1] + 0.5).y; step(0.4); go(r, `${id} from ${k * 45}°`); } }
+    { const r = J.def.relays.find((q) => q.hint.includes('deck')), d = r && LR.pads.find((q) => q.name === 'Ridge'); if (d) { again(); fresh(); const F = d.frame(), a = r.at(), e = [a[0] - F.p[0], a[1] - F.p[1], a[2] - F.p[2]], l = [F.x, F.y, F.z].map((q) => e[0] * q[0] + e[1] * q[1] + e[2] * q[2]); d.board([l[0] + 1.2, d.y, l[2] + 1.4]); step(0.4); go(r, 'on the deck'); if (!P.ride) bad.push('it stepped off the deck'); P.ride = null; } }
+    { const r = J.def.relays[0], a = r.at(); again(); fresh(); P.place(a[0] + 2.4, a[2] + 1.6, 0); step(0.3); tap('KeyR'); step(0.6); key('KeyS'); step(0.5); if (P.act) bad.push('walking off does not call it off'); if (!J.state.relays[r.id]) bad.push('walking off loses the key'); key('KeyS', false);
+      again(); fresh(); P.place(a[0] + 2.4, a[2] + 1.6, 0); P.setView('first'); step(0.3); tap('KeyR'); if (!J.state.relays[r.id] || P.act) bad.push('from inside the head it does not wake at the key'); }
+    fresh(); J.reset(); return say(!bad.length, bad.join(', ')); }],
   ['the tarn waits for a Crane seen or called, and starting over empties it again; a wall hides the walker', () => { const J = LR.journey; if (!J || !J.def) return ''; const bad = [], r = J.def.relays.find((q) => q.id === 'tarn'); if (!r) return ''; J.reset(); P.place(-90, 96, 0); step(3); r.needs(); if (J.state.steps.tarn) bad.push('charged with nobody there');
     const a = r.at(); P.place(a[0] + 4, a[2] + 4, 0); if (r.needs()) { for (const q of J.def.relays.slice(0, 3)) if (q !== r) J.state.relays[q.id] = 1; J.state.relays[J.def.relays[4].id] = 1; tap('KeyY'); step(4); if (r.needs()) bad.push('a call does not charge it'); } J.reset(); P.place(-90, 96, 0); if (!r.needs()) bad.push('still charged after starting over');
     const b = LR.world.solids.find((s) => !s.mech && s.hx > 1 && s.hz > 1 && s.y0 === undefined && s.top === undefined && (P.place(s.x - s.s * (s.hz + 0.8), s.z - s.c * (s.hz + 0.8), 0), Math.abs(P.y - LR.land.h(P.x, P.z)) < 0.5 && Math.abs(P.y - LR.land.h(s.x + s.s * (s.hz + 25), s.z + s.c * (s.hz + 25))) < 1.5)), h = [b.x + b.s * (b.hz + 25), 0, b.z + b.c * (b.hz + 25)]; h[1] = LR.land.h(h[0], h[2]) + 1.5; const eye = { pose: { W: { head: { p: h } } } }; P.place(b.x - b.s * (b.hz + 0.8), b.z - b.c * (b.hz + 0.8), 0); if (J.sees(eye)) bad.push('seen through a wall '); P.place(h[0] + 3, h[2], 0); if (!J.sees(eye)) bad.push('not seen in the open'); return say(!bad.length, bad.join(', ')); }],

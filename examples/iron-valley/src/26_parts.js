@@ -142,6 +142,7 @@ V.parts = {
     k.lamp('head', { name: 'spill', at: [0.3, -0.05, 0], dir: [0.55, -0.83, 0], color: [1.0, 0.84, 0.64], power: 1.5, cone: 62, range: 11, lens: 0.012, glow: 0.2 });      /* what spills from it: the ground round the feet, so a step is seen before it is taken */
     for (const s of [-1, 1]) k.lamp('head', { at: [0.2, 0.06, s * 0.118], dir: [0.5, 0, s], color: [1, 0.5, 0.14], power: 0.3, range: 4, lens: 0.016, glow: 0.7 });
     k.lamp('body', { at: [-0.985, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.02, glow: 0.6 });
+    k.bone('probe', (g) => { for (const s of [-1, 1]) { k.mat('dark'); g.tube([[0.02, 0, s * 0.028], [0.24, 0, s * 0.028]], 0.011, { sides: k.n(8), caps: true }); k.mat('rod'); g.tube([[0.22, 0, s * 0.028], [0.3, 0, s * 0.028]], 0.0065, { sides: k.n(6), caps: true }); } k.mat('joint'); g.box(0.1, 0, 0, 0.05, 0.024, 0.09, { soft: 0.2 }); });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });
     if (k.S.wings) k.wings(k.S.wings);      // the wings (lib/48_mech_wings): arms and steel feathers, every vane on its own bone
   },
