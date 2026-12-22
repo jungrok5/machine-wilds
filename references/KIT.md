@@ -215,6 +215,22 @@ is used: `LR.player.input`), a menu on Tab, ☰ or a pad's Start. Something the 
 from `see` metres, the prompt with R (a pad's X; on a phone the prompt is the button) within `range`; the realm acts on
 `P.use` itself (`examples/iron-valley/src/27_lift.js`).
 
+**Something to do** (`lib/86_journey.js`): a realm that sets `V.journey` in its `build` has relays to wake (use beside one), a
+last place that opens when all are awake, machines to record (held 1.5 s in the scout camera's frame, not hidden by the land), an
+end the realm writes (`finale()`), a line of what is next under the walker's panel, a log in the menu, and progress kept in the
+browser. `at` / `top` are functions, so a relay may ride on a machine; `P.useFirst` gives it the use key before what carries the
+walker. `examples/iron-valley/src/34_relays.js` is the example; `play-check.mjs --only journey` walks it through.
+
+A relay may want something first: `needs()` says what is missing, `step` is another thing to use before it (the depot's generator),
+`boot` is how many seconds it takes to come up while the walker stays by it and no machine sees them: `J.sees(unit)` walks the line
+from the machine's head to the walker's chest, and the land, a wall, a trunk or a pier in the way hides them (a lamp put out after
+dark halves how far they notice). Seen, it dies down again. Each relay awake makes the wings' charge last longer, and from `callAt`
+relays on the walker can call (Y, a pad's RB, or the menu): the nearest machine turns its head and answers, and a relay's
+`called(P, answer)` may use the call (the tarn's cells are charged by the Crane that answers). `reset()` is what starting over forgets. A machine recorded during its `act` gets a star in the log.
+
+**Settings** (`lib/87_settings.js`): volume, music volume, look speed, inverted look, camera movement (a quarter when the system
+asks for reduced motion): `LR.set.v`, `LR.set.to(key, value)`, kept in the browser.
+
 The walker is a first-person eye (no body is drawn) that stands on the land, on bridges, piers and the frozen pond,
 and cannot pass walls, trunks, fences, placed scans or deep water. Input, all at once and none required:
 | | walk | look | run · hop |

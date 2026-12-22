@@ -1,0 +1,67 @@
+# The scorecard: how far from an AAA game
+
+The owner asked for the page to be scored against an AAA open-world game and improved until it reaches 9.5 (2026-12-21,
+FEEDBACK.md). This is the sheet. The rules that keep it honest:
+
+- **A score needs evidence**: a still, a clip, a check's number or a line of code. No evidence, no score: write "not judged".
+- **The scorer is not the maker.** Whoever changed a thing does not score it; a reviewer who sees only the build, the stills
+  and this sheet does, and is told to look for what is wrong.
+- **10 is a shipped open-world game of the first rank** (Horizon Forbidden West, Death Stranding 2), not "good for a browser".
+  5 is a solid independent game; 3 a tech demo.
+- **The total is the mean of the categories, and the lowest one is worked on next.** A total is never rounded up to reach a goal.
+- What cannot be measured here (a real graphics card, real ears, a real phone, people playing) is listed at the end and caps
+  the category it belongs to at 9 until somebody has measured it.
+
+| | category | what 10 looks like | judged from |
+|---|---|---|---|
+| 1 | Land and ground | no tile, no seam, no floating or sunk thing at eye level, anywhere on the walk | stills at eye height, day and rain |
+| 2 | Plants | trees and undergrowth read as photographed at every distance; move with weight | stills near, middle, far |
+| 3 | Light, air, weather | hours and weather each a place of their own; night readable, nothing milky | sheet of views by state |
+| 4 | Machines: build | detail holds at arm's length; every part has a job | close stills |
+| 5 | Machines: motion | weight, contact, recovery; no slide, no pop | gym, clips |
+| 6 | The walker | reads as a character; answers at once on foot and in the air | clips, play-check |
+| 7 | Sound | every sound from where it is made; mixed; music fits | sound-check, listening |
+| 8 | Things to do | a goal, choices on the way, discovery, an end, a reason to return | playing it through |
+| 9 | Glass and comfort | everything explained when needed; settings; pad, touch, keys | stills at sizes, play-check |
+| 10 | Steadiness | no fault in an hour's play; loads fast; holds its frame rate | checks, measured load, a real card |
+
+## Scores
+
+### 2026-12-22 · baseline (the build of PR #46 with the first journey), scored by an independent reviewer
+
+| category | score | why not 10 |
+|---|---|---|
+| Land and ground | 5.5 | middle distance is bare brown mounds; pebbles read as holes; a slab ends in a hard line |
+| Plants | 4.5 | broadleaf crowns are torn sheets with holes; the shrub at the lens is crumpled paper; trunks meet the soil in a clean cut |
+| Light, air, weather | 5.0 | backlit trees go cream; dusk and night near black; rain changes surfaces little |
+| Machines: build | 6.0 | up close: bare planes, one rust, blobs for brush |
+| Machines: motion | 6.5 (provisional) | contact proven by the gym; weight and character not judged without clips |
+| The walker | 5.5 | small, plain, unreadable at dusk; no gesture at a relay |
+| Sound | 6.0 (provisional) | placement measured, nobody has listened; few takes of some kinds |
+| Things to do | 3.5 | six identical presses, no obstacle, no consequence, no reward |
+| Glass and comfort | 6.0 | a red alarm that means nothing; lines overlap on a phone; no remapping, no text size |
+| Steadiness | 5.5 | never measured on a real card; 5.1 M triangles in some views; no hour-long run |
+| **mean** | **5.4** | |
+
+The reviewer's word on the goal: 9.5 is not credible for this kind of work. Sound and steadiness are capped at 9 until people have listened
+and a real card has been measured; things to do, land, plants and machines at 9 and over take authored content of another scale.
+
+### 2026-12-22 · second score (the quest branch before its last fixes), by the same kind of reviewer, who had not seen the changes made
+
+| category | was | now | why not 10 |
+|---|---|---|---|
+| Land and ground | 5.5 | 5.5 | unchanged: pebbles read as holes, a slab ends in a hard line, bare mounds |
+| Plants | 4.5 | 5.5 | crowns have single leaves now; snow lies on them in flat cards; trunks meet the soil in a clean cut |
+| Light, air, weather | 5.0 | 5.5 | the cream forest is gone, night is lighter (mean 13.9 → 19.5 of 255); the foreground at night still near black, rain unchanged |
+| Machines: build | 6.0 | 6.2 | the Turtle's head has a brow, pipes, rivets; bodies are still large plain planes |
+| Machines: motion | 6.5 (provisional) | 6.5 (provisional) | no clip judged |
+| The walker | 5.5 | 5.5 | crude body, no gesture at a relay |
+| Sound | 6.0 (provisional) | 6.0 (provisional) | nobody has listened |
+| Things to do | 3.5 | 5.0 | tasks differ, a call, an end; two were mostly waiting, the call had no use |
+| Glass and comfort | 6.0 | 6.5 | no remapping, no text size |
+| Steadiness | 5.5 | 5.5 | no real card, no hour-long run; views got heavier |
+| **mean** | **5.4** | **5.7** | |
+
+Fixed after it, not scored again: the tarn charged itself with nobody there and stayed charged after starting over; waiting out the
+yard's relay was no hiding (walls count now); the call had no use (it brings the Crane); nothing said that a relay awake lengthens the wings' charge; a
+pad could not call; a conifer's spray hung alone in the sky by the lens.
