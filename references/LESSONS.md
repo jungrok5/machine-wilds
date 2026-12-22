@@ -1486,6 +1486,7 @@ clock it holds and steps. What the faults had in common:
   the white seen through a crown at dusk was only the sky round the sun.
 - Snow by the card's slope whitened whole sprays into paper cut-outs. It is broken up by a noise fixed on the card.
 - What fades near the lens goes leaf by leaf (the leaf's id), not by screen noise: a stippled spray is worse than a near one.
+  A conifer's spray is one photograph and its ids are patches of it: that one goes whole, or needles hang in the air in pieces.
 - One use key, several owners: what stands beside the walker asks first (`P.useFirst`), then what carries it. On Ridge's deck the key
   climbed down instead of waking the relay.
 - An option of a script that shares `render.mjs` must not be called `--out`: that makes a folder of its value.

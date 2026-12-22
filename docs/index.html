@@ -7359,7 +7359,7 @@ void main(){
 #ifdef BAKE
     if (alpha < 0.5) discard;
 #else
-    { float nd = length(uCamPos - vWorld); if (nd < 1.8 && fract(B.g * 17.3 + vAux.w * 5.7) > smoothstep(0.35, 1.8, nd)) discard; }      // (a spray against the lens is a green wall: it goes leaf by leaf as the eye comes into it)
+    { float nd = length(uCamPos - vWorld); if (nd < 1.8 && fract((uLeafP.x < 0.5 ? B.g * 17.3 : 0.0) + vAux.y * 7.7) > smoothstep(0.35, 1.8, nd)) discard; }      // (a spray against the lens is a green wall: it goes leaf by leaf as the eye comes into it; a conifer's, whose ids are patches, goes whole)
     alpha *= smoothstep(0.05, 0.3, abs(dot(normalize(uCamPos - vWorld), gn)));          // a card seen edge-on is a smear: let it go
     { float mip = 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) * LEAF_PX * LEAF_PX + 1e-8);                  // far cards: a hashed cut-out — a crown thins into a lace of leaves, it does not close into blobs
       // (the cut-out's noise is the leaf's own, fixed on it: a noise new every frame relied on the history to average it, and a
