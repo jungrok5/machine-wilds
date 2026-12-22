@@ -3926,6 +3926,9 @@ void main(){
     const half16 = new Uint16Array(n * n); for (let i = 0; i < n * n; i++) half16[i] = T.DataUtils.toHalfFloat(hf[i]);
     const ht = (L.heightTex = new T.DataTexture(half16, n, n, T.RedFormat, T.HalfFloatType)); ht.minFilter = ht.magFilter = T.LinearFilter; ht.wrapS = ht.wrapT = T.ClampToEdgeWrapping; ht.needsUpdate = true;
     const mk = (d) => { const t = new T.DataTexture(d, L.cn, L.cn, T.RGBAFormat, T.UnsignedByteType); t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
+    // no fern or flower grows on the bed of a brook, nor grass where the water stands over it (sedge at a pond's edge may)
+    if (LR.water && LR.water.parts.length) { const q = (2 * half) / L.cn; for (let j = 0; j < L.cn; j++) for (let i = 0; i < L.cn; i++) { const x = -half + (i + 0.5) * q, z = -half + (j + 0.5) * q, y = LR.water.levelAt(x, z); if (y < -1e8) continue;
+      const deep = y - L.h(x, z), o = (j * L.cn + i) * 4; if (deep > -0.04) { L.cover[o] = 0; L.cover[o + 3] = 0; } if (deep > 0.1) L.splat[o + 3] = 0; } }
     L.splatTex = mk(L.splat); L.coverTex = mk(L.cover);
     L.rect = new T.Vector4(-half, -half, 1 / (2 * half), 1 / (2 * half));
     L.U = { uSplat: { value: L.splatTex }, uCover: { value: L.coverTex }, uHeight: { value: L.heightTex }, uLandRect: { value: L.rect }, uWaterY: { value: L.waterY } };
@@ -5151,7 +5154,7 @@ void main(){
     const sp = o.spacing || 1.5, r = LR.rng(o.seed || 'scatter'), a = o.area || [-LR.land.half, -LR.land.half, LR.land.half, LR.land.half], sc = o.scale || [0.85, 1.25], tv = o.tintVar === undefined ? 0.16 : o.tintVar; let n = 0;
     for (let z = a[1]; z < a[3]; z += sp) for (let x = a[0]; x < a[2]; x += sp) { const px = x + r() * sp, pz = z + r() * sp, pick = r(), roll = r(), s = sc[0] + (sc[1] - sc[0]) * r(), yaw = r() * LR.TAU, t1 = r(), t2 = r();
       if (roll >= (o.density ? o.density(px, pz) : 1) || (o.avoid && o.avoid(px, pz))) continue;
-      const d = MD.defs[ids[Math.floor(pick * ids.length)]], y0 = LR.land.h(px, pz), k = 1 + (t1 - 0.5) * 2 * tv;
+      const d = MD.defs[ids[Math.floor(pick * ids.length)]], y0 = LR.land.h(px, pz), k = 1 + (t1 - 0.5) * 2 * tv; if (d.plant && !o.wet && LR.water && LR.water.levelAt(px, pz) > y0 - 0.03) continue;      /* (no fern on the bed of a brook) */
       quat.setFromEuler(eul.set((t1 - 0.5) * (o.tilt || 0.12), yaw, (t2 - 0.5) * (o.tilt || 0.12), 'YXZ')); v3.set(-d.cx * s, 0, -d.cz * s).applyQuaternion(quat);
       add(d, px + v3.x, y0 - (o.sink || 0.01) * s + v3.y, pz + v3.z, s, quat, [k * (1 + (t2 - 0.5) * tv), k, k * (1 - (t2 - 0.5) * tv)], t1, y0); n++; }
     return n; };
@@ -7313,16 +7316,19 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
     tri(a, b, c) { if (this.ni + 3 > this.ci) this.cap(this.cv, this.ci * 2); this.I[this.ni++] = a; this.I[this.ni++] = b; this.I[this.ni++] = c; }
     attrs() { return { position: new T.BufferAttribute(this.P.slice(0, this.n * 3), 3), normal: new T.BufferAttribute(this.N.slice(0, this.n * 4), 4, true), uv: new T.BufferAttribute(this.UV.slice(0, this.n * 2), 2), aux: new T.BufferAttribute(this.X.slice(0, this.n * 4), 4, true), meta: new T.BufferAttribute(this.M.slice(0, this.n * 4), 4, false), index: new T.BufferAttribute(this.n > 65535 ? this.I.slice(0, this.ni) : new Uint16Array(this.I.subarray(0, this.ni)), 1) }; }
   }
+  // a trunk is a ring every metre or two: its foot gets rings of its own, or there is nowhere for the roots to spread
+  const FOOT = [0.02, 0.1, 0.22, 0.42, 0.75], footed = (b, lod) => { const P = b.pts, y0 = P[0][1], y1 = P[1][1], pts = [P[0]], rads = [b.rads[0]]; for (const h of lod ? [0.1, 0.42] : FOOT) { const y = h; if (y <= y0 + 0.02 || y >= y1 - 0.1) continue; const t = (y - y0) / (y1 - y0); pts.push([0, 1, 2].map((k) => P[0][k] + (P[1][k] - P[0][k]) * t)); rads.push(b.rads[0] + (b.rads[1] - b.rads[0]) * t); }
+    return Object.assign({}, b, { pts: pts.concat(P.slice(1)), rads: rads.concat(Array.from(b.rads).slice(1)), foot: pts.length }); };
   const tube = (buf, b, sides, rings, layer, tile, flare, aoA, aoB, seed) => {
-    const n = b.pts.length, idx = []; for (let i = 0; i < rings; i++) idx.push(Math.round((i / (rings - 1)) * (n - 1)));
+    const n = b.pts.length, idx = []; if (b.foot) { for (let i = 0; i < b.foot; i++) idx.push(i); const m = Math.max(1, rings - 1); for (let i = 1; i <= m; i++) { const k = b.foot - 1 + Math.round((i / m) * (n - b.foot)); if (k > idx[idx.length - 1]) idx.push(k); } rings = idx.length; } else for (let i = 0; i < rings; i++) idx.push(Math.round((i / (rings - 1)) * (n - 1)));
     const base = buf.n, rep = Math.max(1, Math.round((TAU * b.rads[0]) / tile)); let px = null, len = 0;
     for (let j = 0; j < rings; j++) {
       const i = idx[j], p = b.pts[i], q = b.pts[Math.min(i + 1, n - 1)], pr = b.pts[Math.max(i - 1, 0)], tz = norm(sub(q, pr));
       if (j > 0) len += vlen(sub(p, b.pts[idx[j - 1]]));
       let x = px ? sub(px, mul(tz, dot(px, tz))) : perp(tz); x = norm(x); px = x; const y = cross(tz, x), t = j / (rings - 1);
-      let rr = b.rads[i]; const fl = flare > 0 ? flare * Math.exp(-Math.max(0, p[1] + 0.2) / 0.55) : 0;
-      for (let k = 0; k <= sides; k++) { const a = (k / sides) * TAU, c = Math.cos(a), s = Math.sin(a), nn = [x[0] * c + y[0] * s, x[1] * c + y[1] * s, x[2] * c + y[2] * s]; const rk = rr * (1 + fl * (0.75 + 0.45 * Math.sin((k % sides) / sides * TAU * 4 + seed * 9)));
-        buf.v([p[0] + nn[0] * rk, p[1] + nn[1] * rk, p[2] + nn[2] * rk], fl > 0.05 ? norm([nn[0], nn[1] + fl * 0.5, nn[2]]) : nn, LR.lerp(aoA, aoB, t) * (b.level === 0 ? LR.lerp(0.72, 1, LR.sm(0, 1.1, p[1])) : 1), (k / sides) * rep, len / tile, b.phase, b.bw0 + (b.bw1 - b.bw0) * t, 0, 0, 0, layer); }
+      let rr = b.rads[i]; const fl = flare > 0 ? flare * Math.exp(-Math.max(0, p[1] + 0.2) / 0.55) : 0, root = b.foot ? Math.exp(-Math.max(0, p[1]) / 0.2) : 0;      // (root: three or four roots, each its own size, running out into the ground)
+      for (let k = 0; k <= sides; k++) { const a = (k / sides) * TAU, c = Math.cos(a), s = Math.sin(a), nn = [x[0] * c + y[0] * s, x[1] * c + y[1] * s, x[2] * c + y[2] * s], ak = (k % sides) / sides * TAU, lobe = 0.5 + 0.32 * Math.sin(ak * 3 + seed * 5) + 0.18 * Math.sin(ak * 2 + seed * 13); const rk = rr * (1 + fl * (0.75 + 0.45 * Math.sin(ak * 4 + seed * 9))) + Math.min(rr, 0.34) * root * (0.25 + 1.9 * lobe * lobe);
+        buf.v([p[0] + nn[0] * rk, p[1] + nn[1] * rk, p[2] + nn[2] * rk], fl > 0.05 ? norm([nn[0], nn[1] + fl * 0.5 + root * 0.45, nn[2]]) : nn, LR.lerp(aoA, aoB, t) * (b.level === 0 ? LR.lerp(0.72, 1, LR.sm(0, 1.1, p[1])) : 1), (k / sides) * rep, len / tile, b.phase, b.bw0 + (b.bw1 - b.bw0) * t, 0, 0, 0, layer); }
     }
     for (let j = 0; j < rings - 1; j++) for (let k = 0; k < sides; k++) { const a = base + j * (sides + 1) + k, bq = a + 1, c = a + sides + 1, d = c + 1; buf.tri(a, c, bq); buf.tri(bq, c, d); }
   };
@@ -7341,7 +7347,7 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
     for (const b of tree.branches) {
       if (b.level > maxLevel) continue; if (lod === 1 && b.level >= 1 && b.rads[0] < (def.lod1.minRad || 0.035)) continue;
       const rings = lod === 0 ? b.pts.length : Math.max(2, Math.ceil(b.pts.length * 0.5) + (b.level === 0 ? 1 : 0));
-      tube(buf, b, sides[b.level], rings, layer, tile, b.level === 0 ? def.trunk.flare : 0, b.level === 0 ? 1 : 0.85, b.level === 0 ? 0.8 : b.level === 1 ? 0.7 : 0.62, sd);
+      tube(buf, b.level === 0 && def.kind !== 'bush' && b.pts.length > 1 ? footed(b, lod) : b, sides[b.level] + (b.level === 0 && lod === 0 && def.kind !== 'bush' ? 2 : 0), rings, layer, tile, b.level === 0 ? def.trunk.flare : 0, b.level === 0 ? 1 : 0.85, b.level === 0 ? 0.8 : b.level === 1 ? 0.7 : 0.62, sd);
     }
     buf.woodTris = buf.ni / 3;
     const keep = lod === 0 ? 1 : def.lod1.keep, step = Math.max(1, Math.round(1 / keep)), grow = lod === 0 ? 1 : def.lod1.grow;
@@ -7383,14 +7389,14 @@ float leafAlpha(vec4 A, vec4 B, float seasonI, float rnd, float evergreen, out f
 //#include wind
 in vec3 position; in vec4 normal; in vec2 uv; in vec4 aux; in vec4 meta; in vec4 iPos; in vec4 iRot;
 uniform mat4 projectionMatrix, viewMatrix; uniform vec4 uTree;
-out vec3 vWorld; out vec3 vN; out vec2 vUv; out vec4 vAux; flat out vec4 vMeta; flat out vec4 vInst;
+out vec3 vWorld; out vec3 vN; out vec2 vUv; out vec4 vAux; flat out vec4 vMeta; flat out vec4 vInst; out float vFoot;
 //#include treewind
 void main(){
   vec3 lp = position * iPos.w; float c = iRot.x, s = iRot.y;
   vec3 wp = iPos.xyz + vec3(c * lp.x + s * lp.z, lp.y, -s * lp.x + c * lp.z);
   vec3 n = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
   wp = treeWind(wp, position, n, aux, iPos, iRot);
-  vWorld = wp; vN = n; vUv = uv; vAux = vec4(normal.w, aux.w, aux.z, aux.y); vMeta = meta; vInst = iRot;
+  vWorld = wp; vN = n; vUv = uv; vAux = vec4(normal.w, aux.w, aux.z, aux.y); vMeta = meta; vInst = iRot; vFoot = lp.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
 }`;
   const treeFS = `//#include head
@@ -7407,7 +7413,7 @@ layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 //#include lodfade
 //#include leafseason
 in vec3 vWorld; in vec3 vN; in vec2 vUv; in vec4 vAux; flat in vec4 vMeta; flat in vec4 vInst;
-uniform sampler2D uLeafA, uLeafB; uniform vec4 uMatP[32]; uniform vec3 uTwig; uniform vec3 uAut[3]; uniform vec4 uLeafP;   // evergreen, translucency, snow hold, leaf gloss
+in float vFoot; uniform sampler2D uLeafA, uLeafB; uniform vec4 uMatP[32]; uniform vec3 uTwig; uniform vec4 uFoot; uniform vec3 uAut[3]; uniform vec4 uLeafP;   // evergreen, translucency, snow hold, leaf gloss
 void main(){
   float n0 = treeNoise(), n1 = fract(n0 * 7.31 + 0.413);
 #ifndef BAKE
@@ -7420,6 +7426,12 @@ void main(){
   if (vMeta.x < 0.5) {
     float layer = floor(vMeta.y + 0.5); vec4 a = textureGrad(uMatA, vec3(vUv, layer), dx * LODK, dy * LODK), b = textureGrad(uMatB, vec3(vUv, layer), dx * LODK, dy * LODK);
     albedo = a.rgb * a.rgb; N = normalize(tbn * nrmDec(b.xy)); rough = b.z; ao = b.w * vAux.x;
+    // the foot of a trunk is not its middle: old bark, dark and split (uFoot: its colour, how high), and earth and moss creep up from the ground
+    if (vFoot < uFoot.w * 1.6 + 0.8) { vec4 fnz = texture(uNoise, vec2(vUv.x * 0.9 + vInst.z * 7.0, vFoot * 0.55)), fz = texture(uNoise, vec2(vUv.x * 3.1, vFoot * 0.8 + vInst.z * 3.0));
+      if (uFoot.w > 0.0) { float k = smoothstep(uFoot.w * 1.5, uFoot.w * 0.15, vFoot + (fnz.r - 0.5) * uFoot.w * 1.6); vec4 cz = texture(uNoise, vec2(vUv.x * 5.3 + fz.r * 0.35, vFoot * 0.42 + vInst.z));
+        float m = smoothstep(0.75 - 0.7 * k, 1.0 - 0.6 * k, fz.r * 0.45 + fnz.a * 0.25 + cz.r * 0.3) * smoothstep(0.0, 0.2, k), split = smoothstep(0.38, 0.62, cz.g * 0.65 + fz.b * 0.35);
+        albedo = mix(albedo, uFoot.rgb * mix(0.35, 1.5, split) * (0.8 + 0.4 * fz.g), m); ao *= 1.0 - 0.45 * m * (1.0 - split); rough = mix(rough, 0.92, k); }
+      float g = smoothstep(0.5, 0.04, vFoot + (fnz.g - 0.5) * 0.5); albedo = mix(albedo, mix(vec3(0.045, 0.034, 0.022), vec3(0.034, 0.05, 0.014), smoothstep(0.4, 0.6, fnz.b)) * (0.6 + 0.8 * fz.g), g * 0.75); }
 #ifndef BAKE
     vec4 P = uMatP[int(layer)]; snow = applyWeather(albedo, N, rough, ao, a.a, vWorld, Ng, P.x, 0.0, P.z);
 #endif
@@ -7559,7 +7571,7 @@ void main(){
     } }
     if (V.length > 16) throw new Error('flora: at most 16 tree variants in use (have ' + V.length + ')');
     const mkU = (v, own) => Object.assign(own || LR.uni(FRAME() + ' uMatA uMatB uTopo uTopoRect'), leafU, {
-      uMatP: { value: LR.mat.params }, uTree: { value: new T.Vector4(v.top, v.def.wind.trunk, v.def.wind.branch, v.def.wind.flutter) }, uTwig: { value: new T.Vector3(...hex(v.def.leaf.twig)) },
+      uMatP: { value: LR.mat.params }, uTree: { value: new T.Vector4(v.top, v.def.wind.trunk, v.def.wind.branch, v.def.wind.flutter) }, uTwig: { value: new T.Vector3(...hex(v.def.leaf.twig)) }, uFoot: { value: new T.Vector4(...(v.def.trunk && v.def.trunk.foot || [0, 0, 0, 0])) },
       uAut: { value: v.def.leaf.autumn.map((c) => new T.Vector3(...hex(c))) }, uLeafP: { value: new T.Vector4(v.def.evergreen ? 1 : 0, v.def.leaf.trans, v.def.leaf.snow, v.def.leaf.gloss || 0.6) } });
     const defsG = { SNOW_LAYER: LR.mat.L('snow'), LEAF_BIAS: LR.qn('leafbias', 0.5).toFixed(3), LEAF_HASH: LR.qn('leafhash', 0.06).toFixed(3), LEAF_LACE: LR.qn('leaflace', 0.7).toFixed(3), LEAF_PX: at.A.image.width.toFixed(1) };
     const geo = (buf, max) => { const g = new T.InstancedBufferGeometry(), a = buf.attrs(); for (const k of ['position', 'normal', 'uv', 'aux', 'meta']) g.setAttribute(k, a[k]); g.setIndex(a.index);
@@ -7664,7 +7676,7 @@ void main(){
 // kind      'broadleaf' | 'conifer' | 'bush'          variants  how many seeded individuals to grow (instances pick one)
 // height    [lo, hi] metres                           bark      a baked material name ('barkoak', 'barksmooth', 'barkpine', 'birch', or your own)
 // trunk     len (share of the height the trunk itself takes), radius (m at the foot, for a tree of mean height), taper,
-//           lean, gnarl (how much it wanders), flare (root swell), segs
+//           lean, gnarl (how much it wanders), flare (root swell), segs, foot ([r, g, b, metres]: other bark low down, as a birch has)
 // levels    one entry per order of branching, from the limbs out to the twigs:
 //           count [lo, hi] | whorl { step (m), per [lo, hi] }, from..to (where along the parent), angle [lo, hi] degrees
 //           from the parent (or a function of position 0..1), topAngle (× angle for the uppermost), len [lo, hi] × the
@@ -7752,7 +7764,7 @@ void surf(vec2 uv, out vec3 col, out float h, out float rough, out float metal){
   // slender, white-barked, airy, the twigs hanging
   F.species('birch', {
     kind: 'broadleaf', variants: 3, seed: 7, height: [11, 14.5], bark: 'birch',
-    trunk: { len: 0.92, radius: 0.17, taper: 0.86, lean: 0.12, gnarl: 0.2, flare: 0.25, segs: 9 },
+    trunk: { len: 0.92, radius: 0.17, taper: 0.86, lean: 0.12, gnarl: 0.2, flare: 0.25, segs: 9, foot: [0.085, 0.074, 0.064, 1.0] },      // (foot: a birch is white only from the knee up)
     levels: [
       { count: [10, 13], from: 0.36, to: 0.97, angle: [30, 52], len: [0.2, 0.3], lenByT: (t) => 1 - 0.55 * t, rad: 0.4, up: (s) => 0.35 - 0.8 * s, gnarl: 0.4, taper: 0.85, segs: 5, leaves: 2 },
       { count: [3, 5], from: 0.3, to: 1.0, angle: [30, 55], len: [0.4, 0.62], rad: 0.5, up: -0.4, gnarl: 0.5, taper: 0.85, segs: 3 },
@@ -7953,7 +7965,8 @@ void main(){
   tint *= mix(0.78, 1.18, textureLod(uNoise, xz * 0.0031, 0.0).g * 0.6 + textureLod(uNoise, xz * 0.031, 0.0).b * 0.4);
 #endif
   tint *= (0.82 + 0.36 * h2.x) * mix(0.8, 1.12, clump); tint = mix(tint, vec3(0.26, 0.23, 0.085), step(0.88, h3.z) * 0.55 * (1.0 - late) * (1.0 - under));
-  vec3 col = tint * mix(0.17, 1.24, pow(t, 0.9));                                      // deep at the root: a meadow has depth because its roots are dark col = mix(col, col * vec3(1.18, 1.10, 0.62), t * t * 0.45); col *= 1.0 - 0.18 * under;
+  vec3 col = tint * mix(0.17, 1.24, pow(t, 0.9));                                      // deep at the root: a meadow has depth because its roots are dark
+  col = mix(col, col * vec3(1.18, 1.10, 0.62), t * t * 0.45); col *= 1.0 - 0.18 * under;
   col = mix(col, mix(tint * 2.2, vec3(0.30, 0.25, 0.10), 0.6) * (0.8 + 0.4 * h2.x), stalk * smoothstep(0.5, 0.67, t));
   col = mix(col, vec3(0.44, 0.34, 0.15) * (0.7 + 0.5 * h2.x), sn * 0.85);                     // what still stands above the snow is straw
   col *= 1.0 - 0.22 * uWx.x; col = mix(col, vec3(0.86, 0.89, 0.93), sn * smoothstep(0.45, 1.0, t) * 0.7);
@@ -8516,16 +8529,16 @@ void main(){
   float late = uWx.w, wet = uWx.x;
   vec3 c;
   if (kind < 1.5) { c = h3.z < 0.38 ? vec3(0.10, 0.096, 0.09) : h3.z < 0.7 ? vec3(0.11, 0.088, 0.066) : h3.z < 0.9 ? vec3(0.055, 0.053, 0.05) : vec3(0.15, 0.137, 0.115); c *= (0.7 + 0.35 * h2.y) * (kind > 0.5 ? 0.85 : 0.8);
-    c = mix(c, mix(c * 0.55, vec3(0.034, 0.018, 0.007), 0.5), 1.0 - 0.6 * shore); }      // dusty with the earth they lie in (mud_forest is ~0.03): a little lighter than it, never a pale egg; cleaner on the shore
+    c = mix(mix(c * 0.55, vec3(0.034, 0.018, 0.007), 0.5), c * 2.3, shore); }      // dusty with the earth they lie in (mud_forest is ~0.03): a little lighter than it, never a pale egg.  On the shore they are the gravel's own stones, washed and as light as it is: as dark as the mud's they read as holes
   else if (kind < 2.5) { c = h3.z < 0.85 ? vec3(0.07, 0.05, 0.036) * (0.7 + 0.6 * h2.y) : vec3(0.2, 0.19, 0.17); }
   else if (kind < 3.5) { float k = h3.z; c = k < 0.3 ? vec3(0.17, 0.10, 0.05) : k < 0.55 ? vec3(0.28, 0.19, 0.10) : k < 0.75 ? vec3(0.14, 0.12, 0.06) : k < 0.9 ? vec3(0.36, 0.25, 0.09) : vec3(0.30, 0.11, 0.05);
     c = mix(c, h3.y < 0.5 ? vec3(0.55, 0.38, 0.06) : vec3(0.48, 0.15, 0.04), smoothstep(0.2, 0.5, late) * (1.0 - smoothstep(0.6, 0.9, late)) * step(0.55, h2.y) * 0.8); c *= (0.75 + 0.5 * h2.y) * 0.6; }      // (the litter scan's leaves are ~0.07: a fresh leaf a little brighter, not lit up)
   else if (kind < 4.5) c = vec3(0.11, 0.065, 0.035) * (0.8 + 0.4 * h2.y);
   else c = (h3.z < 0.5 ? vec3(0.30, 0.29, 0.27) : h3.z < 0.8 ? vec3(0.27, 0.12, 0.07) : vec3(0.08, 0.08, 0.08)) * 0.55;      // as dark as the dirty concrete and the asphalt they broke from
   vCol = c;
-  vM = vec4(kind, lit, sn, wet);
+  vM = vec4(kind + (kind < 1.5 ? 0.4 * shore : 0.0), lit, sn, wet);      // (the fraction: how much of the ground here is gravel)
   // ao: the underside of a piece and its foot in the earth are dark
-  float foot = kind > 1.5 && kind < 3.5 ? 0.75 + 0.25 * smoothstep(-1.0, 1.0, dot(normal, vec3(0.0, 1.0, 0.0))) : mix(0.35, kind < 0.5 ? 0.8 : 1.0, smoothstep(-0.6, 0.7, position.y));      // a pebble sits in the earth's own shade
+  float foot = kind > 1.5 && kind < 3.5 ? 0.75 + 0.25 * smoothstep(-1.0, 1.0, dot(normal, vec3(0.0, 1.0, 0.0))) : mix(0.35 + 0.2 * shore * step(kind, 1.5), kind < 0.5 ? 0.8 + 0.2 * shore : 1.0, smoothstep(-0.6, 0.7, position.y));      // a pebble sits in the earth's own shade
   vP = vec4(foot, kind > 2.5 && kind < 3.5 ? 0.35 : 0.0, mix(kind > 2.5 && kind < 4.5 ? 0.8 : 0.88, 0.32, wet), distance(p, uCamPos));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -8537,7 +8550,7 @@ void main(){
 in vec3 vCol; in vec3 vN; in vec4 vP; in vec3 vO; flat in vec4 vM;
 void main(){
   if (vP.w < 0.35) discard;                                                  // nothing against the lens
-  float kind = vM.x; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  float kind = floor(vM.x + 0.05), gravel = kind < 1.5 ? fract(vM.x + 0.0001) * 2.5 : 0.0; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   // grain of its own: the noise read in the piece's own frame (it turns with it), at two sizes
   vec4 n1 = texture(uNoise, vO.xz * 9.0 + vO.y * 5.3), n2 = texture(uNoise, vO.zy * 31.0 + vO.x * 7.1);
   vec3 alb = vCol * (0.72 + 0.56 * n1.r) * (0.88 + 0.24 * n2.g);
@@ -8549,7 +8562,7 @@ void main(){
     alb = mix(alb, vec3(0.035, 0.05, 0.016) * (0.8 + 0.5 * n2.a), m); }
   if (kind > 1.5 && kind < 2.5) alb *= 0.8 + 0.4 * smoothstep(0.3, 0.7, sin(vO.x * 140.0 + n1.r * 6.0) * 0.5 + 0.5);      // bark rings across the twig
   if (kind > 2.5 && kind < 3.5) alb *= 0.85 + 0.3 * smoothstep(0.02, 0.0, abs(vO.z - 0.0));                                  // the midrib
-  if (kind < 1.5 || kind > 4.5) alb = mix(vec3(0.03, 0.016, 0.006), alb, smoothstep(0.35, 0.85, vP.x));      // earth clings to the lower half
+  if (kind < 1.5 || kind > 4.5) alb = mix(mix(vec3(0.03, 0.016, 0.006), alb * 0.6, gravel), alb, smoothstep(0.35, 0.85, vP.x));      // earth clings to the lower half
   float wet = vM.w; alb *= 1.0 - 0.38 * wet;
   float snow = vM.z * smoothstep(0.4, 0.85, N.y) * (kind > 0.5 && kind < 1.5 ? 1.0 : 0.6); alb = mix(alb, vec3(0.86, 0.89, 0.93), snow);
   writeG(alb, vP.x, N, mix(mix(vP.z, 0.75, snow), vP.z, 0.0), 0.0, vP.y * (1.0 - snow), 0.0, snow);
@@ -8676,10 +8689,12 @@ void main(){
   vec3 H = normalize(uSunDir + V); float nh = sat(dot(N, H)), a2 = 0.0016 + 0.02 * uWx2.x, dd = nh * nh * (a2 - 1.0) + 1.0;
   vec3 glint = uSunCol * min(a2 / (dd * dd), 900.0) * 0.02 * sh * fr * 8.0;
   col = mix(col, refl, fr) + glint;
-  // foam where it is shallow and where it runs
-  float fn = texture(uNoise, vWorld.xz * 0.9 + uTime * 0.03).r, shore = smoothstep(vFlow.z > 0.5 ? 0.14 : 0.05, 0.0, thick - fn * 0.05) ;
-  float foam = shore * (0.35 + 0.65 * fn) * (vFlow.z > 0.5 ? 0.9 : 0.22);
-  if (vFlow.z > 0.5) foam += smoothstep(0.62, 0.9, texture(uNoise, vec2(vFlow.x * 0.6, vFlow.y * 0.08 - uTime * 0.11)).g) * 0.25 * (1.0 - abs(vFlow.x));
+  // foam where it is shallow and where it runs: scraps of it along the bank, torn by the noise and carried down, never a band
+  // (a white rim half a metre wide made the brook a slab of pale stone); and at its very edge the water is a wet bank
+  float fn = texture(uNoise, vWorld.xz * 0.9 + uTime * 0.03).r, fm = texture(uNoise, vFlow.z > 0.5 ? vec2(vFlow.x * 2.3 + 0.2, vFlow.y * 0.31 - uTime * 0.05) : vWorld.xz * 0.53 + 0.7).b, shore = smoothstep(vFlow.z > 0.5 ? 0.05 : 0.04, 0.0, abs(thick - 0.02) - fn * 0.02);
+  col = mix(under * 0.62, col, smoothstep(0.0, 0.05, thick));
+  float foam = shore * smoothstep(0.55, 0.8, fm + (fn - 0.5) * 0.35) * (0.35 + 0.65 * fn) * (vFlow.z > 0.5 ? 0.42 : 0.2);
+  if (vFlow.z > 0.5) foam += smoothstep(0.6, 0.85, texture(uNoise, vec2(vFlow.x * 1.9, vFlow.y * 0.13 - uTime * 0.11)).g) * smoothstep(0.35, 0.7, fn) * 0.25 * (1.0 - abs(vFlow.x));
   col = mix(col, (uSunCol * (0.3 + 0.7 * sh) * 0.3 + skyUp * 0.9), sat(foam) * 0.8 * (1.0 - ice));
   // ice: a pale sheet with cracks, snow lying on it
   if (ice > 0.0) {
@@ -12331,7 +12346,7 @@ void main(){ ivec2 q = ivec2(int(bone + 0.5) * 3, int(uBone.x + 0.5)); vec4 r0 =
     r.setClearColor(0xffffff, 1); BS.rt.scissor.set(0, 0, BS.s0 * 2, BS.s0); BS.rt.scissorTest = true; r.setRenderTarget(BS.rt); r.clear(true, true, false); BS.rt.scissorTest = false;      /* (its own row only: the cube faces above it are kept from frame to frame) */
     BS.pick.forEach(({ i, l }, k) => {
       const c = BS.cams[k], R0 = (l.unit.K && l.unit.K.radius) || 4, near = 0.25, far = Math.max(near + 5, l.range || 60), d = l.d; BS.clip.value.set(l.p[0], l.p[1], l.p[2], LR.clamp(R0 * 0.12, 0.6, 5));
-      c.fov = Math.min(150, (Math.acos(Math.cos(l.cone) * 0.97) * 2 * 180) / Math.PI * 1.1 + 4);      // (the cone's soft edge reaches out to acos(0.97·cos): the map covers all it lights) c.aspect = 1; c.near = near; c.far = far; c.updateProjectionMatrix();
+      c.fov = Math.min(150, (Math.acos(Math.cos(l.cone) * 0.97) * 2 * 180) / Math.PI * 1.1 + 4);      /* (the cone's soft edge reaches out to acos(0.97·cos): the map covers all it lights) */ c.aspect = 1; c.near = near; c.far = far; c.updateProjectionMatrix();
       c.position.set(l.p[0], l.p[1], l.p[2]); bsUp.set(0, 1, 0); if (Math.abs(d[1]) > 0.95) bsUp.set(1, 0, 0); c.up.copy(bsUp); c.lookAt(bsT.set(l.p[0] + d[0], l.p[1] + d[1], l.p[2] + d[2])); c.updateMatrixWorld(true);
       bsF.setFromProjectionMatrix(bsM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
       for (const e of BS.meshes) { const u = e.u, b = u.pose && u.pose.W && u.pose.W.body; e.m.visible = !!b && u.lod >= 0 && !u.fly && LR.hyp(b.p[0] - l.p[0], b.p[1] - l.p[1], b.p[2] - l.p[2]) < far + ((u.K && u.K.radius) || 4) * 1.5 && (!u.ball || bsF.intersectsSphere(u.ball)); }
@@ -15721,14 +15736,15 @@ V.mast = (g, x, y, z, yaw) => { g.at(x, y, z, yaw, 0, 0); g.mat('concrete', { se
     g.beam([-0.75, 4.2, -0.2], [0.75, 4.2, -0.2], 0.05, 0.05); g.beam([-0.45, 4.7, -0.2], [0.45, 4.7, -0.2], 0.04, 0.04); for (const s of [-1, 1]) g.cyl(s * 0.72, 3.95, -0.2, 0.035, 0.035, 0.5, { seg: 6 });
     g.mat('paintmetal', { tint: '#c9c4b6', seed: 9 }); g.at(0.02, 3.4, 0.05, 0.4, 0.5, 0); g.cyl(0, 0, 0, 0.06, 0.42, 0.16, { seg: 14 }); g.pop();
     g.mat('iron', { tint: '#5e5c58' }); for (const s of [-1, 1]) { g.beam([s * 0.1, 5.4, -0.2], [s * 0.1, 5.75, -0.2], 0.02, 0.02); g.beam([0, 5.4, -0.2 + s * 0.1], [0, 5.75, -0.2 + s * 0.1], 0.02, 0.02); } g.box(0, 5.77, -0.2, 0.28, 0.03, 0.28, {}); g.pop(); };
-V.relays = () => {
-  const W = LR.world, L = LR.land, M = LR.mech, D = V.viaduct, T = V.tarn;
-  const spots = [
+// where they stand (asked by the plants too: no tree grows in front of a relay)
+V.relaySpots = () => { const D = V.viaduct, T = V.tarn; return [
     { id: 'lookout', name: 'Lookout relay', hint: 'on the rock above the valley', x: V.lookout.x + 3.5, z: V.lookout.z + 5, yaw: 0.6 },
     { id: 'viaduct', name: 'Viaduct relay', hint: 'beyond the broken span: thirty-six metres of nothing, and you have wings', x: D.x + 3.4, z: -30, yaw: -1.2, y: D.y + 0.02 },
     { id: 'depot', name: 'Depot relay', hint: 'behind the workshop; its generator feeds it', x: V.hall.x - 16.5, z: V.hall.z + 3, yaw: 1.4 },
     { id: 'tarn', name: 'Tarn relay', hint: 'its cells are flat: a Crane charges them, passing by or called', x: T.x - 31, z: T.z + 13, yaw: 0.2 },
-    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and dies down while a machine sees you: hide', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }];
+    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and dies down while a machine sees you: hide', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }]; };
+V.relays = () => {
+  const W = LR.world, L = LR.land, M = LR.mech, T = V.tarn, spots = V.relaySpots();
   const relays = spots.map((s) => { const y = s.y === undefined ? L.h(s.x, s.z) : s.y, g = new LR.Geo(); V.mast(g, s.x, y, s.z, s.yaw); W.add(g, { name: 'relay-' + s.id, double: true }); W.solidBox(s.x, s.z, 0.6, 0.6, s.yaw, s.y === undefined ? { top: y + 5 } : { y0: y - 0.4, y1: y + 5 });
     const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lamp = [s.x - 0.2 * n, y + 5.6, s.z - 0.2 * c]; return { id: s.id, name: s.name, hint: s.hint, at: () => [s.x, y, s.z], top: () => lamp }; });
   const body = (name) => { const u = M.units.find((q) => q.name === name); return u && u.pose && u.pose.W ? u.pose.W.body : null; }, on = (name, p) => () => { const B = body(name); return B ? M.apply(B, p) : null; };
@@ -15785,7 +15801,8 @@ V.plants = () => {
   const wet = (x, z) => LR.water.levelAt(x, z) > L.h(x, z) - 0.35, paved = (x, z) => L.coverAt('paved', x, z) > 0.3, way = (x, z) => M.wayDist(x, z);
   const clear = (x, z, pad = 0.9) => { for (const s of W.solids) { if (s.mech || s.y0 !== undefined) continue; if (s.r !== undefined) { if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return false; } else { const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c; if (Math.abs(lx) < s.hx + pad && Math.abs(lz) < s.hz + pad) return false; } } return true; };
   const onDeck = (x, z) => V.deck && Math.abs(x - V.deck.x) < V.deck.w / 2 + 2.5 && z > V.viaduct.piers[0] - 8 && z < V.viaduct.piers[5] + 8;
-  const avoid = (x, z) => wet(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
+  const spots = V.relaySpots(), relay = (x, z) => spots.some((s) => Math.hypot(x - s.x, z - s.z) < 4.5);      // (the yard's stood behind a spruce)
+  const avoid = (x, z) => wet(x, z) || relay(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
   // the young broadleaf is a quiet green, not lime: three-quarters of the stock birch's (and brush's) saturation and value
   F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6;
   // … and hung with more and smaller sprays, with air between their leaves: large ones read as torn sheets close to

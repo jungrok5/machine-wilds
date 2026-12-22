@@ -65,3 +65,7 @@ and a real card has been measured; things to do, land, plants and machines at 9 
 Fixed after it, not scored again: the tarn charged itself with nobody there and stayed charged after starting over; waiting out the
 yard's relay was no hiding (walls count now); the call had no use (it brings the Crane); nothing said that a relay awake lengthens the wings' charge; a
 pad could not call; a conifer's spray hung alone in the sky by the lens.
+
+Then, from the same list (also not scored again): the "pebbles that read as holes" were stones as dark as mud lying on pale gravel; the
+"pale slab with a hard line" was the brook, rimmed with a half-metre band of white foam and grown over with ferns; trunks have roots that
+spread and a birch is dark at the foot; the spruce before the yard's relay is gone.

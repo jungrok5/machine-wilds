@@ -8,14 +8,15 @@ V.mast = (g, x, y, z, yaw) => { g.at(x, y, z, yaw, 0, 0); g.mat('concrete', { se
     g.beam([-0.75, 4.2, -0.2], [0.75, 4.2, -0.2], 0.05, 0.05); g.beam([-0.45, 4.7, -0.2], [0.45, 4.7, -0.2], 0.04, 0.04); for (const s of [-1, 1]) g.cyl(s * 0.72, 3.95, -0.2, 0.035, 0.035, 0.5, { seg: 6 });
     g.mat('paintmetal', { tint: '#c9c4b6', seed: 9 }); g.at(0.02, 3.4, 0.05, 0.4, 0.5, 0); g.cyl(0, 0, 0, 0.06, 0.42, 0.16, { seg: 14 }); g.pop();
     g.mat('iron', { tint: '#5e5c58' }); for (const s of [-1, 1]) { g.beam([s * 0.1, 5.4, -0.2], [s * 0.1, 5.75, -0.2], 0.02, 0.02); g.beam([0, 5.4, -0.2 + s * 0.1], [0, 5.75, -0.2 + s * 0.1], 0.02, 0.02); } g.box(0, 5.77, -0.2, 0.28, 0.03, 0.28, {}); g.pop(); };
-V.relays = () => {
-  const W = LR.world, L = LR.land, M = LR.mech, D = V.viaduct, T = V.tarn;
-  const spots = [
+// where they stand (asked by the plants too: no tree grows in front of a relay)
+V.relaySpots = () => { const D = V.viaduct, T = V.tarn; return [
     { id: 'lookout', name: 'Lookout relay', hint: 'on the rock above the valley', x: V.lookout.x + 3.5, z: V.lookout.z + 5, yaw: 0.6 },
     { id: 'viaduct', name: 'Viaduct relay', hint: 'beyond the broken span: thirty-six metres of nothing, and you have wings', x: D.x + 3.4, z: -30, yaw: -1.2, y: D.y + 0.02 },
     { id: 'depot', name: 'Depot relay', hint: 'behind the workshop; its generator feeds it', x: V.hall.x - 16.5, z: V.hall.z + 3, yaw: 1.4 },
     { id: 'tarn', name: 'Tarn relay', hint: 'its cells are flat: a Crane charges them, passing by or called', x: T.x - 31, z: T.z + 13, yaw: 0.2 },
-    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and dies down while a machine sees you: hide', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }];
+    { id: 'yard', name: 'Yard relay', hint: 'it comes up slowly, and dies down while a machine sees you: hide', x: V.yard.x - 7, z: V.yard.z + 14, yaw: 2.6 }]; };
+V.relays = () => {
+  const W = LR.world, L = LR.land, M = LR.mech, T = V.tarn, spots = V.relaySpots();
   const relays = spots.map((s) => { const y = s.y === undefined ? L.h(s.x, s.z) : s.y, g = new LR.Geo(); V.mast(g, s.x, y, s.z, s.yaw); W.add(g, { name: 'relay-' + s.id, double: true }); W.solidBox(s.x, s.z, 0.6, 0.6, s.yaw, s.y === undefined ? { top: y + 5 } : { y0: y - 0.4, y1: y + 5 });
     const c = Math.cos(s.yaw), n = Math.sin(s.yaw), lamp = [s.x - 0.2 * n, y + 5.6, s.z - 0.2 * c]; return { id: s.id, name: s.name, hint: s.hint, at: () => [s.x, y, s.z], top: () => lamp }; });
   const body = (name) => { const u = M.units.find((q) => q.name === name); return u && u.pose && u.pose.W ? u.pose.W.body : null; }, on = (name, p) => () => { const B = body(name); return B ? M.apply(B, p) : null; };
