@@ -1599,3 +1599,20 @@ patches are moved, not turned, because stains run down. Turning a copy turns its
 - *A picture taken for one thing shows another.* A still of the wings in flight had no walker in it: a birch crown stood between the eye and
   the body, and every check of the camera (walls, ground, water) passed, because leaves are nothing to them. Leaves in a cone about the body
   now thin out from behind (`seethru` in `lib/05_glsl.js`), not in the first view, from above, in a film or in a shadow (`?off=seethru`).
+
+## What the eye and the glass got wrong in play (2026-12-23)
+
+Stills from a set camera had passed every one of these; a reviewer who walked about in the third person met them all in ten minutes.
+
+- **A body that moves by itself needs its own velocity in the temporal pass.** Its history was looked for where the *land* behind it had been,
+  so a leg in swing was half ground. `R.velocity` existed for the film shutter only; live it now draws the walker (and on high and ultra every
+  machine within 90 m) and `taaFS` takes the motion of the nearest-depth neighbour.
+- **A constant in a clamp is a share of the light.** The history's slack of 0.004 is nothing at noon and the whole picture at night: the place
+  before a jump hung in the new one for half a second. Live it scales with what is there. `P.place` and any leap of the eye over 8 m drop
+  the history (`R.histValid = false`).
+- **`P.orb.yaw` is measured from the body's heading, not from north.** Setting it to `P.yaw` put the eye anywhere.
+- **What thins out for the eye must include the trunk** (`seeThrough` in the bark's shader and in scanned trees), and against the lens the
+  cone is all the lens: a trunk half a metre away covers the frame whatever is cut out round the body.
+- **A photographed material has the recipe's defaults** (`M.defaults`, `pud: 0`): the deck could not hold water until `pud` was given to it.
+  Over 1 it holds more than land does.
+- **Snow by the card's own normal misses needles that stand on end.** From a stride of trees away it is the crown that faces up.

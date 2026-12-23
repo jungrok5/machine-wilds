@@ -119,3 +119,28 @@ viaduct, tarn) come up slowly and hum, and the nearest machine looks over; after
 them awake is counted. *Machines: build:* the Turtle's shell is 27 plates rolled to its dome, bolted, dented, one gone. *Land:* decks,
 roads and hall floors are laid as turned patches (no crack every three metres); the barriers no longer all show the same chips.
 *Plants:* snow dusts the needles between its loaves and the loaves end in needles.
+
+### 2026-12-23 · fifth score (PR #52), by a reviewer of the same kind, scores fixed before reading the earlier ones
+
+Lower than the fourth. The reviewer found no sign that the build got worse: this one played it more, in the third person, among the trees
+and on a phone's screen, and that is where it is weakest.
+
+| category | was | now | why not 10 |
+|---|---|---|---|
+| Land and ground | 6.0 | 5.8 | from the air: bare orange earth and bright moss strips; the wet deck was hatched, with no puddles |
+| Plants | 6.3 | 5.7 | crowns at 60–90 m are blobs; green pines among white trees in snow; saplings in even dots, no canopy |
+| Light, air, weather | 6.0 | 6.2 | 06:48 looks like noon; a drop's splash was a printed V; Nimbus' deck is murky at the end |
+| Machines: build | 6.3 | 6.3 | a leg at two metres is a flat box with four bolts |
+| Machines: motion | 6.8 | 6.3 | rounds and a turned head: nothing reacts with its whole body; swinging legs ghost |
+| The walker | 6.0 | 4.9 | a trunk or a branch covers it; wings and legs see-through at a run; it starts again seen from the side |
+| Sound | 6.3 (provisional) | 5.5 (provisional) | read as code, nobody has listened; six pieces of music, one sample for each kind of foot |
+| Things to do | 5.0 | 4.9 | one verb and one threat; machines never leave their round |
+| Glass and comfort | 6.4 | 5.1 | no map; the compass is a row of the same marks; on a phone a line runs off the glass |
+| Steadiness | 6.0 | 5.4 (provisional) | no real card, no real line |
+| **mean** | **6.1** | **5.6** | |
+
+Fixed after it, not scored again. *The walker:* cells, lamps and a counterweight on its back; leaves and trunks between the eye and it thin
+out; its body and every near machine's say where they were a frame ago, so nothing that walks trails itself; after a shutdown the eye is
+behind it. *Glass:* a map in the menu with only what has been found; the compass has a shape for each kind, never one over another, and names
+what is ahead; a field of view setting; the phone's lines wrap and wait for each other. *Weather:* puddles on the deck, a crown for a
+drop; a jump in place shows no trace of the last one. *Plants:* the pines carry snow like their neighbours.
