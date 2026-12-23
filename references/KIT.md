@@ -233,6 +233,10 @@ A machine that has the walker in its sight too long discharges; a second dischar
 starts again by the nearest relay that is awake. After the end a relay goes out every `lapse` seconds (300 unless the journey says
 otherwise), and the log counts how many have been woken again. `reset()` is what starting over forgets. A machine recorded during its `act` gets a star in the log.
 
+**Off the round** (`lib/48_mech_search.js`): a kind with `search: { stand, move }` in its definition can leave its way to look at a place:
+`LR.mech.search(unit, { x, z }, { hold, then, fail })`; `unit.away` while it is gone. `stand` is how far off it stops, `move` a move of its own to play
+there. The journey uses it (`J.come(unit, place, 'call' | 'cast' | 'hunt')`). Check a new kind with `node scripts/gym.mjs <realm> --search 16`.
+
 **The map** (`lib/88_map.js`): drawn once from the land itself the first time the menu opens (hillshade, a line every ten metres, water,
 `dirt` and `paved` cover, trunks and walls from `LR.world.solids`), so a new realm has one without a picture being made. On it: the walker,
 every relay, places by name once stood in (a ring until then; kept in `J.state.places`), tapes found, and only the machines the scout
