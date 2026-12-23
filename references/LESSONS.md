@@ -1633,3 +1633,6 @@ a detour when it is wanted. What made it work the first time, and what did not:
   no way out. The limits stayed; `spec.search` is on the Cranes only.
 - **Rods are cut to the round.** `M.fit` sizes each cylinder for the angles the round asks; one that searches gets five degrees more, not two.
 - `play-check`'s clock runs at most a tenth of a second a step, as the page's does: stepped by half a second, "it is never home".
+- Three faults of the check itself, each seen only when every case ran in order: footfalls paired by number (a detour and the round count
+  apart: two prints 4.8 m from each other read as a slide), so a print is now followed from coming down to lifting; a walker put at a fixed offset
+  from the body, in reach only when the head pointed that way; `--only` with no case of that name said OK. Run the whole part before saying a case passes.
