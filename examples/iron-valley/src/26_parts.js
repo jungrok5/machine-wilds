@@ -24,7 +24,9 @@ V.parts = {
       // what is left of its livery: a band of faded teal round the middle shell, unit marks stencilled fore and aft, a dark line where shells meet
       k.mat('accent'); k.loft('x', [[-0.55, 1.245, 1.69, 0.08, 0, 3], [0.55, 1.245, 1.69, 0.08, 0, 3]], { sides: 18, from: -0.6 * Math.PI, to: 0.6 * Math.PI, caps: false });
       k.mat('dark'); for (const x of [-1.85, 1.95]) k.loft('x', [[x - 0.09, 1.0, 1.44, 0.06, 0, 3], [x + 0.09, 1.0, 1.44, 0.06, 0, 3]], { sides: 18, from: -0.6 * Math.PI, to: 0.6 * Math.PI, caps: false });
-      if (k.mid) { k.mat('dark'); for (const s of [-1, 1]) for (const [x, w] of [[3.1, 0.5], [3.75, 0.22], [4.1, 0.22], [-3.3, 0.5], [-3.95, 0.22]]) g.box(x, 0.36, s * 1.385, w, 0.34, 0.03, {}); }
+      // (the marks lie on the shell's own curve, a finger proud of it: flat plates cut into the round side and showed as crooked holes)
+      if (k.mid) { k.mat('dark'); const on = (x, S) => { const [x0, x1, hh, ww] = S, m = (x0 + x1) / 2, f = x < m ? (x - x0 - 0.5) / (m - x0 - 0.5) : (x1 - 0.5 - x) / (x1 - 0.5 - m), e = x < m ? [1, 1, 0.05] : [0.96, 0.97, 0.05]; return [x, hh * LR.lerp(e[0], 1.04, f) + 0.012, ww * LR.lerp(e[1], 1.03, f) + 0.012, LR.lerp(e[2], 0.08, f), 0, 3]; };
+        for (const s of [-1, 1]) for (const [x, w] of [[3.1, 0.5], [3.75, 0.22], [4.1, 0.22], [-3.3, 0.5], [-3.95, 0.22]]) { const S = x > 0 ? [1.7, 5.3, 0.98, 1.4] : [-5.2, -1.6, 1.0, 1.45]; k.loft('x', [on(x - w / 2, S), on(x + w / 2, S)], { sides: 6, from: (s > 0 ? 0.35 : -0.455) * Math.PI, to: (s > 0 ? 0.455 : -0.35) * Math.PI, caps: false }); } }
       // the girders the hips bolt to, and the ribs between them
       k.mat('frame'); for (const [x, hz] of [[3.2, 1.5], [-3.5, 1.7]]) { g.box(x, -0.95, 0, 1.25, 0.8, hz * 2 + 0.5, { soft: 0.2 }); for (const s of [-1, 1]) { g.box(x, -0.55, s * hz * 0.6, 0.9, 0.9, 0.24, { soft: 0.2 }); if (k.fine) k.bolts('x', [x + 0.63, -0.95, s * hz], 0.3, 8, 0.035); } }
       if (k.mid) for (let x = -2.6; x <= 2.4; x += 1.25) g.box(x, -0.85, 0, 0.14, 0.62, 2.1, { soft: 0.2 });
@@ -75,7 +77,7 @@ V.parts = {
       if (k.mid) { k.mat('dark'); g.box(-0.3, 0.83, 0, 0.5, 0.26, 0.03, { soft: 0.3 }); g.tube([[-0.5, 0.68, 0.3], [-0.62, 1.5, 0.32]], [0.016, 0.006], { sides: 4 }); k.mat('joint'); k.zcyl(-0.27, 0.27, 1.16, -0.06, 0.085, { sides: 8 }); }
     });
     V.eye(k, 'head', { name: 'search', at: [1.22, -0.36, 0], dir: [0.97, -0.24, 0], power: 130 /* (the eye opens only to 1.3 at night: at 90 its beam no longer showed in the mist — check.mjs) */, cone: 8, range: 170, lens: 0.36, proud: 0.08, hood: false });
-    for (const s of [-1, 1]) k.lamp('head', { at: [0.95, 0.2, s * 0.5], dir: [0.8, 0, s * 0.6], color: V.EYE, power: 0.8, range: 10, lens: 0.1, glow: 0.7 });
+    for (const s of [-1, 1]) k.lamp('head', { at: [0.98, 0.2, s * 0.545], dir: [0.62, 0, s * 0.78], color: V.EYE, power: 0.8, range: 10, lens: 0.09, proud: 0.05, glow: 0.7 });
     // what trails: two feelers under the bill, a whip mast on the tail with a light at its tip
     for (const e of k.S.extras) k.bone(e.name, (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, e.len * 0.5, 0], [0, e.len, 0]], e.name === 'mast' ? [0.07, 0.045, 0.02] : [0.045, 0.03, 0.012], { sides: k.n(6), caps: true }); });
     k.lamp('mast', { at: [0, 5.15, 0], dir: [0, 1, 0], color: [1, 0.18, 0.08], power: 0.7, range: 10, lens: 0.07, glow: 0.9 });
