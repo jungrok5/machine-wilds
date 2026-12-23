@@ -1663,3 +1663,8 @@ the cloud and the land under it. More light alone changed nothing: look at the p
 
 The planner's budget of milliseconds a frame is a share of the frame (`thinkSearch`): fixed at 2.5 ms, a page at ten frames a second found the way after
 the time to leave was past, and a called machine stayed silent.
+
+Far trees on WebGPU (2026-12-23): their atlas had one level, the rest zeros. The target is built with its mips held back until every tree is baked, and
+the stand-in read `generateMipmaps` when it made the texture. In the same place a `clearBufferfv` after `clear()` went to the next target, and on WebGL three
+multiplied the surround's colour by its alpha of 0, so far trees were a tenth darker. No console said a word, and the three views compared until then had no
+far trees in them. Compare a wide view too (`compare-rts` from the air), and `scripts/webgpu/atlas-mips.mjs`. It went from 3.1 to 0.36 steps of 255.

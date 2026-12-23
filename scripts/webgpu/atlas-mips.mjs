@@ -1,0 +1,16 @@
+// node scripts/webgpu/atlas-mips.mjs [realm] — the far trees' atlas (LR.flora.impRT) read back level by level on both renderers: mean of each
+// channel, the share of solid texels and their mean colour.  Exits 1 where a level parts by more than one step of 255 (a target whose
+// mips were never made reads as zeros, and nothing in the console says so).
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { join, resolve } from 'node:path'; import { pathToFileURL } from 'node:url';
+const { chromium } = createRequire(import.meta.url)(join(execSync('npm root -g').toString().trim(), 'playwright')); const realm = resolve(process.argv[2] || 'examples/iron-valley');
+const ARGS = ['--allow-file-access-from-files', '--enable-unsafe-webgpu', '--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--ignore-gpu-blocklist'];
+const run = async (gpu) => { const b = await chromium.launch({ args: ARGS }), p = await b.newPage({ viewport: { width: 640, height: 360 } });
+  await p.goto(pathToFileURL(join(realm, 'index.html')).href + `?render=1&w=320&h=180&frames=1&scan=0&gpu=${gpu}&look=flat&froxel=0&gpurain=0`, { timeout: 180000 }); await p.waitForFunction(() => window.READY === true || !!window.FAILED, null, { timeout: 200000 });
+  const v = await p.evaluate(async () => { const LR = window.realm.LR, r = LR.gpu.renderer, rt = LR.flora.impRT, out = []; if (r.isWebGPU) r.flush();
+    for (const ti of [0, 1]) for (const l of [0, 1, 2, 3, 4]) { const w = rt.width >> l, h = rt.height >> l; let px, bpr = w * 4;
+      if (r.isWebGPU) { const g = r._rtRes(rt).colors[ti]; bpr = Math.ceil(w * 4 / 256) * 256; const buf = r.device.createBuffer({ size: bpr * h, usage: 9 }); const e = r.device.createCommandEncoder(); e.copyTextureToBuffer({ texture: g.tex, mipLevel: l }, { buffer: buf, bytesPerRow: bpr }, [w, h]); r.device.queue.submit([e.finish()]); await buf.mapAsync(1); px = new Uint8Array(buf.getMappedRange()).slice(); }
+      else { const gl = r.getContext(), t = r.properties.get(rt.textures[ti]).__webglTexture, f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, l); px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+      const s = [0, 0, 0, 0]; let solid = 0; const c = [0, 0, 0]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * bpr + x * 4; for (let k = 0; k < 4; k++) s[k] += px[o + k]; if (px[o + 3] > 125) { solid++; for (let k = 0; k < 3; k++) c[k] += px[o + k]; } }
+      out.push([ti, l, w, h, ...s.map((q) => +(q / (w * h)).toFixed(2)), 'solid', +(solid / (w * h)).toFixed(4), ...c.map((q) => +(q / solid).toFixed(1))].join(' ')); }
+    return out; }); await b.close(); return v; };
+const [A, B] = await Promise.all([run('webgl'), run('webgpu')]); let bad = 0; A.forEach((a, i) => { const x = a.split(' ').slice(4, 8), y = B[i].split(' ').slice(4, 8), far = x.some((v, k) => Math.abs(v - y[k]) > 1); bad |= far; console.log((far ? '✗ ' : '  ') + a + '\n  ' + B[i]); }); console.log(bad ? 'atlas-mips FAILED' : 'atlas-mips OK'); process.exit(bad ? 1 : 0);

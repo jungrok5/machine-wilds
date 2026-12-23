@@ -16,7 +16,7 @@ const run = async (gpu) => {
     function THREE_REF() { return null; }
     window.realm.shot(shot);
     const found = []; const walk = (o, path, d) => { if (!o || d > 2) return; for (const [k, v] of Object.entries(o)) { if (v && v.isWebGLRenderTarget && !found.find((f) => f.rt === v)) found.push({ name: path + k, rt: v }); else if (v && typeof v === 'object' && !Array.isArray(v) && !v.isTexture && !v.isObject3D && d < 2) walk(v, path + k + '.', d + 1); else if (Array.isArray(v)) v.forEach((x, i) => { if (x && x.isWebGLRenderTarget && !found.find((f) => f.rt === x)) found.push({ name: `${path}${k}[${i}]`, rt: x }); }); } };
-    walk(LR.render, 'render.', 0); if (LR.sky) walk(LR.sky, 'sky.', 1);
+    walk(LR.render, 'render.', 0); if (LR.sky) walk(LR.sky, 'sky.', 1); if (LR.flora && LR.flora.impRT) found.push({ name: 'flora.impRT', rt: LR.flora.impRT });
     const stats = {};
     for (const { name, rt } of found) {
       if (rt.isWebGLArrayRenderTarget || rt.isWebGL3DRenderTarget) continue;
