@@ -1668,3 +1668,10 @@ Far trees on WebGPU (2026-12-23): their atlas had one level, the rest zeros. The
 the stand-in read `generateMipmaps` when it made the texture. In the same place a `clearBufferfv` after `clear()` went to the next target, and on WebGL three
 multiplied the surround's colour by its alpha of 0, so far trees were a tenth darker. No console said a word, and the three views compared until then had no
 far trees in them. Compare a wide view too (`compare-rts` from the air), and `scripts/webgpu/atlas-mips.mjs`. It went from 3.1 to 0.36 steps of 255.
+
+A straight line along the shore (2026-12-23): the film at the water's edge was told by how far the eye looks through the water, and along a shore that is
+two centimetres; and the scum began at the line itself. *Rule:* a water's edge is told by depth straight down, and nothing pale starts at depth 0.
+The wet band was a smear because it was drawn from the half-size copy of the picture. *Rule:* what only dims or tints a surface is **blended over** it
+(`colour − keep × copy`, alpha `1 − keep`), never replaced by a small copy of it.
+Comparing the renderers in snow: `off=gpuparts` as well (WebGPU's flakes are simulated, other flakes in other places); near ground `off=notile`: without it the ford
+read 12.7, with it 0.16.
