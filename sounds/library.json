@@ -547,6 +547,8 @@
    "takes": [
     "7ccd73d6-877e-5988-acd6-cfaadd4c4839"
    ]
-  }
+  },
+  "squeal": {"type": "shots", "max": 2.6, "prompt": "dry ungreased giant steel joint squealing once as a huge machine takes a slow step, long rusty metallic groan and squeak, outdoors, no music, single event", "takes": ["27735bc0-70b0-4103-8858-0ee415b0bbe0", "b7663d2a-6c38-4d8d-ac20-88698bd1ba82", "e34fb3ff-6503-4092-808e-ec1d8635c3f6", "1476d0e7-a265-4e93-a9a7-9597157a08eb"]},
+  "grease": {"type": "shots", "max": 1.3, "prompt": "thick grease pumped from a hand grease gun into a metal joint, wet squelch and two ratchet clicks, close, dry, short single event", "takes": ["21b571ef-a59c-4e4c-87be-18aa9db4712b", "a8a63ab7-4f76-4d78-a01c-55019d3be2d4", "b8cce9d7-3a66-444b-b601-a00cc46eb485"]}
  }
 }

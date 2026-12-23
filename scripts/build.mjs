@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Script } from 'node:vm';
 
 const here = dirname(fileURLToPath(import.meta.url)), skill = resolve(here, '..');
 export function build(projectDir, { quiet = false, cdn = false, out: outFile = null } = {}) {
@@ -24,6 +25,8 @@ export function build(projectDir, { quiet = false, cdn = false, out: outFile = n
   if (!m) throw new Error('vendor/three.module.min.js: no trailing export list');
   const pairs = m[1].split(',').map((s) => s.trim()).filter(Boolean).map((s) => { const [a, b] = s.split(/\s+as\s+/); return `${b || a}:${a}`; });
   three = `${banner}\nconst THREE=(()=>{${three.slice(0, m.index).replace(banner, '')}\nreturn{${pairs.join(',')}};})();`;
+  // (a source that does not parse stops here, by its name and line: in the page it is one error in the console, and whatever waits for READY waits minutes)
+  for (const f of files) try { new Script(`(async()=>{${readFileSync(f, 'utf8')}\n})`, { filename: f }); } catch (e) { throw new Error(`${basename(f)} does not parse: ${String(e.stack).split('\n').map((l) => l.slice(0, 200)).slice(0, 1).concat(e.message).join(' ')}`); }
   const parts = files.map((f) => `\n// ── ${f.startsWith(skill + '/lib') ? 'lib/' : 'src/'}${basename(f)} ──\n${readFileSync(f, 'utf8')}`);
   // meshoptimizer's simplifier (MIT, vendor/LICENSE-meshoptimizer.md): one self-contained script with its wasm inside — it makes the
   // lighter levels of detail of scanned objects when the page loads.  Its trailing export line is dropped.

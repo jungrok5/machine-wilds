@@ -178,5 +178,10 @@ and out between the trees, and it is said when none can come: from eight places 
 that mirrors what stands on it. *Far trees on WebGPU* have their smaller pictures (see LESSONS). *Trunks:* the eye comes in past one
 that would fill the view (6.0 % of places, 2.8 % now); sprays near it thin out sooner. *The Crane:* its marks lie on the shell's curve, its small eyes stand
 proud. *Ferns* keep off whole paving and gravel, the broad leaves are a wood's green. *The ford:* a film over the stones, then water,
-and the wet band is as sharp as the dry one. Left of the ten: crowns from above; the stippled shadow on the Crane's foot. Found by comparing, not explained: in
+and the wet band is as sharp as the dry one. *Crowns from above:* a far
+crown has a light top and a dark inside. *The brook* is a wood's green-brown, not a pool's blue. *The dots on the Crane's foot* were no
+shadow but the fine grain on plates and walls, one small tile in rows: two of it now, turned. That is the ten. Found by comparing, not explained: in
 snow the sprays nearest the lens are 2–5 steps of 255 darker on WebGPU (mean over the picture 0.8).
+Second batch after it, not scored either. *Things to do:* a verb that is not "walk there and press R". The foreman's grease tin is carried on the back, on foot (no
+wings with it), to seven machines that have gone dry and squeal: both sides of each, low on a leg, while it stands, under its eyes. Done, it knows the walker and never
+discharges again, so the three Porters seen to make the yard's relay an easy one, and a Crane is best seen to by calling it. A discharge drops the tin.
