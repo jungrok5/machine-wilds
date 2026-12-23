@@ -148,3 +148,31 @@ drop; a jump in place shows no trace of the last one. *Plants:* the pines carry 
 Second batch after it, not scored either. *Things to do, machines' motion:* a Crane leaves its round: called, it comes and stands by the
 walker; a call thrown past it is gone to; a walker it had half its current gathered for and lost is looked for where it last was. The way is laid
 on the spot and measured by the gym's numbers before it is walked.
+*Light:* the menu's dawn was 06:12, the sun 17° up on a midsummer morning at 47° north, when its dusk has the sun on the horizon; dawn is 04:42 now,
+the sun 3° up and red behind the trees, and the cycle passes through 04:48.
+
+### 2026-12-23 · sixth score (PR #54), by an independent reviewer, scores fixed before reading the earlier ones
+
+The reviewer's own word: most of the rise is a different reviewer, not a better build; the change that can be pointed to is about +0.3.
+WebGL 2 on a CPU only: the WebGPU page a desktop gets was not seen.
+
+| category | was | now | why not 10 |
+|---|---|---|---|
+| Land and ground | 5.8 | 6.6 | flat brown floor and lime banks from the air; rain leaves road and deck matte; a straight-cut waterline at the ford |
+| Plants | 5.7 | 6.9 | crowns from above are dark blobs; neon seedlings everywhere; ferns out of asphalt |
+| Light, air, weather | 6.2 | 7.5 | rain is one flat blue-grey; 07:00 reads as mid-morning |
+| Machines: build | 6.3 | 7.0 | the Crane's openings and a lamp half sunk in its skin; stippled shadow on the foot |
+| Machines: motion | 6.3 | 7.2 | only the two Cranes can leave a round; dust is pale solid balls |
+| The walker | 4.9 | 6.3 | legs hardly read as a stride from behind; a trunk can still hide half the view |
+| Sound | 5.5 | 6.5 (provisional) | code only; one sample a kind |
+| Things to do | 4.9 | 5.8 | mostly "walk to the marker, press R"; in 8 calls no Crane came, and it was not said why |
+| Glass and comfort | 5.1 | 7.2 | map boulders look like "Place you know"; no zoom, no marker of one's own |
+| Steadiness | 5.4 | 6.5 (provisional) | no fault in about 15 loads; no frame rate measured |
+| **mean** | **5.6** | **6.75** | |
+
+Fixed after it, not scored: *the call*: every Crane in earshot is asked, the call stands four minutes and follows the walker, the way is found in
+and out between the trees, and it is said when none can come: from eight places over the valley five or more bring one (it was two by the same count).
+*Dawn:* see above. *The valley from the air:* past the reach of blades and ferns the undergrowth is painted on the ground, meadows are darker.
+*Nimbus:* its hull is painted plate, lit from below by the land and the cloud. *Dust* comes apart into wisps and takes the wood's shade.
+*The map:* boulders are lumps of rock, it zooms and moves, and it takes one mark of the walker's own. *Rain:* paving carries a film of water
+that mirrors what stands on it. *Far trees on WebGPU* have their smaller pictures (see LESSONS). Next by the reviewer's order: trunks before the walker, the Crane's sunk parts, seedlings and ferns out of place, the ford; crowns from above.

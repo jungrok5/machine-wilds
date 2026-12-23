@@ -1629,6 +1629,10 @@ a detour when it is wanted. What made it work the first time, and what did not:
   not walked: the machine only looks. In the wooded page 11 of 16 calls bring a Crane, there in 30 to 50 seconds.
 - **Coming home late is a place in a file.** What the detour took sets the unit's clock back; how long it stands is stretched until the clock
   it comes home with fits between the others on that way.
+- **Count it as the player meets it.** "11 of 16 calls bring a Crane" was the planner asked for a named Crane, 34 m from it. A reviewer called eight
+  times and none came: the nearest machine answered, often a Turtle, and one failed plan ended it. Now a case calls from eight places over the valley.
+  One bend out and one home is stopped by any trunk; a search over short arcs (hybrid A*, `roam`) goes between them. Looking four times as far found
+  nothing more: the turning circle was the limit, then where the Crane is on its 15-minute round, so the call stands and is tried again.
 - **Not every kind can.** Porters walk three in a file over rough banks: thrown about at 5 m/s² where 2.4 is allowed. The Crayfish's brook has
   no way out. The limits stayed; `spec.search` is on the Cranes only.
 - **Rods are cut to the round.** `M.fit` sizes each cylinder for the angles the round asks; one that searches gets five degrees more, not two.
@@ -1636,3 +1640,31 @@ a detour when it is wanted. What made it work the first time, and what did not:
 - Three faults of the check itself, each seen only when every case ran in order: footfalls paired by number (a detour and the round count
   apart: two prints 4.8 m from each other read as a slide), so a print is now followed from coming down to lifting; a walker put at a fixed offset
   from the body, in reach only when the head pointed that way; `--only` with no case of that name said OK. Run the whole part before saying a case passes.
+
+## The flicker audit flagged leaves that did not flicker (2026-12-23)
+
+Shot T failed at 10.67 ‰, on `main` as on the branch, all of it leaves against a bright sky. Two things were tried on the picture before the
+audit itself was doubted. What to do first next time: **give the measuring tool something whose answer is known.** One still, slid across the frame
+by 1 or 3 pixels a frame, cannot flicker, and scored 140 and 165 ‰: each block was matched to whole pixels of a half-size frame, so an odd speed
+lined up in one frame and missed by a pixel in the next, and every hard edge went up and came back. The match is now refined to a quarter pixel;
+no limit was changed. `scripts/frame-audit-test.py <still>` holds both ends: slides score under 1 ‰, and a real flicker put into a slide is found
+at the score it has in a still. Scores from before this date read high wherever the camera moved, and so do the ceilings in `audit-known.json`:
+measure those shots again when they are next drawn, and lower them.
+
+- Filling what the history lost with the mean of the nine pixels round it (`taafill`, tried and dropped) moved the old score from 18.0 to 16.7 ‰.
+- `--q` replaced the trailer's own default (`q=high`), so two audits were drawn at medium and compared with high. A setting passed now keeps the tier.
+
+An hour is a height of the sun, not a number on a clock: "dawn looks like noon" was the menu asking for 06:12 in midsummer, sunrise being 04:20
+(2026-12-23). Work out the sun's height for the realm's latitude and season (`LR.sky.sunDir(tod, season)[1]`) before touching the light.
+
+A black shape in a bright sky (Nimbus's hull, 2026-12-23) was two things: a pure metal has no diffuse light, only what it mirrors, and what it mirrors
+downward was the dark wood of the valley floor, at 280 m up inside a white cloud. Give a hull paint, and let what hangs high mirror and take light from
+the cloud and the land under it. More light alone changed nothing: look at the paint, the occlusion and the normals apart (`dbg=1`, `5`, `2`) first.
+
+The planner's budget of milliseconds a frame is a share of the frame (`thinkSearch`): fixed at 2.5 ms, a page at ten frames a second found the way after
+the time to leave was past, and a called machine stayed silent.
+
+Far trees on WebGPU (2026-12-23): their atlas had one level, the rest zeros. The target is built with its mips held back until every tree is baked, and
+the stand-in read `generateMipmaps` when it made the texture. In the same place a `clearBufferfv` after `clear()` went to the next target, and on WebGL three
+multiplied the surround's colour by its alpha of 0, so far trees were a tenth darker. No console said a word, and the three views compared until then had no
+far trees in them. Compare a wide view too (`compare-rts` from the air), and `scripts/webgpu/atlas-mips.mjs`. It went from 3.1 to 0.36 steps of 255.

@@ -11,7 +11,7 @@
 import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs'; import { spawnSync } from 'node:child_process';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright');
 const args = process.argv.slice(2), dir = args[0], has = (k) => args.includes('--' + k), opt = (k) => { const i = args.indexOf('--' + k); return i > -1 ? args[i + 1] : null; };
-const [W, H] = (opt('size') || '960x540').split('x').map(Number), FPS = 24, out = dir + '/out/' + (opt('out') || 'cine'), QX = '&' + (opt('q') || 'q=high&tierx=shadow:1024') + (has('webgpu') ? '&gpu=webgpu' : '');      /* (without ?q= a page with no GPU picks the medium tier: say which) */ mkdirSync(out, { recursive: true });
+const [W, H] = (opt('size') || '960x540').split('x').map(Number), FPS = 24, out = dir + '/out/' + (opt('out') || 'cine'), QX = '&' + (/(^|&)q=/.test(opt('q') || '') ? opt('q') : 'q=high&tierx=shadow:1024' + (opt('q') ? '&' + opt('q') : '')) + (has('webgpu') ? '&gpu=webgpu' : '');      /* (without ?q= a page with no GPU picks the medium tier: say which) */ mkdirSync(out, { recursive: true });
 // the shots, their order and the frames of each that are in the cut come from the page (src/82_trailer.js); here only for --join
 let ORDER = [], RANGE = {}, TITLE = null;
 const only0 = opt('only') ? opt('only').split(',') : null, cutFile = out + '/cut.json';
