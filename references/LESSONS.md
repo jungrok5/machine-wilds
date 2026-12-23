@@ -1695,3 +1695,22 @@ the legs while the head stays level; the eye stands 0.8 m to the side, not on th
 both views without a render; the gym now fails a run whose foot is not lifted behind).
 A knee over-folded only as the run set off: the body had come down on the other leg *after* the swinging foot's height was chosen. *Rule:* a bound
 between two parts is applied after both have been placed.
+
+## Leaves that hung on nothing, twice over, and a rock with no back (2026-12-23)
+A tuft floated in the open sky above a birch, and the first cause found was real but not the one in the picture. The *far* tree mesh dropped every limb past
+the first level and kept its leaves: `scripts/loose-leaves.mjs` found 57–59 % of a birch's far cards and three quarters of a spruce's more than half their own
+length from any wood. A limb that carries leaves is now always drawn (three sides, end to end). The tuft stayed. It was on a *near* tree: a leaf card is bent
+in the middle, the fade of a card seen edge-on asked each half for its own normal, and the lower half, with the twig on it, went while the upper stayed. The
+card's one normal is now carried in the vertex; the leaves go one at a time by their id and the twig last. *Rules:* measure, then look at the same pixels
+again before calling a fault fixed; a fade is decided for the whole thing that fades; a level of detail may drop what holds nothing up, never what does.
+
+A photographed rock *face* is a sheet. Two of them back to back stood on the lookout as a crag with daylight through it. *Rule:* a scan that stands free is a
+closed one: count its open edges before it is placed (a face belongs against a slope).
+
+A dither made to be averaged by the eye (interleaved gradient noise) combs anything it steers *along a ray*: the reflections in wet paving came out in diagonal
+bands on WebGL. *Rule:* a march's start and its lobe take white noise; ordered noise is for coverage.
+
+## Six switches are one switch (2026-12-23)
+Every relay did the same, so which to go to next was no question, and after the end one went out every five minutes to be counted. Each now gives something
+of its own (`relay.boon`), told as it wakes and kept in the menu. *Rule:* a thing to reach has to change what the player can do or knows; if two change
+the same thing, they are one thing in two places.

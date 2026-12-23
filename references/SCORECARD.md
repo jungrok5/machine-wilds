@@ -185,3 +185,25 @@ snow the sprays nearest the lens are 2–5 steps of 255 darker on WebGPU (mean o
 Second batch after it, not scored either. *Things to do:* a verb that is not "walk there and press R". The foreman's grease tin is carried on the back, on foot (no
 wings with it), to seven machines that have gone dry and squeal: both sides of each, low on a leg, while it stands, under its eyes. Done, it knows the walker and never
 discharges again, so the three Porters seen to make the yard's relay an easy one, and a Crane is best seen to by calling it. A discharge drops the tin.
+
+### 2026-12-23 · seventh score (PR #57), by an independent reviewer, scores fixed before reading the earlier ones
+
+Seen on a CPU, WebGL 2 only; stills on `high`, live play on `medium` and `low`. "p" = provisional.
+
+| category | score | why not 10 |
+|---|---|---|
+| Land and ground | 6.2 | the rock at the first relay was a hollow, paper-thin shell |
+| Plants | 6.8 | good within 10 m; beyond, crowns are blobs and tufts hang free of any branch |
+| Light, air, weather | 7.6 | combed reflections in wet paving, sepia mist, cotton clouds |
+| Machines: build | 6.5 | at 2–5 m the joint ends look like sawn logs; bolts and wear do not read |
+| Machines: motion | 7.3 | only the Cranes leave their round |
+| The walker | 6.3 | from behind, a stiff trunk on short, narrow strides |
+| Sound | 6.8 p | read in code only |
+| Things to do | 6.0 | the spine is marker, R, next marker |
+| Glass and comfort | 7.2 | the menu is one long scroll; one prompt misled |
+| Steadiness | 6.5 p | scans arrive after play begins |
+| **mean** | **6.7** | level with the sixth (6.75) |
+
+All ten of its faults were answered after it, not yet judged again: closed crags; a prompt that says a dry machine is walking; white noise in WebGL's
+mirror march; bare steel caps on the joints; the depot's spruce moved off its relay; a run that reads from behind; six relays that each give something
+different, and an end that names what is left; leaves that hang on their limbs near and far; the scans round the start loaded first; a faint spray in rain.

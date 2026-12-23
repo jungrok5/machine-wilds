@@ -1,7 +1,7 @@
 #!/bin/bash
 # machine-wilds · check-all.sh — every check a pull request needs, two at a time, each with its own log; at the end one line for each.
 #   bash scripts/check-all.sh <realm-dir> <log-dir> [checks|films] [shots, e.g. T,E1,K,RW,DV]
-# "checks": sound (alone: it is timed), gym, play, site on both renderers, check, and the two renderers compared (mean difference under 1/255).
+# "checks": sound (alone: it is timed), gym, play, site on both renderers, check, loose leaves, and the two renderers compared (mean difference under 1/255).
 # "films": the flicker audit of the shots named, two at a time (about 25 minutes a shot). Run "checks", then "films", and draw nothing
 # else meanwhile — a page that waits five minutes for its picture fails the site check. Build docs/ and the realm's page first.
 cd "$(dirname "$0")/.." || exit 1
@@ -29,7 +29,7 @@ else
     j cmp-deck cmp2 caDeck '{"cam":[-22,44,180,-20],"frames":6,"tod":11,"weather":"clear"}' "$O"
     j cmp-shell cmp2 caShell '{"cam":[93.36,93.43,17.8,-10.9,16.7],"frames":6,"tod":11,"weather":"clear"}' "notile,$O"
     j cmp-ford cmp2 caFord '{"cam":[61,-7,200,-24],"frames":6,"tod":14,"weather":"clear"}' "notile,$O" ) &
-  ( j play-2 node scripts/play-check.mjs "$R" --part smoke,glass; j site node scripts/site-check.mjs --port 8781; j check node scripts/check.mjs "$R"; j gym-search node scripts/gym.mjs "$R" --search 16; j atlas node scripts/webgpu/atlas-mips.mjs "$R"
+  ( j play-2 node scripts/play-check.mjs "$R" --part smoke,glass; j site node scripts/site-check.mjs --port 8781; j check node scripts/check.mjs "$R"; j gym-search node scripts/gym.mjs "$R" --search 16; j atlas node scripts/webgpu/atlas-mips.mjs "$R"; j leaves node scripts/loose-leaves.mjs "$R"
     j cmp-snow cmp2 caSnow '{"cam":[-112,118,120,0],"frames":6,"tod":12,"weather":"snow"}' "$O"
     j cmp-rain cmp2 caRain '{"cam":[-22,74,0,-12],"frames":6,"tod":15,"weather":"rain"}' "gpurain,$O"
     j cmp-air cmp2 caAir '{"cam":[-60,60,45,-14,48],"frames":6,"tod":11,"weather":"clear"}' "$O" ) &
