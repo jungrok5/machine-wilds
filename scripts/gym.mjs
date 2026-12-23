@@ -6,6 +6,9 @@
 //                                                                 land's real profile under its feet), stills at 8 moments
 //   node <skill>/scripts/gym.mjs <realm-dir> --course           the test course instead of the realm's land: a ramp, a step,
 //                                                                 a side slope, a ditch and a mound, each kind walked over them
+//   node <skill>/scripts/gym.mjs <realm-dir> --search [n]      machines sent off their rounds to n places each (48_mech_search): every
+//                                                                 detour they accept is measured in full, and at both changes the
+//                                                                 pose must be the same to a millimetre
 //   node <skill>/scripts/gym.mjs <realm-dir> --json             the numbers as JSON (check.mjs reads this)
 // The realm's sources are loaded with the engine's numbers-only parts (00_core, 35_terrain, 48_mech*); a realm sets
 // LR.gym = () => { …build the land, define the machines, the ways and the units… } (see references/MACHINES.md).
@@ -26,7 +29,7 @@ export function load(realmDir, { course = false } = {}) {
   const noop = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop()), apply: () => noop(), construct: () => noop() });
   // the sources run as one function with everything they name passed in (a vm context would look every `Math` up the slow way)
   const env = { location: { search: '' }, document: { querySelector: () => null, getElementById: () => null }, window: {}, THREE: noop(), REALM_ASSETS: null, REALM_META: {} };
-  const lib = ['00_core.js', '35_terrain.js', '48_mech.js', '48_mech_avatar.js', '48_mech_fly.js', '48_mech_fly_drift.js', '48_mech_gait.js', '48_mech_wings.js'].map((f) => readFileSync(join(skill, 'lib', f), 'utf8'));
+  const lib = ['00_core.js', '35_terrain.js', '48_mech.js', '48_mech_avatar.js', '48_mech_fly.js', '48_mech_fly_drift.js', '48_mech_gait.js', '48_mech_search.js', '48_mech_wings.js'].map((f) => readFileSync(join(skill, 'lib', f), 'utf8'));
   const srcDir = join(realmDir, 'src'), src = existsSync(srcDir) ? readdirSync(srcDir).filter((f) => f.endsWith('.js')).sort().map((f) => `\n// ── src/${f} ──\n` + readFileSync(join(srcDir, f), 'utf8')) : [];
   // everything the numbers do not need is a stand-in that swallows any call (water, plants, buildings, the renderer)
   const stubs = `
@@ -139,6 +142,18 @@ export function run(realmDir, { course = false, dt = 0.1, only = null, onEach = 
   return { LR, out, sheets };
 }
 
+// ── off the round and back: the detours a machine accepts, measured as its round is ──
+export function searches(realmDir, { n = 10, dt = 0.1 } = {}) {
+  const LR = load(realmDir), M = LR.mech; LR.gym({}); M.plan({ press: true }); const out = []; let q = 12345; const rnd = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const far = (a, b) => { let d = 0, at = ''; for (const k in a.W) { const e = Math.hypot(a.W[k].p[0] - b.W[k].p[0], a.W[k].p[1] - b.W[k].p[1], a.W[k].p[2] - b.W[k].p[2]); if (e > d) { d = e; at = k; } } return [d, at]; };
+  for (const u of M.units) { if (!M.canSearch(u)) continue; const why = {}; let ok = 0;
+    for (let i = 0; i < n; i++) { const time = rnd() * u.lap, b = M.poseAt(u, time).W.body.p, a = rnd() * 6.283, r = 15 + rnd() * 75, to = { x: b[0] + Math.cos(a) * r, z: b[2] + Math.sin(a) * r }, t0 = performance.now(); const it = M.planDetour(u, to, { time }); let s, worst = 0, steps = 0; do { const t1 = performance.now(); s = it.next(); worst = Math.max(worst, performance.now() - t1); steps++; } while (!s.done); const R = s.value, ms = performance.now() - t0;
+      if (!R.D) { why[R.why] = (why[R.why] || 0) + 1; continue; } ok++; const A = M.audit(R.D, { dt }); A.unit = `${u.name} → ${to.x.toFixed(0)}, ${to.z.toFixed(0)}`; A.needSupport = u.kin.limbs.length >= 6 ? 3 : 2; const bad = judge(A), j0 = far(M.poseAt(u, R.T0), M.poseAt(R.D, R.T0)), j1 = far(M.poseAt(R.D, R.T1), M.poseAt(R.back, R.T1));
+      if (j0[0] > 0.001) bad.push(`leaving: ${j0[1]} jumps ${(j0[0] * 1000).toFixed(1)} mm`); if (j1[0] > 0.001) bad.push(`coming back: ${j1[1]} jumps ${(j1[0] * 1000).toFixed(1)} mm`); out.push({ unit: A.unit, A, bad, say: `${A.unit.padEnd(24)} leaves in ${(R.T0 - time).toFixed(0)} s, there in ${(R.arrive - time).toFixed(0)} s, ${Math.hypot(R.at.x - to.x, R.at.z - to.z).toFixed(0)} m from it, back in ${(R.T1 - time).toFixed(0)} s · ${R.len.toFixed(0)} m · planned in ${ms.toFixed(0)} ms (${steps} parts, the longest ${worst.toFixed(1)})` }); }
+    out.push({ unit: u.name, bad: ok ? [] : ['it never finds a way off its round'], say: `${u.name}: ${ok} of ${n} places reached${Object.keys(why).length ? ' · not: ' + Object.entries(why).map(([k, v]) => `${k} ×${v}`).join(', ') : ''}` }); }
+  return out;
+}
+
 // ── drawing: a unit from the side, unrolled along its way ─────────────────────────────────────────────────────────────
 function sheetRows(LR, course, rows = []) {
   const M = LR.mech, W = 1500, seen = new Set();
@@ -201,6 +216,7 @@ async function pw() { const { createRequire } = await import('node:module'); con
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const t0 = Date.now(), course = has('course'); let res;
+  if (has('search')) { let fails = 0; for (const o of searches(dir, { n: +opt('search', '10') })) { console.log((o.bad.length ? '✗ ' : 'ok ') + o.say); for (const b of o.bad) { console.log('   ✗ ' + b); fails++; } } console.log(`${fails ? fails + ' rule(s) broken' : 'gym --search OK'} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); process.exit(fails ? 1 : 0); }
   try { res = run(dir, { course, dt: +opt('dt', '0.1'), only: opt('kind', null), onEach: has('sheet') ? (LR, rows) => sheetRows(LR, course, rows) : null }); } catch (e) { console.error('gym failed:', e.stack || e.message); process.exit(1); }
   if (has('json')) { console.log(JSON.stringify(res.out.map((o) => ({ unit: o.unit, bad: o.bad, A: o.A })), null, 1)); process.exit(res.out.some((o) => o.bad.length) ? 1 : 0); }
   let fails = 0; for (const o of res.out) { if (o.A) console.log(line(o.A)); for (const b of o.bad) { console.log('   ✗ ' + b); fails++; } }

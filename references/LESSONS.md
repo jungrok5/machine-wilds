@@ -1616,3 +1616,20 @@ Stills from a set camera had passed every one of these; a reviewer who walked ab
 - **A photographed material has the recipe's defaults** (`M.defaults`, `pud: 0`): the deck could not hold water until `pud` was given to it.
   Over 1 it holds more than land does.
 - **Snow by the card's own normal misses needles that stand on end.** From a stride of trees away it is the crown that faces up.
+
+## A machine that leaves its round (2026-12-23)
+
+Every machine walked a closed way planned before the walk began, so none could answer to anything but with its head. `48_mech_search.js` lays
+a detour when it is wanted. What made it work the first time, and what did not:
+
+- **Do not blend two walks.** The detour keeps the round's own footfalls for four cycles at each end, and its phase counts on from the round's:
+  at both changes the pose is the same number for number (gym `--search`: under a millimetre). A blend would slide the planted feet.
+- **Plan in the open, measure before walking.** Bends no tighter than the round's own (Dubins), clear of trunks, walls, low decks, slopes, water
+  and the other machines at the times they will be there; then the whole of it is posed against the gym's numbers. A way that fails is
+  not walked: the machine only looks. In the wooded page 11 of 16 calls bring a Crane, there in 30 to 50 seconds.
+- **Coming home late is a place in a file.** What the detour took sets the unit's clock back; how long it stands is stretched until the clock
+  it comes home with fits between the others on that way.
+- **Not every kind can.** Porters walk three in a file over rough banks: thrown about at 5 m/s² where 2.4 is allowed. The Crayfish's brook has
+  no way out. The limits stayed; `spec.search` is on the Cranes only.
+- **Rods are cut to the round.** `M.fit` sizes each cylinder for the angles the round asks; one that searches gets five degrees more, not two.
+- `play-check`'s clock runs at most a tenth of a second a step, as the page's does: stepped by half a second, "it is never home".

@@ -94,6 +94,7 @@ and one standing in the water) is a second, unrelated topic.
 | `lib/48_mech_fly.js` | kinds that fly: a line in the air, speed with the climb, bank before the turn, wing beats in bouts and glides, the body riding the beat, its audit — numbers only |
 | `lib/48_mech_kit_fit.js` | fittings: pipes, hoses, rivets, hatches, louvres, tanks, junction boxes, ladders, rails, fins, gaiters, warning bars, stacks, dishes — and what the stock legs and cylinders carry |
 | `lib/48_mech_kit.js` | the part kit: `k.bone(name, (g) => …)`, `k.limbs()`, `k.neckLinks()`, `k.loft`, `k.lamp`, palette roles, three levels of detail |
+| `lib/48_mech_search.js` | off the round: a detour laid when it is wanted (a call, a sound, a walker lost), measured by the gym's numbers before it is walked, home again in step |
 | `lib/48_mech_run.js` | the machines in the page: one skinned mesh a level a unit, lamps, the feet the walker bumps into, ground shake, footfall events, the head that turns, the studio, wrecks |
 | `lib/17_mechmats.js` | recipes: `steel chrome paintmetal rustplate ceramic rubber concrete asphalt` (a scan may take any of their names) |
 | `lib/00_core.js` … `lib/90_app.js`, `lib/shell.html`, `vendor/` | the scanned-realm engine with: the skinned path (`70_render`), lamps in the air and light passes (`75_post`), `mist` (`25_weather`), slopes (`80_player`), footfalls and calls (`85_audio`), dust and spray (`60_fx`) · three.js r170 and meshoptimizer (MIT) |

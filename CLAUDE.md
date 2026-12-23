@@ -16,7 +16,7 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
 - A skill takes a topic and designs a new realm in its style — not a re-render of the example. A new realm designs its
   own machines, the walker's own two-legged body included (`avatar: true`; `lib/48_mech_avatar.js`).
 - Machines are built and moved by code only. Before any render run `node scripts/gym.mjs <realm> --course` and
-  `node scripts/gym.mjs <realm>`; a kind or a way that fails there is fixed in its numbers or its line on the land,
+  `node scripts/gym.mjs <realm>` (and `--search 16` when a kind has `search`: its ways off the round); a kind or a way that fails there is fixed in its numbers or its line on the land,
   never by loosening a limit. Then `node scripts/check.mjs <realm>` must print `check OK` (read the result from a log
   written by that run, not an older one).
 - Bodies that move follow `references/MOTION-QUALITY.md`: weight sets timing, anticipation and recovery round big

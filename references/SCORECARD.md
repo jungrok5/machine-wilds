@@ -144,3 +144,7 @@ out; its body and every near machine's say where they were a frame ago, so nothi
 behind it. *Glass:* a map in the menu with only what has been found; the compass has a shape for each kind, never one over another, and names
 what is ahead; a field of view setting; the phone's lines wrap and wait for each other. *Weather:* puddles on the deck, a crown for a
 drop; a jump in place shows no trace of the last one. *Plants:* the pines carry snow like their neighbours.
+
+Second batch after it, not scored either. *Things to do, machines' motion:* a Crane leaves its round: called, it comes and stands by the
+walker; a call thrown past it is gone to; a walker it had half its current gathered for and lost is looked for where it last was. The way is laid
+on the spot and measured by the gym's numbers before it is walked.
