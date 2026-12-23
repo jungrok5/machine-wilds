@@ -39,6 +39,7 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
   the engine (`examples/iron-valley/trailer.mjs`); their frames, sound and MP4s are never committed.
 - Never put MP4s (or other large media) in `docs/`. The share image (`docs/og.jpg`: the README's picture, the link
   preview and GitHub's social preview) is 1280×640, ≤ 200 KB.
+- Every check a pull request needs in one go: `bash scripts/check-all.sh <realm> <log dir> checks`, then `… films T,E1,K` (the shots that changed).
 - Before finishing any site change, run `node scripts/site-check.mjs` (it serves `docs/` and checks the page at 1280 px and
   390 px: no console errors or 404s, the walk and `?film=1` load, `demo/iron-valley/` forwards, the medium and low tiers are lit; `--shots <dir>` to look).
 - WebGPU (`?gpu=webgpu`, `lib/11_webgpu.js`, GLSL → WGSL by naga in `vendor/naga.wasm`, rebuilt with `tools/naga-wasm/build.sh`)
