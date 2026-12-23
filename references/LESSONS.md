@@ -1629,6 +1629,10 @@ a detour when it is wanted. What made it work the first time, and what did not:
   not walked: the machine only looks. In the wooded page 11 of 16 calls bring a Crane, there in 30 to 50 seconds.
 - **Coming home late is a place in a file.** What the detour took sets the unit's clock back; how long it stands is stretched until the clock
   it comes home with fits between the others on that way.
+- **Count it as the player meets it.** "11 of 16 calls bring a Crane" was the planner asked for a named Crane, 34 m from it. A reviewer called eight
+  times and none came: the nearest machine answered, often a Turtle, and one failed plan ended it. Now a case calls from eight places over the valley.
+  One bend out and one home is stopped by any trunk; a search over short arcs (hybrid A*, `roam`) goes between them. Looking four times as far found
+  nothing more: the turning circle was the limit, then where the Crane is on its 15-minute round, so the call stands and is tried again.
 - **Not every kind can.** Porters walk three in a file over rough banks: thrown about at 5 m/s² where 2.4 is allowed. The Crayfish's brook has
   no way out. The limits stayed; `spec.search` is on the Cranes only.
 - **Rods are cut to the round.** `M.fit` sizes each cylinder for the angles the round asks; one that searches gets five degrees more, not two.
