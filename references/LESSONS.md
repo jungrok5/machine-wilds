@@ -1558,3 +1558,9 @@ clock it holds and steps. What the faults had in common:
 - *An effect made at night must be looked at at noon.* The fault's arcs lit a hull blue from end to end in full sun. A light of the machine's own is scaled by `LR.sky.night`.
 - *A window on a wall is a sticker until it has a frame, a sill and a bar.* Those are also what tells how big the thing is.
 - *A scan that arrives late comes up through the dither that already ends its range* (`47_models`, `d.born`): nothing pops.
+
+## Two writers of one line on the glass (2026-12-23)
+
+`86_journey.js` wrote "is charging · get out of its sight" on the glass and `88_hud.js`, later in the same frame, wrote "is watching you"
+over it: the play test saw the red class and passed, the player never saw the words. *Rule:* one file writes each element; the other
+hands it a value (`LR.journey.warn`). A test of a message reads its text, not its class.
