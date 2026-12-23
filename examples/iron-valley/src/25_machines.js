@@ -8,7 +8,7 @@
 // black-and-yellow chevrons on whatever bends (the kit lays them on a casing leg), numbers stencilled in the one seven-stroke
 // face (k.digits), the same amber lamp-eye (V.eye).  All of it on `works` paint and `oxide` plate, which wear by their edges and
 // seams (lib/70_render), not by a noise.  Hull numbers come from V.hulls alone, so no two kinds carry the same one.
-V.LIVERY = { oxide: ['works', '#9b4c38'], oxideDark: ['works', '#6a3a2c'], cream: ['works', '#dccfae'], ochre: ['works', '#c8943e'], dark: ['works', '#3d3834'], joint: ['works', '#6f6862'], rust: ['oxide', '#e2d8ca'] };
+V.LIVERY = { oxide: ['works', '#9b4c38'], oxideDark: ['works', '#6a3a2c'], cream: ['works', '#dccfae'], ochre: ['works', '#c8943e'], dark: ['works', '#3d3834'], joint: ['steel', '#6b6c6e'], rust: ['oxide', '#e2d8ca'] };
 V.hulls = { plover: '01', crane: '03', ridge: '07', nimbus: '09', jara: '12', porter: '21', gajae: '34', gong: '46', kite: '58' };      /* (nimbus, the sky machine, and plover, the walker's own body, are kept for their owners) */
 V.machines = () => {
   const M = LR.mech, LV = V.LIVERY;
