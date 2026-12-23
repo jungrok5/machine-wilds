@@ -112,3 +112,10 @@ Fixed after it, not scored again: the danger warning shows, with a bar (the glas
 from the machine to the walker, whose knees give; a frame that is all shade by day opens the eye wider and lets go of some of its blacks
 (a Porter under the trees: 59 % under 16/255 → 36 %; the owner's rule keeps a third or more near black; a sunlit shore is as it was); no line for a Kite that only looks down; words wait
 under the menu; a marker's words never lie over other words; the key list steps back after 25 s.
+
+Second batch after it, not scored either. *Things to do:* two discharges within a minute shut the walker down and it starts again beside the
+last relay it can; with three relays awake a call made while a machine watches is thrown and the machine looks there; three relays (yard,
+viaduct, tarn) come up slowly and hum, and the nearest machine looks over; after the end a relay goes out every five minutes and keeping
+them awake is counted. *Machines: build:* the Turtle's shell is 27 plates rolled to its dome, bolted, dented, one gone. *Land:* decks,
+roads and hall floors are laid as turned patches (no crack every three metres); the barriers no longer all show the same chips.
+*Plants:* snow dusts the needles between its loaves and the loaves end in needles.
