@@ -153,15 +153,19 @@ V.parts = {
     k.bone('body', (g) => {
       // the hull and its belly plates
       k.mat('dark'); k.loft('x', [[-5.5, 0.5, 2.1, -0.35, 0, 4], [-3.6, 0.95, 3.5, -0.4, 0, 4], [0, 1.05, 3.9, -0.4, 0, 4], [3.6, 0.95, 3.4, -0.4, 0, 4], [5.5, 0.5, 2.0, -0.3, 0, 4]], { sides: 18 });
-      // the carapace: one dome, and the rim that overhangs the legs
-      const DOME = [[-5.9, 0.55, 2.7, 0.1, 0, 2.6], [-3.7, 2.2, 4.4, 0.1, 0, 2.6], [0, 2.9, 4.8, 0.1, 0, 2.6], [3.5, 2.3, 4.3, 0.1, 0, 2.6], [5.7, 0.65, 2.5, 0.1, 0, 2.6]];
-      k.mat('shell'); k.loft('x', DOME, { sides: 24, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false });
+      // the carapace: one dome, and the rim that overhangs the legs (the skin under the plates is rust: it shows at their seams)
+      const KEY = [[-5.9, 0.55, 2.7], [-3.7, 2.2, 4.4], [0, 2.9, 4.8], [3.5, 2.3, 4.3], [5.7, 0.65, 2.5]], PW = 2.6;
+      const prof = (x) => { x = LR.clamp(x, -5.9, 5.7); let i = 0; while (i < 3 && x > KEY[i + 1][0]) i++; const p = KEY[i], q = KEY[i + 1], L = q[0] - p[0], f = (x - p[0]) / L, sl = (n, c) => { const a = KEY[n - 1], b = KEY[n + 1]; return a && b ? (b[c] - a[c]) / (b[0] - a[0]) : n ? 2 * (KEY[n][c] - a[c]) / (KEY[n][0] - a[0]) * 0.8 : 2 * (b[c] - KEY[n][c]) / (b[0] - KEY[n][0]) * 0.8; };
+        return [1, 2].map((c) => { const f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p[c] + (f3 - 2 * f2 + f) * L * sl(i, c) + (3 * f2 - 2 * f3) * q[c] + (f3 - f2) * L * sl(i + 1, c); }); };
+      const DOME = []; for (let i = 0; i <= 14; i++) { const x = -5.9 + (11.6 * i) / 14, q = prof(x); DOME.push([x, q[0], q[1], 0.1, 0, PW]); }
+      const skin = (x, a) => { const q = prof(x), c = Math.cos(a), s = Math.sin(a), n = Math.pow(Math.pow(Math.abs(c), PW) + Math.pow(Math.abs(s), PW), -1 / PW); return [x, 0.1 + c * n * q[0], s * n * q[1]]; };
+      k.mat('rust'); k.loft('x', DOME, { sides: 28, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false });
       k.mat('rust'); for (const [f0, f1] of [[0.36 * Math.PI, 0.52 * Math.PI], [-0.52 * Math.PI, -0.36 * Math.PI]]) k.loft('x', DOME.map((q) => [q[0], q[1] * 1.03 + 0.05, q[2] * 1.035 + 0.06, q[3], 0, q[5]]), { sides: 24, from: f0, to: f1, caps: false });
-      // scutes: thick plates bolted to the dome in three rows (where the dome is at a point, and which way it faces there)
-      const dome = (x, z) => { const hx = x < 0 ? 5.9 : 5.7, e = Math.max(0.02, 1 - (x / hx) ** 2), bz = 4.8 * Math.sqrt(e), by = 2.9 * Math.sqrt(e), y = 0.1 + by * Math.pow(Math.max(0.001, 1 - Math.pow(Math.abs(z) / bz, 2.6)), 1 / 2.6), n = [x / (hx * hx) * 2.9, 1 / 2.9, (z / (4.8 * 4.8)) * 2.9 * 1.5]; return [[x, y, z], n]; };
-      for (const [zr, xs, w, h] of [[0, [-3.8, -1.9, 0, 1.9, 3.7], 1.6, 2.0], [2.5, [-3.1, -1.1, 0.9, 2.9], 1.7, 1.6], [-2.5, [-3.1, -1.1, 0.9, 2.9], 1.7, 1.6]]) for (const x of xs) { const [c, n] = dome(x, zr); k.hatch([c[0], c[1] - 0.1, c[2]], n, w, h, { up: [1, 0, 0], role: zr === 0 ? 'shell' : 'rust', t: 0.24 }); }
-      // moss, and what grows in it
-      g.mat('moss', { tint: '#66744f', flags: LR.FLAG.SWAY, weight: 0.25 }); const rr = LR.rng('jara-moss'); for (let i = 0; i < (k.lod === 0 ? 16 : k.lod === 1 ? 9 : 4); i++) { const x = -4.6 + rr() * 9, z = (rr() - 0.5) * 6.4, c = dome(x, z)[0], r0 = 0.32 + rr() * 0.4, sq = 0.22 + rr() * 0.16; if (i % 2) continue; g.blob(c[0], c[1] + 0.01, c[2], r0, { squash: [1.7, sq * 0.45, 1.5], seg: k.n(8), rings: 4, seed: i }); }      /* (half as many, and lying flat: moss, not a camouflage of domes) */
+      // scutes: plates rolled to the dome in five rows, each row half a plate on from its neighbour, bolted along their edges; some
+      // replaced from another hull, some dented, one gone and the rust under it open to the rain
+      const rs = LR.rng('jara-scutes'); [[-0.348, -0.232, 6, 0], [-0.226, -0.092, 5, 1], [-0.086, 0.086, 6, 0], [0.092, 0.226, 5, 1], [0.232, 0.348, 6, 0]].forEach(([a0, a1, n, half], row) => { const X0 = -5.0 + half * 0.35, X1 = 4.9 - half * 0.35, w = (X1 - X0) / n;
+        for (let i = 0; i < n; i++) { const r1 = rs(), r2 = rs(), r3 = rs(), r4 = rs(); if (row === 3 && i === 1) continue; const x0 = X0 + i * w + 0.035, x1 = X0 + (i + 1) * w - 0.035, lean = (r4 - 0.5) * 0.05;
+          k.scute((u, v) => skin(x0 + (x1 - x0) * u + lean * (v - 0.5) * 4, (a0 + (a1 - a0) * v) * Math.PI), { role: r1 < 0.14 ? 'casing' : r1 < 0.3 ? 'rust' : 'shell', t: 0.1 + r2 * 0.04, nu: 8, nv: 6, bolts: 0.42, bolt: 0.032, dent: r3 < 0.45 ? [0.25 + r4 * 0.5, 0.3 + r2 * 0.4, 0.4 + r1 * 0.4, 0.05 + r3 * 0.12] : null }); } });
       // the plant: mains under the rim with a line to every hip, tanks slung under the hull, louvres, two stacks through the shell, a ladder and a rail for whoever tended it
       for (const s of [-1, 1]) { k.pipe([[-4.4, -0.5, s * 3.0], [-1.5, -0.55, s * 3.7], [1.5, -0.55, s * 3.7], [4.2, -0.5, s * 2.9]], 0.11, { joints: [1, 2], role: 'rust' }); for (const x of [3.4, -3.4]) k.hose([[x * 0.9, -0.52, s * 3.25], [x, -0.9, s * 3.0], [x, -0.6, s * 2.75]], 0.07);
         k.tank([-2.6, -1.25, s * 1.6], [-0.2, -1.25, s * 1.6], 0.42, { role: 'rust', up: [0, -1, 0] }); k.grille([1.6, -0.45, s * 3.82], [0, 0, s], 1.8, 0.5, { up: [0, 1, 0] }); k.grille([-1.6, -0.45, s * 3.84], [0, 0, s], 1.4, 0.5, { up: [0, 1, 0] });
