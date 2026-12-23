@@ -233,7 +233,12 @@ A machine that has the walker in its sight too long discharges; a second dischar
 starts again by the nearest relay that is awake. After the end a relay goes out every `lapse` seconds (300 unless the journey says
 otherwise), and the log counts how many have been woken again. `reset()` is what starting over forgets. A machine recorded during its `act` gets a star in the log.
 
-**Settings** (`lib/87_settings.js`): volume, music volume, look speed, inverted look, camera movement (a quarter when the system
+**The map** (`lib/88_map.js`): drawn once from the land itself the first time the menu opens (hillshade, a line every ten metres, water,
+`dirt` and `paved` cover, trunks and walls from `LR.world.solids`), so a new realm has one without a picture being made. On it: the walker,
+every relay, places by name once stood in (a ring until then; kept in `J.state.places`), tapes found, and only the machines the scout
+camera has recorded. `LR.map.marks()` lists what it shows. The compass uses the same shapes and names what is straight ahead.
+
+**Settings** (`lib/87_settings.js`): volume, music volume, look speed, inverted look, field of view (0.8–1.4), camera movement (a quarter when the system
 asks for reduced motion): `LR.set.v`, `LR.set.to(key, value)`, kept in the browser.
 
 The walker is a first-person eye (no body is drawn) that stands on the land, on bridges, piers and the frozen pond,
