@@ -110,5 +110,5 @@ The reviewer's own ceiling at this scope: about 7 for the total; 9.5 "is not cre
 
 Fixed after it, not scored again: the danger warning shows, with a bar (the glass wrote over it every frame); a discharge is a stroke
 from the machine to the walker, whose knees give; a frame that is all shade by day opens the eye wider and lets go of some of its blacks
-(59 % under 16/255 → 44 %; the owner's rule keeps a third or more near black); no line for a Kite that only looks down; words wait
+(a Porter under the trees: 59 % under 16/255 → 36 %; the owner's rule keeps a third or more near black; a sunlit shore is as it was); no line for a Kite that only looks down; words wait
 under the menu; a marker's words never lie over other words; the key list steps back after 25 s.

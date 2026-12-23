@@ -1564,3 +1564,9 @@ clock it holds and steps. What the faults had in common:
 `86_journey.js` wrote "is charging · get out of its sight" on the glass and `88_hud.js`, later in the same frame, wrote "is watching you"
 over it: the play test saw the red class and passed, the player never saw the words. *Rule:* one file writes each element; the other
 hands it a value (`LR.journey.warn`). A test of a message reads its text, not its class.
+
+## The eye was open all day (2026-12-23)
+
+The first try at lifting the shade keyed it on how far the eye had opened (`tAdapt.r`). By day that value sits at its ceiling in nearly
+every frame, sunlit or not, so every picture went pale (a shore from 20 % near black to 0). *Rule:* a clamped number says nothing past its
+clamp; key on what it was before the clamp (`need`), and measure it over sunlit and shaded views first (`scripts/shade-need.mjs`).
