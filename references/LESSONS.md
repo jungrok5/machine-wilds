@@ -1686,3 +1686,12 @@ the picture showed an empty back. *Rule:* hide a part where the bones are writte
 what is drawn (here: how tall its corners are once they are skinned), and one picture is looked at all the same.
 A source with one brace missing let the page open and never be ready: each script then waited out its seven minutes. `build.mjs` parses every source now, and
 stops with the file and the line.
+
+## A stride has to read from behind (2026-12-23)
+
+The gym said the walker's run was sound, and from the side it was; the player only ever sees it from behind, where it was two pale sticks that grew and shrank.
+Three things made it a run, and none of them is speed: the foot goes further *behind* the hip and is kicked up there with its sole hanging; the hips drop and turn with
+the legs while the head stays level; the eye stands 0.8 m to the side, not on the spine. *Rule:* judge a body from where it is looked at (`scripts/stride.mjs` draws
+both views without a render; the gym now fails a run whose foot is not lifted behind).
+A knee over-folded only as the run set off: the body had come down on the other leg *after* the swinging foot's height was chosen. *Rule:* a bound
+between two parts is applied after both have been placed.

@@ -135,7 +135,7 @@ spawned once with `avatar: true` where the walk starts. Without one the realm is
 const LEG = { kind: 'mammal', name: 'L', at: [0, -0.06, -0.25], segs: [0.5, 0.48, 0.3], knee: 1, gamma: 12, home: [0.05, -0.23],
               width: 0.09, drum: 0.09, bar: 0.012, ball: 0.07, toes: 3, toeLen: 0.22, act: [0, 1, 1], hipDrop: 0.06, style: 'shell' };
 M.define('plover', { tonnes: 0.3, ride: 1.3, limbs: [LEG, M.mirror(LEG)], neck: …, head: …, build: (k) => V.parts.plover(k),
-  avatar: { stepWalk: 0.8, stepRun: 1.45, reach: 0.32, lift: [0.09, 0.12], lean: [4, 12], gather: 0.1, tuck: 0.1 } });
+  avatar: { stepWalk: 0.8, stepRun: 1.45, reach: 0.32, reachRun: 0.43, fold: 0.7, lift: [0.14, 0.3], kick: 1, hip: [4, 8], twist: [5, 9], lean: [4, 12], gather: 0.1, tuck: 0.1 } });
 M.spawn('plover', { name: 'Plover', avatar: true, at: [V.spawn.x, V.spawn.z], yaw: 90 });
 ```
 It cannot be planned — it follows a hand on the keys — so it steps as it goes (`lib/48_mech_avatar.js`), by the same
@@ -149,6 +149,8 @@ gathers a tenth of a second before a hop and gives at the knees after, by how fa
 | `avatar` key | what |
 |---|---|
 | `stepWalk`, `stepRun` | step length at the walk's and the run's top speed (m) |
+| `reachRun`, `kick`, `kickGamma`, `fold` | the run's stride: how far ahead of and behind the hip a foot stands (m), 0…1 how much of the kick up behind (the foot stays back longer, is highest early, its sole hangs toes down), the lean of the last segment in it (°), and how near the hip a swinging foot may come (m: bounds the knee's fold to what its cylinder follows) |
+| `hip`, `twist` | degrees, walking and running: the hip without a foot under it drops, the hip of the leading leg goes ahead; the neck gives both back, so the head stays level |
 | `reach` | how far ahead of and behind the hip a foot may stand (m): about a quarter of the leg |
 | `swing: [slowest, quickest]`, `lift: [walk, run]` | swing time (s) · how high the foot is carried (m) |
 | `lean: [walk°, run°]`, `sway`, `roll`, `bob`, `crouch: [walk, run]` | the body's attitude and height through a step |
