@@ -1521,6 +1521,11 @@ clock it holds and steps. What the faults had in common:
 - *A check that dies with "browser has been closed" was stopped from outside*: here by the time limit put round it while two more browsers ran. Read the log's last good line before the stack.
 - *A lawn in the rain is not a mirror.* The bare ground's wet gloss lay under the grass too, and at a low angle threw the grey sky back: the
   turf between the blades looked like frost on every tier, and like snow on the low one, where the blades are few. Turf keeps its roughness.
+- *A tiling noise laid square on a floor is a row of lanes.* The film of water at half a metre a tile put evenly spaced dark stripes down the
+  bridge's deck; the flicker audit saw nothing (they stand still), a crop at 250 % with the contrast raised did. Turn it, push it about with a
+  wider field, and look at a wide flat floor as well as at the wall it was made for. The same on a low wall: runs with ruler edges are strips of paper.
+- *A flicker number is read against the build before it.* The rainy shot E1 fails the audit in every build (10.6 ‰ before, lightning and drops):
+  what matters is whether it rose, and whether the marks are in new places.
 
 ## Snow on needles, and keys that move (2026-12-22)
 
@@ -1582,3 +1587,32 @@ from that skin (`k.scute(fn, …)` in `lib/48_mech_kit_fit.js`), and one functio
 Only the land was laid as patches; a deck or a hall floor wider than its three-metre scan showed the same crack every three metres, worst
 in the wet. A scan without rows is marked `nt: 1` (`LR.mat.photo`) and is laid as turned patches on every built surface; on a wall the
 patches are moved, not turned, because stains run down. Turning a copy turns its normal back again.
+
+## The walker's back (2026-12-23)
+
+- *Large stains hide edges.* The feathers' paint was chipped in patches a hand wide over nearly half of each vane; folded, the wing read as
+  camouflage, and the edges that make it a wing could not be told from the edges of the stains. Wear smaller than the part it is on, seldom,
+  and a bright rubbed line where one part lies on the next.
+- *A fix pushed to a branch after another branch was cut from it is in neither `main` nor the other's pull request.* PR #50's last two commits
+  were left out when #51 was merged, and the open #50 looked like a leftover. Before calling a pull request done by another one, ask
+  `git merge-base --is-ancestor <its head> origin/main`.
+- *A picture taken for one thing shows another.* A still of the wings in flight had no walker in it: a birch crown stood between the eye and
+  the body, and every check of the camera (walls, ground, water) passed, because leaves are nothing to them. Leaves in a cone about the body
+  now thin out from behind (`seethru` in `lib/05_glsl.js`), not in the first view, from above, in a film or in a shadow (`?off=seethru`).
+
+## What the eye and the glass got wrong in play (2026-12-23)
+
+Stills from a set camera had passed every one of these; a reviewer who walked about in the third person met them all in ten minutes.
+
+- **A body that moves by itself needs its own velocity in the temporal pass.** Its history was looked for where the *land* behind it had been,
+  so a leg in swing was half ground. `R.velocity` existed for the film shutter only; live it now draws the walker (and on high and ultra every
+  machine within 90 m) and `taaFS` takes the motion of the nearest-depth neighbour.
+- **A constant in a clamp is a share of the light.** The history's slack of 0.004 is nothing at noon and the whole picture at night: the place
+  before a jump hung in the new one for half a second. Live it scales with what is there. `P.place` and any leap of the eye over 8 m drop
+  the history (`R.histValid = false`).
+- **`P.orb.yaw` is measured from the body's heading, not from north.** Setting it to `P.yaw` put the eye anywhere.
+- **What thins out for the eye must include the trunk** (`seeThrough` in the bark's shader and in scanned trees), and against the lens the
+  cone is all the lens: a trunk half a metre away covers the frame whatever is cut out round the body.
+- **A photographed material has the recipe's defaults** (`M.defaults`, `pud: 0`): the deck could not hold water until `pud` was given to it.
+  Over 1 it holds more than land does.
+- **Snow by the card's own normal misses needles that stand on end.** From a stride of trees away it is the crown that faces up.
