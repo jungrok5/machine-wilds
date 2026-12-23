@@ -1596,3 +1596,6 @@ patches are moved, not turned, because stains run down. Turning a copy turns its
 - *A fix pushed to a branch after another branch was cut from it is in neither `main` nor the other's pull request.* PR #50's last two commits
   were left out when #51 was merged, and the open #50 looked like a leftover. Before calling a pull request done by another one, ask
   `git merge-base --is-ancestor <its head> origin/main`.
+- *A picture taken for one thing shows another.* A still of the wings in flight had no walker in it: a birch crown stood between the eye and
+  the body, and every check of the camera (walls, ground, water) passed, because leaves are nothing to them. Leaves in a cone about the body
+  now thin out from behind (`seethru` in `lib/05_glsl.js`), not in the first view, from above, in a film or in a shadow (`?off=seethru`).
