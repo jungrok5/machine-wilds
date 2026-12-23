@@ -49,7 +49,7 @@ V.relays = () => {
   { const s = spots.find((q) => q.id === 'tarn'), r = by('tarn'), S = () => LR.journey.state.steps, here = (P) => Math.hypot(P.x - s.x, P.z - s.z) < 60; const charge = (u) => { if (S().tarn) return; S().tarn = 1; LR.journey.save(); LR.hud.toast(u ? u.name + ' charges the cells' : 'A Crane goes by: the cells are charged', 3.4); };
     r.needs = () => { if (S().tarn) return null; const P = LR.player, d = near('Crane', s.x, s.z); if (d < 50 && here(P)) { charge(null); return null; } return { label: 'Its cells are flat', sub: `a Crane charges them: ${LR.journey.canCall() ? 'call one' : 'wait for one to pass, or come back when the machines can hear you'} · ${Math.round(d)} m off` }; };
     r.called = (P, answer) => (!S().tarn && here(P) ? answer(1.1, 400, 1, true, 'Crane', charge) : null); }
-  by('yard').boot = 14;
+  by('yard').boot = 14; by('viaduct').boot = 10; by('tarn').boot = 10;      // (these come up slowly, and hum: the nearest machine looks over)
   relays.push({ id: 'ridge', name: 'Ridge’s relay', hint: 'on the giant’s bow deck: ride its lift, or fly', at: on('Ridge', [22, -0.1, -8.2]), top: on('Ridge', [22, 5.5, -8.4]), touch: V.touchAt((q) => { const B = body('Ridge'); return B ? M.apply(B, [22 + q[0], -0.1 + q[1], -8.6 + q[2]]) : [0, 0, 0]; }) });
   // what the relays kept: one keeper's log, in days, whatever order they wake in
   const K = 'Relay log · Ilse, keeper · day '; for (const [id, day, text] of [

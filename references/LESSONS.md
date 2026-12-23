@@ -1570,3 +1570,15 @@ hands it a value (`LR.journey.warn`). A test of a message reads its text, not it
 The first try at lifting the shade keyed it on how far the eye had opened (`tAdapt.r`). By day that value sits at its ceiling in nearly
 every frame, sunlit or not, so every picture went pale (a shore from 20 % near black to 0). *Rule:* a clamped number says nothing past its
 clamp; key on what it was before the clamp (`need`), and measure it over sunlit and shaded views first (`scripts/shade-need.mjs`).
+
+## Flat covers on a round shell (2026-12-23)
+
+The Turtle's scutes were flat boxes set on its dome, and the dome's own height came from another formula than the one that drew it: some
+plates floated at their corners, some sank, and their dark undersides read as loose triangles. *Rule:* a plate on a curved skin is made
+from that skin (`k.scute(fn, …)` in `lib/48_mech_kit_fit.js`), and one function says where the skin is, for whatever sits on it.
+
+## The ground had no repeats, the floors did (2026-12-23)
+
+Only the land was laid as patches; a deck or a hall floor wider than its three-metre scan showed the same crack every three metres, worst
+in the wet. A scan without rows is marked `nt: 1` (`LR.mat.photo`) and is laid as turned patches on every built surface; on a wall the
+patches are moved, not turned, because stains run down. Turning a copy turns its normal back again.
