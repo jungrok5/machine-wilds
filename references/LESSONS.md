@@ -1075,6 +1075,9 @@ group threw, the rain switched off on its first frame, and every still looked "f
 change being tested — the tell). A failure is now a console error, and `site-check.mjs --webgpu` opens a night-rain page that
 fails unless both are still running. *Rule:* nothing new is drawn on WebGPU until the two backends match
 (mean difference under 1/255) on day, night rain, snow, medium and low tiers, and scans on.
+*Near gravel (2026-12-22):* a view full of pebbles by the lens parts by 6/255 with the same colour and light in every target:
+the untiling's hash (`hash22`, `NOTILE`) rounds its last bits differently on the two and lays other stones. With
+`off=notile` the same view is under 1/255: compare ground close to the eye that way.
 
 
 **Shafts and the deeper look on WebGPU (2026-12-12).** The froxel air added nothing to a clear backlit wood: a sun-scale of
@@ -1501,3 +1504,57 @@ clock it holds and steps. What the faults had in common:
 - White foam all along a bank makes a slab of the water. Scraps, torn by a noise that moves with the current; at the edge itself the water
   is only a wet bank. Plants ask `LR.water.levelAt`, or ferns stand on the bed of the brook.
 - A trunk built of a ring every metre and a half cannot flare: whatever the numbers say, its foot is a cylinder. The foot has rings of its own.
+
+## A gesture that has to touch something, wet that shows, and faces that are plates (2026-12-22)
+
+- *A hand that must land on a thing starts from the touching pose.* Correcting the body toward the terminal while the reach went on threw it at
+  19.8 m/s²; now the pose at the touch is solved first (neck and head for the terminal's height, the body for the last centimetres) and
+  the correction is eased in with the reach. The land under the feet is not flat, so the height is part of the solution: without it the
+  contacts missed by 12–14 cm on a slope. The gym judges it: within 12 mm at the touch, 4 cm back after it.
+- *A place to stand is asked for, not assumed*: one terminal had a rock before it. Terminals are given in pairs and `P.roomAt` picks.
+- *Under a grey sky wet is dark, not bright.* A sheen all over changes nothing the eye can name. What reads as rain is the difference: dark
+  runs with a dry wall between them, a film in patches, threads. Beads are finer than a pixel beyond a couple of metres, and must fade out by the pixel's size.
+- *A wall stands under its own top edge*: the map of what is above a point has the wall itself in it, so a standing face asks for
+  the sky a step out from its face.
+- *'No edge' is not one number.* `LR.EDGE_NONE` is 300 m, and the kit divides by `edgeK` (up to 2.2): 136 on the Ridge. A test for `> 290` took every
+  drum and joint there for a 136 m plate and gave it one coat of primer. Real panels are under 100.
+- *A check that dies with "browser has been closed" was stopped from outside*: here by the time limit put round it while two more browsers ran. Read the log's last good line before the stack.
+- *A lawn in the rain is not a mirror.* The bare ground's wet gloss lay under the grass too, and at a low angle threw the grey sky back: the
+  turf between the blades looked like frost on every tier, and like snow on the low one, where the blades are few. Turf keeps its roughness.
+
+## Snow on needles, and keys that move (2026-12-22)
+
+- *Snow painted on a card is paper; snow that closes its gaps is snow.* Every needle white to its tip was a cut-out. The mask comes
+  from how covered the card is round there (its own coverage four mips down) and is worked out **before** the alpha test, so the
+  heap fills the spaces between needles; the tips stay green. It ends round before the cell does, or it ends in a ruled line.
+- *Derivatives stay out of branches.* `dFdx` inside an `if` is refused or undefined in WGSL: take them at the top of the shader.
+- *A key is known by what it does.* `LR.set.code()` turns the pressed key into its action at the one place keys are read; a swap,
+  never a list, so no action is ever left without a key. The key that sets it is swallowed on the way up too: Space would press the
+  focused button again.
+- *Large type is a layout, not a scale.* Notices placed under a block by a pixel number go over it as soon as its words wrap:
+  the number follows `--ts`, and `play-check` looks at the glass at 1.4.
+
+## Something to lose, somebody's words (2026-12-22)
+
+- *A machine that sees you must be able to do something about it.* `J.danger`: five seconds in its sight, near, and it lets its current go. Said
+  before it happens (lenses, crackle, red line), ended by breaking its sight, never to one that rides, flies, touches a relay or was
+  answered; a setting turns it off. Never a death, never progress lost: a lamp and a charge, which a relay awake gives back at once.
+- *Words are found, not told.* A keeper's log in dated days, so the relays may wake in any order; eight tapes found by their ticking,
+  whose places settle themselves (`V.tapeSpots`: dry, level, clear, off the machines' ways) before the plants grow round them.
+- *A generated radio take may have a voice in it.* The owner's rule keeps generated voices out of the repository: ask for warble and morse.
+- *The scoring stills are WebGL.* The live desktop page has the deep look by day: score what a visitor sees (SCORECARD.md).
+
+## The shore, the far country, the sky and what steel mirrors (2026-12-22)
+
+- *A shore is a band, not a line.* The water's own sheet goes on under the banks, so its shader draws the wet ground too: how high the bank
+  stands over the water, with a frayed reach of 5–22 cm, darkens what is already in the picture. Foam joined up along the edge is a chalk line round a pond: crumbs or nothing.
+- *Past thirty metres a scan is its mean.* The grain that makes ground ground has melted by then, and a bank is brown dough. The middle
+  distance needs its own, larger litter (half a metre to four), in tone and in the normal.
+- *A power curve on a ridge makes witches' hats.* Raised to 2.3 the summits bend up; above the shoulder the curve runs on straight and ridged noise breaks it into arêtes.
+- *A noise that lives between 0.65 and 0.95 shapes nothing.* The clouds were the coverage map's outline, cut out, because their shape noise was nearly
+  a constant. Look at a field's real range before building on it, and spread it. An overcast is the other case: one deck, evenly lit from inside.
+- *What a flank mirrors in a valley is wood, and a belly mirrors ground.* The environment map holds sky only, and `abs(R.y)` even turned the ground
+  into sky: every hull wore a rim of blue. A horizon of dark wood to seventeen degrees and earth below it (`75_post`, `land`) took the plastic off the machines.
+- *An effect made at night must be looked at at noon.* The fault's arcs lit a hull blue from end to end in full sun. A light of the machine's own is scaled by `LR.sky.night`.
+- *A window on a wall is a sticker until it has a frame, a sill and a bar.* Those are also what tells how big the thing is.
+- *A scan that arrives late comes up through the dither that already ends its range* (`47_models`, `d.born`): nothing pops.

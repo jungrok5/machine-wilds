@@ -29,11 +29,14 @@ const V = {
         /* (rising with the distance out to 7 km, so no peak stands much past 15° over the valley: a full-height peak 3 km off
            was a 2 km spire that walled off the sky; `node scripts/land-map.mjs <realm> --peaks` prints the angles) */
         // the range: crests and clean faces (LR.range), raised to a power so the valleys between stay low and the peaks stand (never clamped or bent over: a clamp is a table-top, a soft knee a dome)
-        const M = (px, pz, o) => Math.pow(Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74, 2.3) * 720, y = M(x, z, 7), e = 40;
+        // (above the shoulder, R = 1.05, the power runs on as a straight slope: carried up it bent every summit into a witch's hat)
+        const M = (px, pz, o) => { const R = Math.max(0, LR.range(px * 0.00045 + 1, pz * 0.00045 + 4, o) + 0.5) / 0.74; return R < 1.05 ? Math.pow(R, 2.3) * 720 : 805.5 + (R - 1.05) * 1764; }, y = M(x, z, 7), e = 40;
+        // spurs: from the shoulder up, arêtes a kilometre long and their side ribs run down off the summits, so a peak is a knot of ridges
+        const up = LR.sat((y - 380) / 700), sx = x + (LR.fbm(x * 0.0009 + 4, z * 0.0009 + 6, 3) - 0.5) * 700, sz = z + (LR.fbm(x * 0.0009 + 9, z * 0.0009 + 1, 3) - 0.5) * 700, spur = up > 0 ? (LR.ridge(sx * 0.00115 + 3, sz * 0.00115 + 8, 6) - 0.42) * 760 * up : 0;
         // and worn: gullies run down every face, following the big shape's fall line, and branch toward the crests (a peak from
         // noise alone is a smooth cone).  The page cuts finer gullies into the same faces as it draws them (70_render).
         const y3 = M(x, z, 3), gx = ((M(x + e, z, 3) - y3) / e) * m, gz = ((M(x, z + e, 3) - y3) / e) * m;
-        h += y * m + LR.erode(x, z, gx, gz, 520, 40, 3)[0] * m; } }
+        h += (y + spur) * m + LR.erode(x, z, gx, gz, 520, 40 + 34 * up, 3)[0] * m; } }
     return h;
   };
   // the ways the machines keep (closed; trees, scans and ruins stay off them).  Laid from the land: the long round goes

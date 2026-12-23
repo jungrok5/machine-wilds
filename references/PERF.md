@@ -196,6 +196,12 @@ Tried on paper or measured, and left out:
 - **Culling on the GPU, indirect draws, render bundles**: the calls left are about 240 and WebGPU only; not worth a second path until a
   real card's `?prof=1` says the CPU is what waits.
 
+## What the shore, the clouds and the far range cost (2026-12-22)
+
+`pass-cost.mjs`, this machine's processor drawing 640×360, medium: at the brook 2 713 → 2 877 ms (+6 %), from the air over the ridge 1 440 → 1 663 ms
+(+15 %). Of those 220 ms some 200 are the far ring's triangles (64 m cells for 128: 98 k for 24 k; `?farcell=128` puts the old ring back), which a graphics
+card hardly notices and a processor drawing by hand does; the low tier keeps 128 m. The pixels' own work is the rest: about 2 %.
+
 ## What is not done
 - No occlusion culling (measured: above), no GPU-driven
   culling, no compressed textures (materials are baked at load, uncompressed: about 70 MB at 512², 270 MB at 1024² — a scan
