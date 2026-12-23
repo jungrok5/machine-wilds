@@ -227,6 +227,11 @@ from the machine's head to the walker's chest, and the land, a wall, a trunk or 
 dark halves how far they notice). Seen, it dies down again. Each relay awake makes the wings' charge last longer, and from `callAt`
 relays on the walker can call (Y, a pad's RB, or the menu): the nearest machine turns its head and answers, and a relay's
 `called(P, answer)` may use the call (the tarn's cells are charged by the Crane that answers).
+Something to **carry**, and the machines it is for (`lib/86_tend.js`): `V.journey.tend = { title, tape, tin: { at, name, geo(g) }, units: [{ name, where }], done }`.
+What is carried shuts the wings (`P.load`; `LR.emit('heavy')` when the player tries) and slows the walk. Each unit named wants both its sides done, low on
+a leg, while it stands: `J.stands(unit)` is the seconds it will go on standing, at a stop of its round or beside the walker when called. Until then it squeals
+as it walks and is as wary as any; done (`J.tame(unit)`), it never discharges again. A discharge drops the tin where the walker stands. On its back
+the tin is an extra of the walker's body with `load: 'tin'`: drawn only while `P.load` is that.
 With three relays awake, a call made while a machine is watching is *thrown*: it sounds from somewhere else, and the watcher looks
 there (14 s before the next one). A relay with a `boot` hums as it comes up, and the nearest machine turns to it after three seconds.
 A machine that has the walker in its sight too long discharges; a second discharge within a minute shuts the walker down, and it

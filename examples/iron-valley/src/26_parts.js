@@ -154,6 +154,7 @@ V.parts = {
     for (let i = 0; i < 4; i++) k.lamp('body', { at: [-0.562, 0.125, -0.051 + i * 0.034], dir: [-1, 0.1, 0], color: [1, 0.62, 0.2], power: 0.05, range: 1.2, lens: 0.0105, glow: 0.8 });      /* the pack's cells */
     k.bone('probe', (g) => { for (const s of [-1, 1]) { k.mat('dark'); g.tube([[0.02, 0, s * 0.028], [0.24, 0, s * 0.028]], 0.011, { sides: k.n(8), caps: true }); k.mat('rod'); g.tube([[0.22, 0, s * 0.028], [0.3, 0, s * 0.028]], 0.0065, { sides: k.n(6), caps: true }); } k.mat('joint'); g.box(0.1, 0, 0, 0.05, 0.024, 0.09, { soft: 0.2 }); });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });
+    k.bone('tin', (g) => { V.greaseTin(g, 0); g.mat('iron', { tint: '#3a3c3e' }); g.box(0, -0.012, 0, 0.27, 0.022, 0.24, { soft: 0.006 }); g.mat('cloth', { tint: '#8a8264' }); for (const x of [-0.055, 0.055]) g.tube([[x, -0.09, 0], [x, -0.03, -0.12], [x, 0.05, -0.146], [x, 0.26, -0.14], [x, 0.3, -0.09], [x, 0.302, 0.09], [x, 0.26, 0.14], [x, 0.05, 0.146], [x, -0.03, 0.12], [x, -0.09, 0]], 0.009, { sides: 4 }); });      // (carried on a plate over the tail boom, behind the pack, where it is seen: two webbing straps round both)
     if (k.S.wings) k.wings(k.S.wings);      // the wings (lib/48_mech_wings): arms and steel feathers, every vane on its own bone
   },
   // Turtle: a shell first.  A dome of plates the width of a house over a flat hull, a skirt of rust round its rim, scutes bolted on in
