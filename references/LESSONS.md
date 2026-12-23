@@ -1521,6 +1521,11 @@ clock it holds and steps. What the faults had in common:
 - *A check that dies with "browser has been closed" was stopped from outside*: here by the time limit put round it while two more browsers ran. Read the log's last good line before the stack.
 - *A lawn in the rain is not a mirror.* The bare ground's wet gloss lay under the grass too, and at a low angle threw the grey sky back: the
   turf between the blades looked like frost on every tier, and like snow on the low one, where the blades are few. Turf keeps its roughness.
+- *A tiling noise laid square on a floor is a row of lanes.* The film of water at half a metre a tile put evenly spaced dark stripes down the
+  bridge's deck; the flicker audit saw nothing (they stand still), a crop at 250 % with the contrast raised did. Turn it, push it about with a
+  wider field, and look at a wide flat floor as well as at the wall it was made for. The same on a low wall: runs with ruler edges are strips of paper.
+- *A flicker number is read against the build before it.* The rainy shot E1 fails the audit in every build (10.6 ‰ before, lightning and drops):
+  what matters is whether it rose, and whether the marks are in new places.
 
 ## Snow on needles, and keys that move (2026-12-22)
 
