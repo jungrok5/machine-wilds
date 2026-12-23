@@ -46,8 +46,14 @@ dirs = [a for a in args if not a.startswith('--')]
 if not dirs: print(__doc__ if __doc__ else 'usage: frame-audit.py <shot-dir> ...'); sys.exit(2)
 os.makedirs(out, exist_ok=True)
 B = 8      # (16 px of the picture: the frames are read at half size)
-def compensate(src, ref):
+# (The match was to whole half-size pixels, two of the picture's: a camera moving an odd number of pixels a frame lined up in one frame and
+# missed by one in the next, and every hard edge "flickered" — a still slid by 1 or 3 px a frame scored 140–165 ‰, 2026-12-23. So the best
+# whole shift is refined to a quarter of a pixel of the picture, on the full-size frame. scripts/frame-audit-test.py holds both ends: a still that
+# slides scores nothing, and a flicker put into it is found as before.)
+FINE = [[(y / 2, x / 2) for y in range(-2, 3) for x in range(-2, 3)], [(y / 4, x / 4) for y in range(-1, 2) for x in range(-1, 2) if y or x]]
+def compensate(src, ref, full):
     # src moved to line up with ref, block by block: the shift within ±R that leaves the least difference, per B×B block
+    # full: src before it was halved, averaged DS×DS at every pixel (what halving it from any starting pixel gives)
     H, W = ref.shape; hb, wb = H // B, W // B; best = np.full((hb, wb), np.inf, np.float32); out = np.empty_like(ref)
     pad = np.pad(src, R, mode='edge'); shifts = np.zeros((hb, wb, 2), np.int32)
     for dy in range(-R, R + 1):
@@ -56,9 +62,16 @@ def compensate(src, ref):
             e = np.abs(s[:hb * B, :wb * B] - ref[:hb * B, :wb * B]).reshape(hb, B, wb, B).mean(axis=(1, 3))
             m = e < best; best[m] = e[m]; shifts[m] = (dy, dx)
     out[:] = src
-    for y in range(hb):
-        for x in range(wb):
-            dy, dx = shifts[y, x]; out[y * B:(y + 1) * B, x * B:(x + 1) * B] = pad[R + dy + y * B:R + dy + (y + 1) * B, R + dx + x * B:R + dx + (x + 1) * B]
+    yy, xx = np.mgrid[0:hb * B, 0:wb * B]; by, bx = yy // B, xx // B; r = ref[:hb * B, :wb * B]; FH, FW = full.shape
+    y0 = (yy + shifts[by, bx, 0]) * DS; x0 = (xx + shifts[by, bx, 1]) * DS; low = np.full((hb, wb), np.inf, np.float32); got = np.empty_like(r)
+    for step in FINE:
+        at = np.zeros((hb, wb, 2), np.float32)
+        for oy, ox in step:
+            y = np.clip(y0 + oy, 0, FH - 1.001); x = np.clip(x0 + ox, 0, FW - 1.001); iy = y.astype(np.int32); ix = x.astype(np.int32); fy = (y - iy).astype(np.float32); fx = (x - ix).astype(np.float32)
+            v = (full[iy, ix] * (1 - fx) + full[iy, ix + 1] * fx) * (1 - fy) + (full[iy + 1, ix] * (1 - fx) + full[iy + 1, ix + 1] * fx) * fy
+            e = np.abs(v - r).reshape(hb, B, wb, B).mean(axis=(1, 3)); m = e < low; low[m] = e[m]; at[m] = (oy, ox); k = m[by, bx]; got[k] = v[k]
+        y0 = y0 + at[by, bx, 0]; x0 = x0 + at[by, bx, 1]
+    out[:hb * B, :wb * B] = got
     return out
 worst = 0.0
 # --cut: the dirs hold each shot's first frames (its cut-in, 4 or more): the first must follow on from the second as the
@@ -103,9 +116,9 @@ for d in dirs:
     # (at half size, 2×2 averaged: the film's grain is new every frame and a pixel wide — it is not a flicker; a flicker is a
     # patch, two pixels and more)
     def load(f):
-        a = np.asarray(Image.open(f).convert('L'), dtype=np.float32); h, w = a.shape[0] // DS * DS, a.shape[1] // DS * DS
-        return a[:h, :w].reshape(h // DS, DS, w // DS, DS).mean(axis=(1, 3))
-    lum = [load(f) for f in files]
+        a = np.asarray(Image.open(f).convert('L'), dtype=np.float32); h, w = a.shape[0] // DS * DS, a.shape[1] // DS * DS; p = np.pad(a[:h, :w], ((0, DS - 1), (0, DS - 1)), mode='edge')
+        full = sum(p[i:i + h, j:j + w] for i in range(DS) for j in range(DS)) / (DS * DS); return full[::DS, ::DS], full
+    both = [load(f) for f in files]; lum = [b[0] for b in both]; fulls = [b[1] for b in both]
     H, W = lum[0].shape; hb, wb = H // B, W // B
     means = np.array([l.mean() for l in lum])
     count = np.zeros((hb, wb), np.float32); n = 0
@@ -116,7 +129,7 @@ for d in dirs:
         # (each block's motion taken out first: the camera flying over a forest moves fine texture several pixels a frame, and a
         # pixel then sees one leaf after another — values that jump about, not a flicker. Each 16 px block of the middle frame
         # is matched in the frame before and the frame after within ±R half-size pixels, and compared with what it matched)
-        a = compensate(a, b); c = compensate(c, b)
+        a = compensate(a, b, fulls[i - 1] * (m1 / max(m0, 1))); c = compensate(c, b, fulls[i + 1] * (m1 / max(m2, 1)))
         d1 = b - a; d2 = c - b
         flip = ((d1 * d2) < 0) & (np.abs(d1) > thr) & (np.abs(d2) > thr) & (np.abs(c - a) < 0.5 * np.minimum(np.abs(d1), np.abs(d2)))      # (and it comes back to where it was: texture moving under a pixel goes on to something else)
         f = flip[:hb * B, :wb * B].reshape(hb, B, wb, B).mean(axis=(1, 3))

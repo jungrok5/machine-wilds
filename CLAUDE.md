@@ -48,7 +48,7 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
   browser that has it (`LR.wantWebGPU`) and reopens on WebGL 2 if WebGPU fails (`LR.toWebGL`; `scripts/webgpu/default-probe.mjs`);
   phones, safe mode and scripts' stills stay on WebGL 2 unless `?gpu=webgpu`. WebGL 2 stays the fallback.
 - **Nothing visual goes to the owner unaudited** (`references/FILM-QA.md`): `node scripts/film-audit.mjs <realm> [--shots …]`
-  draws a second of each shot at 1440×810 and `scripts/frame-audit.py` fails what flickers between frames; then look at three
+  draws a second of each shot at 1440×810 and `scripts/frame-audit.py` fails what flickers between frames (a change to it must pass `scripts/frame-audit-test.py <still>`); then look at three
   consecutive frames at 100 % where FILM-QA says, and at the medium and low tiers. Contact sheets are for composition only.
   Every fault the owner finds goes into FILM-QA.md and, where it can, into a check.
 - A film for social media is `node scripts/cut.mjs <realm> --ranges <cut.json>` (checks, parallel render, a frame audit of every shot, silent join with

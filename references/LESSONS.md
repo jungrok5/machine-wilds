@@ -1636,3 +1636,16 @@ a detour when it is wanted. What made it work the first time, and what did not:
 - Three faults of the check itself, each seen only when every case ran in order: footfalls paired by number (a detour and the round count
   apart: two prints 4.8 m from each other read as a slide), so a print is now followed from coming down to lifting; a walker put at a fixed offset
   from the body, in reach only when the head pointed that way; `--only` with no case of that name said OK. Run the whole part before saying a case passes.
+
+## The flicker audit flagged leaves that did not flicker (2026-12-23)
+
+Shot T failed at 10.67 ‰, on `main` as on the branch, all of it leaves against a bright sky. Two things were tried on the picture before the
+audit itself was doubted. What to do first next time: **give the measuring tool something whose answer is known.** One still, slid across the frame
+by 1 or 3 pixels a frame, cannot flicker, and scored 140 and 165 ‰: each block was matched to whole pixels of a half-size frame, so an odd speed
+lined up in one frame and missed by a pixel in the next, and every hard edge went up and came back. The match is now refined to a quarter pixel;
+no limit was changed. `scripts/frame-audit-test.py <still>` holds both ends: slides score under 1 ‰, and a real flicker put into a slide is found
+at the score it has in a still. Scores from before this date read high wherever the camera moved, and so do the ceilings in `audit-known.json`:
+measure those shots again when they are next drawn, and lower them.
+
+- Filling what the history lost with the mean of the nine pixels round it (`taafill`, tried and dropped) moved the old score from 18.0 to 16.7 ‰.
+- `--q` replaced the trailer's own default (`q=high`), so two audits were drawn at medium and compared with high. A setting passed now keeps the tier.
