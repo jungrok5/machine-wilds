@@ -2,7 +2,7 @@
 # machine-wilds · check-all.sh — every check a pull request needs, two at a time, each with its own log; at the end one line for each.
 #   bash scripts/check-all.sh <realm-dir> <log-dir> [checks|films] [shots, e.g. T,E1,K,RW,DV]
 # "checks": sound (alone: it is timed), gym, play, site on both renderers, check, and the two renderers compared (mean difference under 1/255).
-# "films": the flicker audit of the shots named, one after another. The two take about an hour each: run one, then the other, and draw nothing
+# "films": the flicker audit of the shots named, two at a time (about 25 minutes a shot). Run "checks", then "films", and draw nothing
 # else meanwhile — a page that waits five minutes for its picture fails the site check. Build docs/ and the realm's page first.
 cd "$(dirname "$0")/.." || exit 1
 R=$1; F=$2; WHAT=${3:-checks}; SHOTS=${4:-T,E1,K,RW,DV}; [ -n "$R" ] && [ -n "$F" ] || { sed -n 2,7p "$0"; exit 2; }
@@ -18,7 +18,11 @@ m = abs(a - b).mean(); print('%s mean difference %.3f/255 (limit 1)' % ('ok  ' i
 P
 }
 O=ripples,grassbend,gprobe,gpuparts
-if [ "$WHAT" = films ]; then for s in ${SHOTS//,/ }; do j "film-$s" node scripts/film-audit.mjs "$R" --shots "$s" --groups 1 --name "ca$s"; done
+if [ "$WHAT" = films ]; then
+  # two lanes, one shot each: one after another five shots take over two hours. The second starts late, so the two do not build the page at once.
+  lane(){ for s in "$@"; do j "film-$s" node scripts/film-audit.mjs "$R" --shots "$s" --groups 1 --name "ca$s"; done; }
+  A=(); B=(); for s in ${SHOTS//,/ }; do [ ${#A[@]} -gt ${#B[@]} ] && B+=("$s") || A+=("$s"); done
+  lane "${A[@]}" & sleep 45; lane "${B[@]}" & wait
 else
   j sound node scripts/sound/sound-check.mjs "$R"
   ( j gym-course node scripts/gym.mjs "$R" --course; j gym node scripts/gym.mjs "$R"; j play-1 node scripts/play-check.mjs "$R" --part cases,reload; j site-webgpu node scripts/site-check.mjs --webgpu --port 8782
