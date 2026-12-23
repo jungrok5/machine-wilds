@@ -1675,3 +1675,7 @@ The wet band was a smear because it was drawn from the half-size copy of the pic
 (`colour − keep × copy`, alpha `1 − keep`), never replaced by a small copy of it.
 Comparing the renderers in snow: `off=gpuparts` as well (WebGPU's flakes are simulated, other flakes in other places); near ground `off=notile`: without it the ford
 read 12.7, with it 0.16.
+
+Dots in rows on the Crane's foot (2026-12-23) looked like a shadow map shading itself, and a wider bias changed nothing. Drawn one part at a time (`--q dbg=6` the
+sun's shadow, `dbg=2` the normals) the shadow was clean and the normals stood in rows: the fine grain of every plate and wall was one tile of noise a hand wide.
+*Rule:* before a fix, draw the part it is about by itself. *Rule:* a grain laid within reach of the eye is two tiles, turned, at sizes that do not divide each other.
