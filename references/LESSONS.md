@@ -1649,3 +1649,6 @@ measure those shots again when they are next drawn, and lower them.
 
 - Filling what the history lost with the mean of the nine pixels round it (`taafill`, tried and dropped) moved the old score from 18.0 to 16.7 ‰.
 - `--q` replaced the trailer's own default (`q=high`), so two audits were drawn at medium and compared with high. A setting passed now keeps the tier.
+
+An hour is a height of the sun, not a number on a clock: "dawn looks like noon" was the menu asking for 06:12 in midsummer, sunrise being 04:20
+(2026-12-23). Work out the sun's height for the realm's latitude and season (`LR.sky.sunDir(tod, season)[1]`) before touching the light.

@@ -148,3 +148,5 @@ drop; a jump in place shows no trace of the last one. *Plants:* the pines carry 
 Second batch after it, not scored either. *Things to do, machines' motion:* a Crane leaves its round: called, it comes and stands by the
 walker; a call thrown past it is gone to; a walker it had half its current gathered for and lost is looked for where it last was. The way is laid
 on the spot and measured by the gym's numbers before it is walked.
+*Light:* the menu's dawn was 06:12, the sun 17° up on a midsummer morning at 47° north, when its dusk has the sun on the horizon; dawn is 04:42 now,
+the sun 3° up and red behind the trees, and the cycle passes through 04:48.
