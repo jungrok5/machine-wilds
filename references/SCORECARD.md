@@ -175,4 +175,6 @@ and out between the trees, and it is said when none can come: from eight places 
 *Dawn:* see above. *The valley from the air:* past the reach of blades and ferns the undergrowth is painted on the ground, meadows are darker.
 *Nimbus:* its hull is painted plate, lit from below by the land and the cloud. *Dust* comes apart into wisps and takes the wood's shade.
 *The map:* boulders are lumps of rock, it zooms and moves, and it takes one mark of the walker's own. *Rain:* paving carries a film of water
-that mirrors what stands on it. *Far trees on WebGPU* have their smaller pictures (see LESSONS). Next by the reviewer's order: trunks before the walker, the Crane's sunk parts, seedlings and ferns out of place, the ford; crowns from above.
+that mirrors what stands on it. *Far trees on WebGPU* have their smaller pictures (see LESSONS). *Trunks:* the eye comes in past one
+that would fill the view (6.0 % of places, 2.8 % now); sprays near it thin out sooner. *The Crane:* its marks lie on the shell's curve, its small eyes stand
+proud. *Ferns* keep off whole paving and gravel, the broad leaves are a wood's green. Left of the ten: the ford's water line; crowns from above.
