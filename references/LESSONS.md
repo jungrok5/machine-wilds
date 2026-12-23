@@ -1587,3 +1587,12 @@ from that skin (`k.scute(fn, …)` in `lib/48_mech_kit_fit.js`), and one functio
 Only the land was laid as patches; a deck or a hall floor wider than its three-metre scan showed the same crack every three metres, worst
 in the wet. A scan without rows is marked `nt: 1` (`LR.mat.photo`) and is laid as turned patches on every built surface; on a wall the
 patches are moved, not turned, because stains run down. Turning a copy turns its normal back again.
+
+## The walker's back (2026-12-23)
+
+- *Large stains hide edges.* The feathers' paint was chipped in patches a hand wide over nearly half of each vane; folded, the wing read as
+  camouflage, and the edges that make it a wing could not be told from the edges of the stains. Wear smaller than the part it is on, seldom,
+  and a bright rubbed line where one part lies on the next.
+- *A fix pushed to a branch after another branch was cut from it is in neither `main` nor the other's pull request.* PR #50's last two commits
+  were left out when #51 was merged, and the open #50 looked like a leftover. Before calling a pull request done by another one, ask
+  `git merge-base --is-ancestor <its head> origin/main`.

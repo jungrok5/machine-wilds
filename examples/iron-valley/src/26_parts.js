@@ -124,7 +124,7 @@ V.parts = {
       k.mat('accent'); k.loft('x', [[-0.05, 0.262, 0.292, 0.06, 0, 3], [0.07, 0.262, 0.292, 0.06, 0, 3]], { sides: 14, from: -0.58 * Math.PI, to: 0.58 * Math.PI, caps: false });
       // the hip girder, its end caps; the counterweight boom
       k.mat('frame'); g.box(0, -0.1, 0, 0.26, 0.16, 0.62, { soft: 0.2 }); if (k.fine) for (const s of [-1, 1]) k.bolts('z', [0, -0.1, s * 0.31], 0.06, 6, 0.008, { dir: s });
-      k.mat('dark'); g.tube([[-0.46, 0.02, 0], [-0.74, 0.07, 0], [-0.92, 0.1, 0]], [0.07, 0.05, 0.04], { sides: k.n(8), caps: true }); k.mat('rust'); g.box(-0.9, 0.1, 0, 0.16, 0.13, 0.17, { soft: 0.3 });
+      k.mat('dark'); g.tube([[-0.46, 0.02, 0], [-0.74, 0.07, 0], [-0.92, 0.1, 0]], [0.07, 0.05, 0.04], { sides: k.n(8), caps: true }); k.mat('dark'); g.box(-0.9, 0.1, 0, 0.15, 0.09, 0.12, { soft: 0.3 }); k.mat('shell'); g.box(-0.885, 0.132, 0, 0.17, 0.045, 0.15, { soft: 0.35 }); k.mat('accent'); g.box(-0.985, 0.1, 0, 0.018, 0.05, 0.1, { soft: 0.3 }); if (k.mid) { k.mat('steel'); for (const y of [0.045, 0.028]) g.box(-0.9, y, 0, 0.12, 0.007, 0.1, {}); }      // the counterweight: ballast plates under a small case
       // what it carries and what keeps it going
       k.tank([-0.34, -0.2, 0.12], [0.1, -0.2, 0.12], 0.055, { role: 'rust', up: [0, -1, 0], straps: 2 }); k.tank([-0.3, -0.2, -0.12], [0.06, -0.2, -0.12], 0.045, { role: 'frame', up: [0, -1, 0], straps: 1, gauge: false });
       for (const s of [-1, 1]) { k.hose([[0.12, -0.2, s * 0.12], [0.1, -0.24, s * 0.2], [0.02, -0.16, s * 0.27]], 0.012); k.grille([0.16, -0.02, s * 0.228], [0, 0, s], 0.22, 0.07, { up: [0, 1, 0] }); k.rivets([-0.36, 0.2, s * 0.2], [0.36, 0.21, s * 0.2], 9, 0.006, [0, 0.8, s * 0.6]); }
@@ -148,7 +148,7 @@ V.parts = {
     k.lamp('head', { name: 'torch', at: [0.325, -0.012, 0], dir: [0.985, -0.17, 0], color: [1.0, 0.8, 0.56], power: 24, cone: 23, range: 60, lens: 0.06, proud: 0.012 });
     k.lamp('head', { name: 'spill', at: [0.3, -0.05, 0], dir: [0.55, -0.83, 0], color: [1.0, 0.84, 0.64], power: 1.5, cone: 62, range: 11, lens: 0.012, glow: 0.2 });      /* what spills from it: the ground round the feet, so a step is seen before it is taken */
     for (const s of [-1, 1]) k.lamp('head', { at: [0.2, 0.06, s * 0.118], dir: [0.5, 0, s], color: [1, 0.5, 0.14], power: 0.3, range: 4, lens: 0.016, glow: 0.7 });
-    k.lamp('body', { at: [-0.985, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.02, glow: 0.6 });
+    k.lamp('body', { at: [-0.996, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.06, range: 2, lens: 0.013, glow: 0.45 });
     for (let i = 0; i < 4; i++) k.lamp('body', { at: [-0.562, 0.125, -0.051 + i * 0.034], dir: [-1, 0.1, 0], color: [1, 0.62, 0.2], power: 0.05, range: 1.2, lens: 0.0105, glow: 0.8 });      /* the pack's cells */
     k.bone('probe', (g) => { for (const s of [-1, 1]) { k.mat('dark'); g.tube([[0.02, 0, s * 0.028], [0.24, 0, s * 0.028]], 0.011, { sides: k.n(8), caps: true }); k.mat('rod'); g.tube([[0.22, 0, s * 0.028], [0.3, 0, s * 0.028]], 0.0065, { sides: k.n(6), caps: true }); } k.mat('joint'); g.box(0.1, 0, 0, 0.05, 0.024, 0.09, { soft: 0.2 }); });
     k.bone('whip', (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 0.45, 0], [0, 0.9, 0]], [0.012, 0.008, 0.003], { sides: k.n(5), caps: true }); });
