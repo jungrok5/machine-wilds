@@ -1075,6 +1075,9 @@ group threw, the rain switched off on its first frame, and every still looked "f
 change being tested — the tell). A failure is now a console error, and `site-check.mjs --webgpu` opens a night-rain page that
 fails unless both are still running. *Rule:* nothing new is drawn on WebGPU until the two backends match
 (mean difference under 1/255) on day, night rain, snow, medium and low tiers, and scans on.
+*Near gravel (2026-12-22):* a view full of pebbles by the lens parts by 6/255 with the same colour and light in every target:
+the untiling's hash (`hash22`, `NOTILE`) rounds its last bits differently on the two and lays other stones. With
+`off=notile` the same view is under 1/255: compare ground close to the eye that way.
 
 
 **Shafts and the deeper look on WebGPU (2026-12-12).** The froxel air added nothing to a clear backlit wood: a sun-scale of
