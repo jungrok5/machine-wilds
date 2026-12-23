@@ -89,3 +89,33 @@ spread and a birch is dark at the foot; the spruce before the yard's relay is go
 The same build within a tenth: another reviewer's scale, not a step back. What it called a fault of WebGPU (light 68 against 102 on WebGL)
 is the deep look, on by design there by day (`LR.look`): **scoring stills are taken with it on** (`--q "lookblack=0.045&lookcon=1.3"`),
 since it is what a desktop visitor sees.
+
+### 2026-12-23 · fourth score (PR #51), by a reviewer of the same kind, scores fixed before reading the earlier ones
+
+| category | was | now | why not 10 |
+|---|---|---|---|
+| Land and ground | 5.0 | 6.0 | the hall floor and the wet deck repeat like a waffle; the barriers carry the same chips |
+| Plants | 5.2 | 6.3 | near conifers are flat sprays on bare branches; snow on them lies in worms |
+| Light, air, weather | 5.5 | 6.0 | shade by day crushed to black (59 % of a Porter under the trees); clouds with hard edges |
+| Machines: build | 5.2 | 6.3 | the Turtle's back is smeared, cube bolts, a loose triangle under a plate |
+| Machines: motion | 6.5 (provisional) | 6.8 | no clip shows a full stride or a recovery |
+| The walker | 5.5 | 6.0 | from behind a dark box on two sticks; folded wings smear at a run |
+| Sound | 6.3 (provisional) | 6.3 (provisional) | nobody has listened; the tapes have no voice |
+| Things to do | 4.8 | 5.0 | walk and press R; one threat, and it costs little; no reason to come back |
+| Glass and comfort | 6.2 | 6.4 | the danger warning never showed; words over the open menu |
+| Steadiness | 5.5 | 6.0 | no real card, no hour-long run |
+| **mean** | **5.6** | **6.1** | |
+
+The reviewer's own ceiling at this scope: about 7 for the total; 9.5 "is not credible here".
+
+Fixed after it, not scored again: the danger warning shows, with a bar (the glass wrote over it every frame); a discharge is a stroke
+from the machine to the walker, whose knees give; a frame that is all shade by day opens the eye wider and lets go of some of its blacks
+(a Porter under the trees: 59 % under 16/255 → 36 %; the owner's rule keeps a third or more near black; a sunlit shore is as it was); no line for a Kite that only looks down; words wait
+under the menu; a marker's words never lie over other words; the key list steps back after 25 s.
+
+Second batch after it, not scored either. *Things to do:* two discharges within a minute shut the walker down and it starts again beside the
+last relay it can; with three relays awake a call made while a machine watches is thrown and the machine looks there; three relays (yard,
+viaduct, tarn) come up slowly and hum, and the nearest machine looks over; after the end a relay goes out every five minutes and keeping
+them awake is counted. *Machines: build:* the Turtle's shell is 27 plates rolled to its dome, bolted, dented, one gone. *Land:* decks,
+roads and hall floors are laid as turned patches (no crack every three metres); the barriers no longer all show the same chips.
+*Plants:* snow dusts the needles between its loaves and the loaves end in needles.
