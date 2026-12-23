@@ -172,5 +172,7 @@ WebGL 2 on a CPU only: the WebGPU page a desktop gets was not seen.
 
 Fixed after it, not scored: *the call*: every Crane in earshot is asked, the call stands four minutes and follows the walker, the way is found in
 and out between the trees, and it is said when none can come: from eight places over the valley five or more bring one (it was two by the same count).
-*Dawn:* see above. Next by the reviewer's order: the valley from the air, rain that does not wet the ground, Nimbus black on the low tier,
-trunks before the walker, the Crane's sunk parts, seedlings and ferns out of place, dust, the map's boulders and marker, the ford.
+*Dawn:* see above. *The valley from the air:* past the reach of blades and ferns the undergrowth is painted on the ground, meadows are darker.
+*Nimbus:* its hull is painted plate, lit from below by the land and the cloud. *Dust* comes apart into wisps and takes the wood's shade.
+*The map:* boulders are lumps of rock, it zooms and moves, and it takes one mark of the walker's own. Next by the reviewer's order: rain that does not
+wet the ground, trunks before the walker, the Crane's sunk parts, seedlings and ferns out of place, the ford; crowns from above.

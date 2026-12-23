@@ -1656,3 +1656,10 @@ measure those shots again when they are next drawn, and lower them.
 
 An hour is a height of the sun, not a number on a clock: "dawn looks like noon" was the menu asking for 06:12 in midsummer, sunrise being 04:20
 (2026-12-23). Work out the sun's height for the realm's latitude and season (`LR.sky.sunDir(tod, season)[1]`) before touching the light.
+
+A black shape in a bright sky (Nimbus's hull, 2026-12-23) was two things: a pure metal has no diffuse light, only what it mirrors, and what it mirrors
+downward was the dark wood of the valley floor, at 280 m up inside a white cloud. Give a hull paint, and let what hangs high mirror and take light from
+the cloud and the land under it. More light alone changed nothing: look at the paint, the occlusion and the normals apart (`dbg=1`, `5`, `2`) first.
+
+The planner's budget of milliseconds a frame is a share of the frame (`thinkSearch`): fixed at 2.5 ms, a page at ten frames a second found the way after
+the time to leave was past, and a called machine stayed silent.
