@@ -242,7 +242,7 @@
     const ship = U('Nimbus'), shipB = (t) => V.skyAt(t), onShip = (t, v) => M.apply(shipB(t), v), SD = V.skyDeck, deckC = (t) => onShip(t, [(SD.rect[0] + SD.rect[1]) / 2, SD.y, 0]);
     // rain, from the ground: a cloud low over the valley, nothing in it — then lightning inside it, and for a moment the shape of
     // something enormous; a bolt finds its rods, and again the shape
-    shots.WS = { dur: 11, tod: 20.4, weather: 'rain', T0: 192, get start() { LR.cloud.strikes = [192 + 1.25, { t: 192 + 3.2, kind: 'rod', rod: 2 }]; return [156, 62, -110]; },      /* (the bog by the tarn, the ship some 350 m off to the west-south-west in its cloud) */
+    shots.WS = { dur: 11, tod: 20.4, weather: 'rain', T0: 192, get start() { LR.cloud.strikes = [192 + 1.25, { t: 192 + 2.65, kind: 'rod', rod: 2 }]; return [156, 62, -110]; },      /* (the bog by the tarn, the ship some 350 m off to the west-south-west in its cloud) */
       act() {},
       // (side-on from the air across the valley: ~450 m off its flank on the valley's side, under 15° of elevation, a long lens drifting
       // slowly along it — from below a hull never reads; from here a flash behind it cuts its whole outline out of the cloud)

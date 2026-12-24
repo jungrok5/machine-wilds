@@ -121,3 +121,7 @@ reviewed were not in the film.
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.
 - "check OK" and "site check OK" on the high tier alone: run the lower tiers too (site-check does).
 - An agent's report: open its frames at 100 % yourself.
+- *(2026-12-24)* The storm's flash, looked at large: the cloud's underside was cut flat (its marching box ended above the ragged base); the sky over
+  the ridge stood black while the land's air flashed (the sky's cloud layer was laid over the lit sky afterwards: the flash now lights that layer);
+  the bolt was a white blob (its least width was reckoned for a wide lens). *Look at a flash's frames at 960 px or more, one by one: at contact-sheet
+  size a hole in the sky reads as a dark cloud.* And no more than half a second of black between two flashes, or after the last.

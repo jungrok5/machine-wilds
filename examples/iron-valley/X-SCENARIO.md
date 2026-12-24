@@ -5,7 +5,7 @@ The cut is `x-cut.json` (frame ranges at 24 fps), the shots are in `src/82_trail
 audits and joins it. One walker crosses one day of the valley, from the first light to a night in which it has woken the relays.
 The rules are FEEDBACK.md's: nothing twice, the clock only runs forward, each thing once at its best, the card at the end only.
 
-28 shots · 1:58.8 + the 4 s card (X's limit is 2:20).
+28 shots · 1:57.0 + the 4 s card (X's limit is 2:20).
 
 | # | Shot | s | Hour, weather | What it shows | Carries |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ The rules are FEEDBACK.md's: nothing twice, the clock only runs forward, each th
 | 14 | R1 | 3.3 | 18:18, haze | the walker runs in under it, between the legs | under a giant |
 | 15 | LIFT1 | 4.0 | 18:27, haze | the cage comes down its ropes | the one boarding |
 | 16 | LIFT2 | 3.2 | 18:30, haze | up under the belly |  |
-| 17 | OFF | 4.4 | 18:39, haze | off the relic's rail: the wings open | take-off |
+| 17 | OFF | 3.9 | 18:39, haze | off the relic's rail: the wings open | take-off |
 | 18 | WG | 3.6 | 18:42, haze | gliding away, the whole relic walking on behind | flight; chase camera |
 | 19 | WA | 3.8 | 19:21, clear | the hull comes out of its cloud | the airship |
 | 20 | WL | 5.4 | 19:27, clear | down onto its deck | the one deck landing |
@@ -35,5 +35,5 @@ The rules are FEEDBACK.md's: nothing twice, the clock only runs forward, each th
 | 24 | N1 | 4.0 | 20:00, haze | the relic in the dark: lit windows, two eyes | night |
 | 25 | DV | 4.0 | 20:06, rain | in the rain past the van into the depot | a place to come in to |
 | 26 | DW | 3.2 | 20:09, rain | the bench under its lamp, the engine on the hoist | inside |
-| 27 | WS | 4.4 | 20:24, storm | a bolt finds the ship in its cloud | the climax |
+| 27 | WS | 3.1 | 20:24, storm | a bolt finds the ship in its cloud | the climax |
 | 28 | END | 9.2 | 22:48, haze | from the walker by the lit relay up over the trees: the whole valley at night, its relays lighting one after another | **new**: the answer to RL; the end |
