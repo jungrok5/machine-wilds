@@ -1731,7 +1731,8 @@ The ground's painted layers were read only on the mesh's fine rings (to 256 m) t
 colour) before the layers' weights were printed at the spot: litter 0.75, and still green. *Rule:* a layer fades by where its own data ends, not by the
 mesh's rings, and what takes over is whole before that. When a colour is wrong, print the weights there first, then read who multiplies them by 0.
 
-## A light behind the eye must not hold a place (2026-12-24)
-Twelve lamps are drawn a frame, the brightest first; the twelve were taken before the ones out of view were left out, so lamps behind the eye held places,
-and a fault's arc, bright for two frames, put the last searchlight out: the mist went a tenth darker and back (C, frames 53 and 54). *Rule:* leave out
-what cannot be seen first, then count; what lives for two frames takes only a place left over. A brightness list, frame by frame, shows it at once.
+## Before mending a step in the light, look for the line that means it (2026-12-24)
+The searchlight's mist fell a tenth for the frames a fault's arc was lit. It was taken for an arc pushing a lamp out of its place, "mended", pushed and
+told to the owner before a frame was drawn; the picture did not change. It is `63_glow.js`: a machine's own lamps stutter while its fault crackles
+(`l.power *= st`), as meant. *Rule:* log the value that changes (each lamp's power, frame by frame) before naming a cause, and call nothing mended until
+the same frames, drawn again, differ.
