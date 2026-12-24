@@ -225,3 +225,11 @@ Seen on a CPU; stills on `high` in WebGL 2, a few on WebGPU, live play on `mediu
 | Glass and comfort | 7.3 | labels lie over one another; the menu is one long scroll |
 | Steadiness | 7.0 p | no real card; scans still arriving during play |
 | **mean** | **6.7** | level with the seventh |
+
+What was done about it, not yet judged again. *Land:* the slab was the water's wet-bank shading over land in front of a hidden pool; ponds and streams keep to
+their beds; steep banks are read from the side and are tufts and earth. *Plants:* birch bark drawn anew (hair-thin pores in runs, frayed scars, no brighter than
+a stone), thin limbs brown. *Light:* a low sun keeps some green and blue, the sky fills the shade, rain by day opens the eye under trees; the campfire has limbs,
+embers and tongues. *Machines:* a lens is a glass near by, round parts have more sides, hulls chip and scuff within ten metres. The see-through leg was the still
+mode's history, not the game's: judge motion with `scripts/live-frames.mjs`. *Things to do:* the current of an awake relay is flown through lights to the next, five
+lines and a best time for each. *Glass:* labels give way to the nearer one; the lamp key says what it did; with a wall behind it the eye goes over the head.
+Open: claws are cones, a fixed round for most machines, no voice on logs and tapes, one long menu, crowns fill the flying view.

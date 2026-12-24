@@ -1754,3 +1754,10 @@ level; lay each row of a stream under its lower bank; count what still hangs (`L
 
 ## Steep ground is read from the side (2026-12-24)
 Layers laid from above stretch on a bank steeper than one in one. The ground turns its coordinates to the side there (`gSx`, `lib/70_render.js`), the seam ragged by noise.
+
+## A new verb is flown by hand before it is counted (2026-12-24)
+The test's bot flew every line both ways; the first try with a player's keys was in the crag beside the mast two seconds in, the camera pressed into the walker's back.
+*Rule:* `play-shots.mjs` with plain keys, no steering by code, and look at the pictures: a bot proves it can be done, not that it reads.
+
+## Ten additive cards are ten times as bright (2026-12-24)
+Two more tongues and fuller shapes turned the campfire's heart into a white hole. *Rule:* the gain of an additive sprite is set for all that overlap, at the brightest place.
