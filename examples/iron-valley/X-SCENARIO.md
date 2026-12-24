@@ -5,7 +5,7 @@ The cut is `x-cut.json` (frame ranges at 24 fps), the shots are in `src/82_trail
 audits and joins it. One walker crosses one day of the valley, from the first light to a night in which it has woken the relays.
 The rules are FEEDBACK.md's: nothing twice, the clock only runs forward, each thing once at its best, the card at the end only.
 
-28 shots · 1:56.6 + the 4 s card (X's limit is 2:20).
+28 shots · 1:56.0 + the 4 s card (X's limit is 2:20).
 
 | # | Shot | s | Hour, weather | What it shows | Carries |
 |---|---|---|---|---|---|
@@ -31,7 +31,7 @@ The rules are FEEDBACK.md's: nothing twice, the clock only runs forward, each th
 | 20 | WL | 5.4 | 19:27, clear | down onto its deck | the one deck landing |
 | 21 | WP | 5.0 | 19:30, clear | drawing back until the whole ship hangs in the evening | pull-out |
 | 22 | RL | 7.2 | 19:36, haze | the walker comes up to a dead relay and touches it: sparks, its lamp lights, a blue line goes up | **new**: something to do here |
-| 23 | C | 2.8 | 19:51, mist | the crayfish rears, its light ahead of it | lamps in mist |
+| 23 | C | 2.2 | 19:51, mist | the crayfish rears, its light ahead of it | lamps in mist |
 | 24 | N1 | 4.0 | 20:00, haze | the relic in the dark: lit windows, two eyes | night |
 | 25 | DV | 4.0 | 20:06, rain | in the rain past the van into the depot | a place to come in to |
 | 26 | DW | 3.2 | 20:09, rain | the bench under its lamp, the engine on the hoist | inside |
