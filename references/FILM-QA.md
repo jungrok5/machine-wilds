@@ -125,3 +125,5 @@ reviewed were not in the film.
   the ridge stood black while the land's air flashed (the sky's cloud layer was laid over the lit sky afterwards: the flash now lights that layer);
   the bolt was a white blob (its least width was reckoned for a wide lens). *Look at a flash's frames at 960 px or more, one by one: at contact-sheet
   size a hole in the sky reads as a dark cloud.* And no more than half a second of black between two flashes, or after the last.
+- *(2026-12-24)* A flat lime patch in the wood under the airship's deck (WL): bare turf between the painted maps' edge and the far wood (LESSONS.md
+  "Two maps that end in different places"). *In a shot from the air, look at the ground 250–400 m out, at full size, for one flat colour with a hard edge.*

@@ -1724,3 +1724,9 @@ On a deck that moves, the walker's feet and its point were carried and its body'
 climbed after its feet for two seconds and came through the deck (the take-off began with a one-frame jump of three metres). And a landing was
 caught 0.6 m over a deck and set down in one frame. *Rule:* whatever keeps a place of its own between frames is moved with the platform; a catch
 is no wider than the fall of one frame. Print the body's height over its floor, frame by frame: it is one number and it says so at once.
+
+## Two maps that end in different places leave a band (2026-12-24)
+The ground's painted layers were read only on the mesh's fine rings (to 256 m) though the maps reach 320, and the far wood's paint came in from
+300 to 380 m: between them the land was bare turf, a lime band under a dark red wood, seen only from the air. Two guesses were wrong (the meadow's
+colour) before the layers' weights were printed at the spot: litter 0.75, and still green. *Rule:* a layer fades by where its own data ends, not by the
+mesh's rings, and what takes over is whole before that. When a colour is wrong, print the weights there first, then read who multiplies them by 0.
