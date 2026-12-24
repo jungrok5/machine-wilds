@@ -1730,3 +1730,8 @@ The ground's painted layers were read only on the mesh's fine rings (to 256 m) t
 300 to 380 m: between them the land was bare turf, a lime band under a dark red wood, seen only from the air. Two guesses were wrong (the meadow's
 colour) before the layers' weights were printed at the spot: litter 0.75, and still green. *Rule:* a layer fades by where its own data ends, not by the
 mesh's rings, and what takes over is whole before that. When a colour is wrong, print the weights there first, then read who multiplies them by 0.
+
+## A light behind the eye must not hold a place (2026-12-24)
+Twelve lamps are drawn a frame, the brightest first; the twelve were taken before the ones out of view were left out, so lamps behind the eye held places,
+and a fault's arc, bright for two frames, put the last searchlight out: the mist went a tenth darker and back (C, frames 53 and 54). *Rule:* leave out
+what cannot be seen first, then count; what lives for two frames takes only a place left over. A brightness list, frame by frame, shows it at once.
