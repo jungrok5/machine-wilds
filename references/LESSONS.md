@@ -1736,3 +1736,8 @@ The searchlight's mist fell a tenth for the frames a fault's arc was lit. It was
 told to the owner before a frame was drawn; the picture did not change. It is `63_glow.js`: a machine's own lamps stutter while its fault crackles
 (`l.power *= st`), as meant. *Rule:* log the value that changes (each lamp's power, frame by frame) before naming a cause, and call nothing mended until
 the same frames, drawn again, differ.
+
+## Two storms' clocks, one sky (2026-12-24)
+The airship's lightning and the valley's bolts each kept under three flashes a second; together, when their clocks met, five (267 windows in two hours of heavy
+rain). `lib/64_cloud.js` now leaves out a strike within a second of a bolt. *Rule:* what is limited for the viewer is limited over everything that does
+it at once, and counted there: play-check "a storm never flashes more than three times in a second".
