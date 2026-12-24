@@ -2,7 +2,7 @@
 // trailer.mjs to draw its frames.  The camera is free; the walker's body is driven by keys; every shot sets its own hour,
 // weather and machines' clock.  Every machine in the cut is walking, flying or doing its big move.
 {
-  V.cine = (h) => { const { P, M, ease, lerp, damp, at, low, floor, goTo, U, pose, rel, yawOf } = h;
+  V.cine = (h) => { const { P, M, ease, lerp, damp, at, low, floor, goTo, U, pose, rel, yawOf, wake } = h;
     const relic = U('Ridge'), jara = U('Turtle 1'), gajae = U('Crayfish'), crane1 = U('Crane 1'), porter = U('Porter 1'), kite = U('Kite 3'), kp = (t) => M.cmd(kite, t).body.p;
     const q1 = pose(relic, 142.0), q2 = pose(relic, 145.4), q3 = pose(relic, 149.6), far = rel(q1, 220, 0), c3 = rel(q3, 78, 7), qh = pose(relic, 150);
     const qn = pose(relic, 1006), qw = pose(jara, 66), qc = pose(crane1, 108), qt = pose(jara, 106), sg = qt.rt[1] > 0 ? 1 : -1, tGoal = rel(qt, 30, sg * 9.5), camp = V.camp || { x: 30, z: 123 };
@@ -34,6 +34,10 @@
         act() {},
         cam(s) { const t = 116.5 + s, p = kp(t), a = kp(t - 0.35), b = kp(t + 0.35); let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const l = Math.hypot(d[0], d[1], d[2]) || 1; d = d.map((v) => v / l); const hl = Math.hypot(d[0], d[2]) || 1, r = [-d[2] / hl, 0, d[0] / hl], back = 12.5 - 1.5 * ease(s / 6);
           return [[p[0] - d[0] * back + r[0] * 2.6, p[1] - d[1] * back + 3.4, p[2] - d[2] * back + r[2] * 2.6], [p[0] + d[0] * 30, p[1] - 15, p[2] + d[2] * 30], 62]; } },
+      // … and down on the deck it has just crossed, the walker at a run: ahead of it and to its side, falling back
+      RUN: { dur: 4, tod: 9.0, weather: 'haze', T0: 124, start: [-22.6, 112, 0], aware: false, calm: true,
+        act(s, K) { K.KeyW = true; K.ShiftLeft = true; },
+        cam(s) { return [at(5.0 - 0.5 * s, 2.3, 0.85), at(-0.4, 0, 1.15), 42]; } },
       // … and from above, out on the viaduct
       V3: { dur: 3.2, tod: 8.8, weather: 'haze', T0: 124, start: [-22, 70, 0], view: 'top', zoom: 15,
         act(s, K) { if (s > 0.2) K.KeyW = true; } },
@@ -205,8 +209,8 @@
     shots.WG = { dur: 5, tod: 18.7, weather: 'clear', T0: 900,
       get start() { const B = V.liftAt(900).body, p = [B.p[0] - B.z[0] * 58 + B.x[0] * 12, B.p[2] - B.z[2] * 58 + B.x[2] * 12]; return [p[0], p[1], (Math.atan2(-B.z[0], B.z[2]) * 180) / Math.PI]; },      /* (out off its port side, flying on away from it over the valley: the walker has just left its bow) */
       act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x - B.z[0] * 400, P.z - B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.45 : s > 2.7 && s < 3.9 ? -0.45 : 0; },
-      cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 7 + r[0] * 2.6, P.y + 1.3, P.z + f[1] * 7 + r[1] * 2.6], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
-        return [e, [P.x - f[0] * 2, P.y + 0.2, P.z - f[1] * 2], 44]; } };
+      cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 9 + r[0] * 3.2, P.y + 1.0, P.z + f[1] * 9 + r[1] * 3.2], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
+        return [e, [P.x - f[0] * 2, P.y + 1.5, P.z - f[1] * 2], 44]; } };
     // off the relic's bow: from its deck it walks out to the port rail, gathers, the wings snap open and it drops off the side and
     // glides out over the valley — the camera stays on the relic's deck (it walks on), behind it and above, and lets it go
     shots.OFF = { dur: 6.5, tod: 18.65, weather: 'haze', T0: 893, start: [lf.c[0], lf.c[2], lf.yawOut], aware: false,
@@ -264,6 +268,17 @@
     shots.WP = { dur: 6, tod: 19.5, weather: 'clear', T0: 552, get start() { const d = deckC(552); return [d[0], d[2], 0]; },
       act(s, K, st) { if (!st.on) { st.on = true; if (V.skyBoard) V.skyBoard([SD.rect[0] + 6, SD.y, 0]); } },
       cam(s) { const t = 552 + s, u = ease(s / 5.6), e = onShip(t, [lerp(-60, -84, u), SD.y + lerp(5, 27, u), lerp(16, 78, u)]), B = shipB(t); return [e, look([P.x, P.y + 1, P.z], B.p, 0.15 + 0.7 * u), lerp(44, 40, u)]; } };
+    // ── the relays (34_relays): what the walk is for ──
+    // on the rock above the valley, in the mist: the walker comes up to the dead mast, puts its two contacts to the terminal, and the lamp
+    // catches; a thin blue line stands up out of it
+    const RL = V.relaySpots().find((q) => q.id === 'lookout'), rly = () => V.journey.relays.find((q) => q.id === 'lookout'), rlY = LR.land.h(RL.x, RL.z);
+    shots.RL = { dur: 8, tod: 19.6, weather: 'haze', T0: 300, start: [RL.x + 4.4, RL.z + 3.4, -60], aware: false, calm: true,
+      act(s, K, st) { if (s > 0.2 && !st.go) st.go = goTo(RL.x + 2.0, RL.z + 1.9, K) ? 1 : 0; if (st.go && !st.did) { st.did = 1; const p = rly().touch(P); P.touch({ at: p, done: () => { const q = p(); if (LR.vfx && LR.vfx.burst) LR.vfx.burst('sparks', q.p, { size: 0.3, n: 0.5, dir: [q.n[0], 0.5, q.n[1]], id: 'film-touch' }); st.lit = s; wake('lookout'); } }); } },
+      cam(s) { const st = this.st, u = st.lit === undefined ? 0 : ease((s - st.lit - 0.1) / 2.4), c = [RL.x - 6.0 + 0.1 * s, 0, RL.z + 7.2 - 0.1 * s]; c[1] = floor(c[0], c[2], rlY + 3) + 0.95; return [c, [RL.x + 1.1, rlY + 2.2 + 1.3 * u, RL.z + 0.8], 42 + 8 * u]; } };      /* (Nimbus hangs in its cloud behind the lamp) */
+    // … and one after another they all stand: the whole valley at night, a blue line over every place the walk has been
+    shots.END = { dur: 9, tod: 22.8, weather: 'haze', T0: 520, start: [-22, 70, 0], aware: false, relays: ['lookout'],
+      act(s) { ['viaduct', 'depot', 'yard', 'tarn', 'ridge'].forEach((id, i) => { if (s > 1.0 + i * 0.85) wake(id); }); },
+      cam(s) { const u = ease(s / 9); return [[-190 + 10 * u, 92 + 10 * u, 190 - 8 * u], [20, 40, 10], 46]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
     shots.WC = { dur: 6, tod: 18.8, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
