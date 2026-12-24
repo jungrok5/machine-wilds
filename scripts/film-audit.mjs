@@ -4,7 +4,7 @@
 // For each shot (all of the realm's film order if --shots is not given) it draws --frames frames in a row from the middle of
 // the shot, --groups browsers at once, then audits them; out/<name>/audit/<shot>-flicker.jpg marks what flickers, with
 // 100 % crops; then each shot's first 5 frames into out/<name>-cut/, checked for a smeared cut-in.  Exits 1 if any shot fails.  It builds the page first; nothing it writes is committed (out/ is ignored).
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,8 @@ if (dry.status) { process.stderr.write(dry.stderr || ''); process.exit(1); }
 const cut = JSON.parse(readFileSync(join(realm, 'out', name, 'cut.json'), 'utf8'));
 const want = opt('shots') ? opt('shots').split(',') : cut.order;
 const ranges = {}; for (const n of want) { const r = cut.range[n]; if (!r) { console.error('no shot ' + n); process.exit(1); } const len = r[1] - r[0], a = r[0] + Math.max(0, Math.floor((len - N) / 2)); ranges[n] = [a, Math.min(r[1], a + N)]; }
+// trailer.mjs goes on where a folder was left: with an earlier build's frames still in it, those were what was audited, and passed (2026-12-24).  Every audit draws its own
+for (const n of want) for (const d of [name, name + '-cut']) rmSync(join(realm, 'out', d, n), { recursive: true, force: true });
 mkdirSync(join(realm, 'out', name), { recursive: true }); const rel = join('out', name + '-ranges.json'); writeFileSync(join(realm, rel), JSON.stringify(ranges));
 const lists = Array.from({ length: groups }, () => []); want.forEach((n, i) => lists[i % groups].push(n));
 await Promise.all(lists.filter((l) => l.length).map((l) => new Promise((done) => { const p = spawn('node', ['trailer.mjs', '.', '--ranges', rel, '--out', name, '--size', size, '--only', l.join(','), ...pass], { cwd: realm, stdio: 'ignore' }); p.on('close', done); })));

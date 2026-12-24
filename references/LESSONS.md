@@ -1761,3 +1761,7 @@ The test's bot flew every line both ways; the first try with a player's keys was
 
 ## Ten additive cards are ten times as bright (2026-12-24)
 Two more tongues and fuller shapes turned the campfire's heart into a white hole. *Rule:* the gain of an additive sprite is set for all that overlap, at the brightest place.
+
+## A check that passed on yesterday's frames (2026-12-24)
+The flicker audit gave three shots exactly the figures of the last pull request: `trailer.mjs` goes on where a folder was left, so the audit had read frames of the build
+before. It clears each shot's folder now. *Rule:* a check draws what it judges; a figure identical to the last one to two places is a reason to look at the files' times.
