@@ -18,10 +18,10 @@
     const shots = {
       // ── dawn ──
       // the valley before the sun: mist over the forest, and far off on the southern rim the relic walking its line as the light comes
-      DAWN: { dur: 10, tod: 4.95, tod1: 6.1, weather: 'clear', T0: 118, rate: 3, start: [-22, 60, 0],      /* (the sun comes up ENE behind it: the camera stands WSW of it on the far rim, long lens, low) */
+      DAWN: { ev: 0.8, fog: 0.7, dur: 10, tod: 4.95, tod1: 6.1, weather: 'clear', T0: 118, rate: 3, start: [-22, 60, 0],      /* (the sun comes up ENE behind it: the camera stands WSW of it on the far rim, long lens, low) */
         act() {},
         cam(s) { const r0 = pose(relic, 118), d = [0.91, -0.4], rt = [0.4, 0.91], D = 250 - 3.2 * s, q = pose(relic, 118 + s * 3), e = [r0.p[0] - d[0] * D, 0, r0.p[2] - d[1] * D]; e[1] = floor(e[0], e[2], 80) + 36;      /* (over the canopy) */
-          return [e, [q.p[0] - rt[0] * 0.17 * D, q.p[1] - 6, q.p[2] - rt[1] * 0.17 * D], lerp(34, 30, ease(s / 10))]; } },      /* (Ridge on the right third, a slow push in) */
+          return [e, [q.p[0] - rt[0] * 0.13 * D, q.p[1] - 4, q.p[2] - rt[1] * 0.13 * D], lerp(28, 24, ease(s / 10))]; } },      /* (Ridge on the right third, a slow push in) */
       // ── a morning of haze ──
       // the one who walks here, on the old road: behind it (the page's own third view) …
       V1: { dur: 3.4, tod: 7.7, weather: 'haze', T0: 30, start: [-147, 119, 77], view: 'third', zoom: 4.6,
@@ -30,7 +30,7 @@
       V2: { dur: 3.0, tod: 7.8, weather: 'haze', T0: 34, start: [-136, 121.6, 77], view: 'first',
         act(s, K) { goTo(-112, 127.5, K); P.pitch = damp(P.pitch, 0.1, 1.2); } },
       // behind a kite as it glides in over the old road and the viaduct, a crane walking the floor below
-      K: { dur: 7.5, tod: 8.5, weather: 'haze', T0: 116.5, start: [-22, 54, 0],
+      K: { fog: 0.5, dur: 7.5, tod: 8.5, weather: 'haze', T0: 116.5, start: [-22, 54, 0],
         act() {},
         cam(s) { const t = 116.5 + s, p = kp(t), a = kp(t - 0.35), b = kp(t + 0.35); let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const l = Math.hypot(d[0], d[1], d[2]) || 1; d = d.map((v) => v / l); const hl = Math.hypot(d[0], d[2]) || 1, r = [-d[2] / hl, 0, d[0] / hl], back = 12.5 - 1.5 * ease(s / 6);
           return [[p[0] - d[0] * back + r[0] * 2.6, p[1] - d[1] * back + 3.4, p[2] - d[2] * back + r[2] * 2.6], [p[0] + d[0] * 30, p[1] - 15, p[2] + d[2] * 30], 62]; } },
@@ -58,11 +58,11 @@
         act(s, K) { if (s > 0.2) goTo(tGoal[0], tGoal[1], K); P.pitch = damp(P.pitch, 0.22, 1.2); },
         cam(s) { const q = pose(jara, 106 + s), f = rel(q, 3.5, 0); return [low(at(-5.6, sg * 2.2, 0), 1.9), [lerp(P.x, f[0], 0.62), lerp(P.y + 1.6, q.p[1] - 1.2, 0.62), lerp(P.z, f[1], 0.62)], 56]; } },
       // … which wades the brook
-      TW: { dur: 6, tod: 13.4, weather: 'clear', T0: 64, start: [rel(qw, 9, 15)[0], rel(qw, 9, 15)[1], yawOf(qw) - 120],
-        act(s, K) { P.pitch = damp(P.pitch, 0.18, 1.0); },
+      TW: { dur: 6, tod: 12.6, weather: 'clear', T0: 64, start: [rel(qw, 9, 15)[0], rel(qw, 9, 15)[1], yawOf(qw) - 120],
+        act(s, K) { LR.wx.cloud = 0; P.pitch = damp(P.pitch, 0.18, 1.0); },      /* (no cloud's shadow over the ford: under one the turtle was a dark shape at noon) */
         cam(s) { const q = pose(jara, 64 + s), c = rel(qw, 9.5 + 0.2 * s, 20.5); return [low([c[0], 0, c[1]], 1.5), look(me(1.5), [q.p[0], q.p[1] - 2.2, q.p[2]], 0.7), 50]; } },
       // the woodlice come down their track in file; it stands aside
-      G: { dur: 3.2, tod: 13.6, weather: 'clear', T0: 57, start: [-89.5, 51.4, 270],
+      G: { dur: 3.2, tod: 13.6, weather: 'clear', T0: 57, start: [-91.5, 51.6, 270],
         act() {},
         cam(s) { return [low([-86.2 - 0.25 * s, 0, 49.9], 0.6), [-100, floor(-100, 47, 30) + 0.9, 47.2], 50]; } },
       // at the yard a carrier kneels to be loaded by no one
@@ -94,7 +94,7 @@
       // ── snow ──
       // snow at the old hall; someone has kept a fire
       // it comes in out of the snow through the hall's open side (the west side is walled) and stops at the fire, head down to it
-      SNOW: { dur: 6.4, tod: 15.8, weather: 'snow', T0: 150, start: [camp.x + 2.2, camp.z + 10.5, -4],
+      SNOW: { fog: 0.45, lamp: false, dur: 6.4, tod: 15.8, weather: 'snow', T0: 150, start: [camp.x + 2.2, camp.z + 10.5, -4],
         act(s, K, st) { if (s > 0.3 && !st.there) st.there = goTo(camp.x + 0.9, camp.z + 2.0, K) ? s : 0; if (st.there) P.pitch = damp(P.pitch, -0.42, 1.4); },
         cam(s) { const fy = floor(camp.x, camp.z, 60); return [[camp.x + 1.3 - 0.06 * s, fy + 1.45, camp.z - 4.2 + 0.1 * s], look(me(1.25), [camp.x, fy + 0.4, camp.z], 0.3), 50]; } },
       // ── effects, for looking at them (not in the cut): a dry landing off the barrier (its dust, its fault), the walker close
@@ -143,7 +143,7 @@
       // it stops on the rim and lets its lift down; the walker crosses to it as the cage comes down its ropes, and steps in
       LIFT1: { dur: 10.5, tod: 18.45, weather: 'haze', T0: 821.5, start: [lf.out[0], lf.out[1], lf.yawIn],
         act(s, K, st) { if (s > 3.9 && !st.in) st.in = goTo(lf.c[0], lf.c[2], K) ? s : 0; if (st.in && !st.used && lift(821.5 + s) > 0.97) { K.KeyR = true; st.used = s; } if (st.used) { P.yaw += LR.wrapPi(lf.yawOut * Math.PI / 180 - P.yaw) * Math.min(1, 2.2 / 24); } P.pitch = damp(P.pitch, st.used ? 0.42 : 0.12, 1.2); },
-        cam(s) { const k = ease((s - 1) / 8), c = cageNow(); return [[lf.cam[0], lf.camY, lf.cam[1]], look([c.p[0], c.p[1] - 1.5, c.p[2]], [P.x, LR.land.h(P.x, P.z) + 1.2, P.z], 0.25 + 0.45 * k), 58]; } },      // (aimed at the ground under the walker, not its body: stepping onto the cage floor lifts the body a hand's breadth in one frame, and the aim jumped 6 px with it)
+        cam(s) { const k = ease((s - 1) / 8), c = cageNow(); return [[lf.cam[0], lf.camY, lf.cam[1]], look([c.p[0], c.p[1] - 1.5, c.p[2]], [P.x, LR.land.h(P.x, P.z) + 1.2, P.z], 0.25 + 0.45 * k), 58 - 26 * ease((s - 5.2) / 2.6)]; } },      // (aimed at the ground under the walker, not its body: stepping onto the cage floor lifts the body a hand's breadth in one frame, and the aim jumped 6 px with it)
       // … and goes up with it, under the belly of five thousand tonnes
       LIFT2: { dur: 14.6, tod: 18.5, weather: 'haze', T0: 850.4, start: [lf.c[0], lf.c[2], lf.yawOut],
         act(s, K, st) { if (!st.on) { V.liftBoard([0.4, 0, 0]); st.on = true; } P.pitch = damp(P.pitch, -0.3, 0.8); },
@@ -206,23 +206,24 @@
         return [c, [P.x, P.y + 1.3, P.z], 32]; } };
     // gliding toward the relic far off on the rim, the light low and behind it, banking one way and the other — in profile, the
     // camera on a spring, the horizon level so the bank is in the body
-    shots.WG = { dur: 5, tod: 18.7, weather: 'clear', T0: 900,
-      get start() { const B = V.liftAt(900).body, p = [B.p[0] - B.z[0] * 58 + B.x[0] * 12, B.p[2] - B.z[2] * 58 + B.x[2] * 12]; return [p[0], p[1], (Math.atan2(-B.z[0], B.z[2]) * 180) / Math.PI]; },      /* (out off its port side, flying on away from it over the valley: the walker has just left its bow) */
-      act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x - B.z[0] * 400, P.z - B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.45 : s > 2.7 && s < 3.9 ? -0.45 : 0; },
-      cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 9 + r[0] * 3.2, P.y + 1.0, P.z + f[1] * 9 + r[1] * 3.2], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
-        return [e, [P.x - f[0] * 2, P.y + 1.5, P.z - f[1] * 2], 44]; } };
+    shots.WG = { dur: 5, tod: 18.7, weather: 'haze', T0: 900,
+      get start() { const B = V.liftAt(900).body, p = [B.p[0] + B.z[0] * 46 + B.x[0] * 6, B.p[2] + B.z[2] * 46 + B.x[2] * 6]; return [p[0], p[1], (Math.atan2(B.z[0], -B.z[2]) * 180) / Math.PI]; },      /* (out on its valley side: off the other the land ends and it turns along the edge, flying on away from it over the valley: the walker has just left its bow) */
+      act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x + B.z[0] * 400, P.z + B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.2 : s > 2.7 && s < 3.9 ? -0.2 : 0; },
+      cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 9 + r[0] * 0.8, P.y + 2.6, P.z + f[1] * 9 + r[1] * 0.8], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
+        return [e, [P.x - f[0] * 2, P.y + 0.9, P.z - f[1] * 2], 50]; } };
     // off the relic's bow: from its deck it walks out to the port rail, gathers, the wings snap open and it drops off the side and
     // glides out over the valley — the camera stays on the relic's deck (it walks on), behind it and above, and lets it go
-    shots.OFF = { dur: 6.5, tod: 18.65, weather: 'haze', T0: 893, start: [lf.c[0], lf.c[2], lf.yawOut], aware: false,
+    shots.OFF = { calm: true, dur: 6.5, tod: 18.65, weather: 'haze', T0: 893, start: [lf.c[0], lf.c[2], lf.yawOut], aware: false,
       act(s, K, st) { const B = relic.pose.W.body; if (!st.on) { V.liftDeck(0, 0, [22.4, -7.6]); P.yaw = Math.atan2(B.x[0], -B.x[2]); st.on = true; st.l0 = P.ride.local.slice(); }
         const out = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]];      /* (forward and out over the port rail) */
         if (st.o === undefined) { if (s > 0.3) K.KeyW = true; if (s > 0.9) P.yaw += wrapA(Math.atan2(out[0], -out[1]) - P.yaw) * Math.min(1, 3 / 24); if (s > 1.9) { st.o = s; P.ride = null; P.air = true; P.vy = 2.6; P.openWings({ speed: 6.5, lift: 0, keepView: true }); } return; }      /* (off a deck the wings open in the air: a launch reads the land fifty metres down as its floor) */
         if (s > st.o + 1.3 && s < st.o + 2.2) K.Space = true; if (!st.to) st.to = [P.x + out[0] * 300, P.z + out[1] * 300]; flyTo(st.to[0], st.to[1], 0.6); },
       cam(s) { const st = this.st;      /* (out in the air off its port side, still in the world: the relic walks on across the picture behind, the walker comes off its rail toward us and goes by) */
-        if (!st.E) { const B = V.liftAt(893 + 1.9).body, d = M.apply(B, [22.4, -0.1, -7.6]), o = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]], n = Math.hypot(o[0], o[1]); st.D = d; st.E = [d[0] + (o[0] / n) * 24 - B.x[0] * 10, d[1] - 2.5, d[2] + (o[1] / n) * 24 - B.x[2] * 10]; }
-        const u = st.o === undefined ? 0 : ease((s - st.o) / 1.4); return [st.E, look(st.D, me(0.6), 0.55 + 0.4 * u), 44]; } };      /* (once it is off, the aim goes with it) */
+        if (!st.E) { const B = V.liftAt(893 + 1.9).body, d = M.apply(B, [22.4, -0.1, -7.6]), o = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]], n = Math.hypot(o[0], o[1]); st.D = d; st.E = [d[0] + (o[0] / n) * 20 - B.x[0] * 9, d[1] - 2.0, d[2] + (o[1] / n) * 20 - B.x[2] * 9]; }
+        const u = st.o === undefined ? 0 : ease((s - st.o) / 1.4); return [st.E, look(st.D, me(0.6), 0.85 + 0.12 * u), 30]; } };      /* (once it is off, the aim goes with it) */
     // the walker close, in the noon light: its body, its plates and joints, a fault crackling over its skin as it walks on
-    shots.CLOSE = Object.assign({}, shots.FXA, { tod: 14.6 });
+    // — and up the rise ahead of it the lookout's mast, dead (RL wakes it at dusk)
+    shots.CLOSE = Object.assign({}, shots.FXA, { tod: 14.6, act(s, K) { if (s > 0.4) goTo(-103, 116.4, K); P.pitch = damp(P.pitch, 0.1, 1.2); }, cam(s) { return [[P.x - 2.7, P.y + 0.85, P.z + 1.9], [P.x + 1.2, P.y + 1.55, P.z - 0.7], 34]; } });
     // the relic from the air: in over its bow along the port rail, flare and set down on its walkway while it walks
     const deckAt = (t) => { const r = V.liftAt(t), B = r.body, v = [14.2, -0.1, -7.8];      /* (the port walkway by the hatch: open from the bow) */ return [B.p[0] + B.x[0] * v[0] + B.y[0] * v[1] + B.z[0] * v[2], B.p[1] + B.x[1] * v[0] + B.y[1] * v[1] + B.z[1] * v[2], B.p[2] + B.x[2] * v[0] + B.y[2] * v[1] + B.z[2] * v[2]]; };
     shots.WR = { dur: 6.5, tod: 18.6, weather: 'clear', T0: 226,
@@ -241,8 +242,8 @@
     const ship = U('Nimbus'), shipB = (t) => V.skyAt(t), onShip = (t, v) => M.apply(shipB(t), v), SD = V.skyDeck, deckC = (t) => onShip(t, [(SD.rect[0] + SD.rect[1]) / 2, SD.y, 0]);
     // rain, from the ground: a cloud low over the valley, nothing in it — then lightning inside it, and for a moment the shape of
     // something enormous; a bolt finds its rods, and again the shape
-    shots.WS = { dur: 11, tod: 20.4, weather: 'rain', T0: 192, start: [156, 62, -110],      /* (the bog by the tarn, the ship some 350 m off to the west-south-west in its cloud) */
-      act(s, K, st) { if (!st.on) { st.on = true; LR.cloud.strikes = [192 + 1.25, { t: 192 + 5.95, kind: 'rod', rod: 2 }, 192 + 9.4]; } },
+    shots.WS = { dur: 11, tod: 20.4, weather: 'rain', T0: 192, get start() { LR.cloud.strikes = [192 + 1.25, { t: 192 + 3.2, kind: 'rod', rod: 2 }]; return [156, 62, -110]; },      /* (the bog by the tarn, the ship some 350 m off to the west-south-west in its cloud) */
+      act() {},
       // (side-on from the air across the valley: ~450 m off its flank on the valley's side, under 15° of elevation, a long lens drifting
       // slowly along it — from below a hull never reads; from here a flash behind it cuts its whole outline out of the cloud)
       cam(s) { const B = shipB(192 + s), sd = B.z[0] * -B.p[0] + B.z[2] * -B.p[2] > 0 ? 1 : -1, d = 450, drift = s * 3.2 - 18;
@@ -254,15 +255,15 @@
       // behind it and below, a long lens: the walker beats away from us toward the ship and grows small against it — the ship
       // fills the sky the walker is crossing
       cam(s) { const B0 = shipB(520), d0 = deckC(520), sx = B0.p[0] - B0.x[0] * 230 + B0.z[0] * 40, sz = B0.p[2] - B0.x[2] * 230 + B0.z[2] * 40; let dx = d0[0] - sx, dz = d0[2] - sz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-        const k = 22 + 2.4 * s, e = [sx - dx * k, d0[1] - 42, sz - dz * k], B = shipB(520 + s); return [e, look([P.x, P.y + 0.5, P.z], [B.p[0], B.p[1] - 12, B.p[2]], 0.55 + 0.2 * ease(s / 10)), 34]; } };
+        const k = 22 - 7.5 * s, e = [sx - dx * k, d0[1] - 42, sz - dz * k], B = shipB(520 + s); return [e, look([P.x, P.y + 0.5, P.z], [B.p[0], B.p[1] - 12, B.p[2]], 0.55 + 0.2 * ease(s / 10)), 34]; } };
     // and down onto its deck: in over the stern, flare, set down on the plate under the envelope while the ship drifts on — chased
     // wide (the envelope above it), then a cut low on the deck at the bow end of the plate, looking aft: it flies at the lens and lands
-    shots.WL = { dur: 9.2, tod: 19.45, weather: 'clear', T0: 540, get start() { const B = shipB(540), d = deckC(540), p = [d[0] - B.x[0] * 46 + B.z[0] * 5, d[2] - B.x[2] * 46 + B.z[2] * 5]; return [p[0], p[1], (Math.atan2(d[0] - p[0], -(d[2] - p[1])) * 180) / Math.PI]; },
+    shots.WL = { calm: true, dur: 9.2, tod: 19.45, weather: 'clear', T0: 540, get start() { const B = shipB(540), d = deckC(540), p = [d[0] - B.x[0] * 46 + B.z[0] * 5, d[2] - B.x[2] * 46 + B.z[2] * 5]; return [p[0], p[1], (Math.atan2(d[0] - p[0], -(d[2] - p[1])) * 180) / Math.PI]; },
       act(s, K, st) { const d = deckC(540 + s); if (!st.air) { st.air = true; P.y = d[1] + 5.5; P.air = true; P.vy = -0.9; P.openWings({ speed: 10, lift: 0, keepView: true }); P.wings.tw = 9; P.energy = 0.9; }
         if (!P.flying) { if (st.down === undefined) st.down = s; return; } approach(K, st, d, 0.1); },
       cam(s) { const st = this.st, d = deckC(540 + s); if (!st.air) this.act(0, {}, st); if ((P.wings.reach || 0) > 0.05 || st.down !== undefined) st.cut = true;
-        if (st.cut) { const R = SD.rect, c = onShip(540 + s, [R[1] - 1.2, SD.y + 0.55, 3.2]); return [c, [d[0], d[1] + 3.2, d[2]], 35]; }
-        return [at(-7.5, -2.6, 2.0), look(d, [P.x, P.y + 0.8, P.z], 0.55), 56]; } };
+        if (st.cut) { const R = SD.rect, c = onShip(540 + s, [R[1] - 1.2, SD.y + 0.55, 3.2]); return [c, [d[0], d[1] + 1.9, d[2]], 26]; }
+        return [at(-6.5, 0.8, 3.4), look(d, [P.x, P.y + 0.6, P.z], 0.5), 54]; } };
     // and the ship whole: from the walker on its deck the camera draws back, up and out until all of it hangs in the evening, the
     // walker a dot on the plate under the envelope
     shots.WP = { dur: 6, tod: 19.5, weather: 'clear', T0: 552, get start() { const d = deckC(552); return [d[0], d[2], 0]; },
@@ -272,13 +273,15 @@
     // on the rock above the valley, in the mist: the walker comes up to the dead mast, puts its two contacts to the terminal, and the lamp
     // catches; a thin blue line stands up out of it
     const RL = V.relaySpots().find((q) => q.id === 'lookout'), rly = () => V.journey.relays.find((q) => q.id === 'lookout'), rlY = LR.land.h(RL.x, RL.z);
-    shots.RL = { dur: 8, tod: 19.6, weather: 'haze', T0: 300, start: [RL.x + 4.4, RL.z + 3.4, -60], aware: false, calm: true,
-      act(s, K, st) { if (s > 0.2 && !st.go) st.go = goTo(RL.x + 2.0, RL.z + 1.9, K) ? 1 : 0; if (st.go && !st.did) { st.did = 1; const p = rly().touch(P); P.touch({ at: p, done: () => { const q = p(); if (LR.vfx && LR.vfx.burst) LR.vfx.burst('sparks', q.p, { size: 0.3, n: 0.5, dir: [q.n[0], 0.5, q.n[1]], id: 'film-touch' }); st.lit = s; wake('lookout'); } }); } },
-      cam(s) { const st = this.st, u = st.lit === undefined ? 0 : ease((s - st.lit - 0.1) / 2.4), c = [RL.x - 6.0 + 0.1 * s, 0, RL.z + 7.2 - 0.1 * s]; c[1] = floor(c[0], c[2], rlY + 3) + 0.95; return [c, [RL.x + 1.1, rlY + 2.2 + 1.3 * u, RL.z + 0.8], 42 + 8 * u]; } };      /* (Nimbus hangs in its cloud behind the lamp) */
-    // … and one after another they all stand: the whole valley at night, a blue line over every place the walk has been
-    shots.END = { dur: 9, tod: 22.8, weather: 'haze', T0: 520, start: [-22, 70, 0], aware: false, relays: ['lookout'],
-      act(s) { ['viaduct', 'depot', 'yard', 'tarn', 'ridge'].forEach((id, i) => { if (s > 1.0 + i * 0.85) wake(id); }); },
-      cam(s) { const u = ease(s / 9); return [[-190 + 10 * u, 92 + 10 * u, 190 - 8 * u], [20, 40, 10], 46]; } };
+    shots.RL = { ev: 1.45, lamp: false, dur: 8, tod: 19.6, weather: 'haze', T0: 300, start: [RL.x + 5.2, RL.z - 0.6, -125], aware: false, calm: true,
+      act(s, K, st) { if (s > 0.2 && !st.go) st.go = goTo(RL.x + 1.9, RL.z + 1.7, K) ? 1 : 0; if (st.go && !st.did) { st.did = 1; const p = rly().touch(P); P.touch({ at: p, done: () => { const q = p(); if (LR.vfx && LR.vfx.burst) LR.vfx.burst('sparks', q.p, { size: 0.3, n: 0.5, dir: [q.n[0], 0.5, q.n[1]], id: 'film-touch' }); st.lit = s; wake('lookout'); } }); } },
+      // (on the touch first, close; then up the mast to the lamp it lit)
+      cam(s) { const st = this.st, u = st.lit === undefined ? 0 : ease((s - st.lit - 0.15) / 2.2), c = [RL.x - 3.4, 0, RL.z + 5.0]; c[1] = floor(c[0], c[2], rlY + 3) + 1.35 - 0.5 * u; return [c, [RL.x + 1.0 - 0.7 * u, rlY + 1.5 + 2.3 * u, RL.z + 0.8 - 0.5 * u], 40 + 14 * u]; } };
+    // … and one after another they all stand: from the walker by the first lamp up over the trees, and the whole valley at night,
+    // a blue line over every place the walk has been
+    shots.END = { ev: 1.7, fog: 0.6, dur: 9.5, tod: 22.8, weather: 'haze', T0: 520, start: [RL.x + 2.2, RL.z + 1.4, 45], aware: false, calm: true, relays: ['lookout'],
+      act(s) { ['viaduct', 'yard', 'depot', 'tarn', 'ridge'].forEach((id, i) => { if (s > 3.4 + i * 0.7) wake(id); }); },
+      cam(s) { const u = ease(s / 6.5), a = Math.pow(u, 1.35), t = ease(s / 4.5); return [[RL.x - 3.4 - 54 * a, rlY + 2.0 + 48 * u, RL.z + 5.0 + 27 * a], look([RL.x + 3, rlY + 2.6, RL.z - 2], [0, 26, 0], t), 46 + 6 * t]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
     shots.WC = { dur: 6, tod: 18.8, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
