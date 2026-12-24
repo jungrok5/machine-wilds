@@ -207,3 +207,21 @@ Seen on a CPU, WebGL 2 only; stills on `high`, live play on `medium` and `low`. 
 All ten of its faults were answered after it, not yet judged again: closed crags; a prompt that says a dry machine is walking; white noise in WebGL's
 mirror march; bare steel caps on the joints; the depot's spruce moved off its relay; a run that reads from behind; six relays that each give something
 different, and an end that names what is left; leaves that hang on their limbs near and far; the scans round the start loaded first; a faint spray in rain.
+
+### 2026-12-24 · eighth score (PR #58), by an independent reviewer, scores fixed before reading the earlier ones
+
+Seen on a CPU; stills on `high` in WebGL 2, a few on WebGPU, live play on `medium` and `low`. "p" = provisional.
+
+| category | score | why not 10 |
+|---|---|---|
+| Land and ground | 6.2 | a black hard-edged slab by the ford; a steep bank smeared down its face; a boulder blurred at a metre |
+| Plants | 6.8 | birch bark is painted dashes, bare white sticks in the crown; a frond through a trunk |
+| Light, air, weather | 6.6 | dusk is mud red, rain by day flat and murky (the seventh gave 7.6: partly another eye) |
+| Machines: build | 6.4 | at three metres striped blur, lenses flat white discs, claws cones |
+| Machines: motion | 7.6 | a swinging leg shows see-through combs; fixed rounds and one move each |
+| The walker | 6.6 | the torso is still from behind; walk and run share one cadence; landing dust is grey cut-outs |
+| Sound | 6.6 p | read in code only; no voice for any log or tape |
+| Things to do | 6.0 | nearly one verb: walk to the marker, press R |
+| Glass and comfort | 7.3 | labels lie over one another; the menu is one long scroll |
+| Steadiness | 7.0 p | no real card; scans still arriving during play |
+| **mean** | **6.7** | level with the seventh |

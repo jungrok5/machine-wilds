@@ -235,6 +235,10 @@ What is carried shuts the wings (`P.load`; `LR.emit('heavy')` when the player tr
 a leg, while it stands (beside one that walks, the prompt says to wait): `J.stands(unit)` is the seconds it will go on standing, at a stop of its round or beside the walker when called. Until then it squeals
 as it walks and is as wary as any; done (`J.tame(unit)`), it never discharges again. A discharge drops the tin where the walker stands. On its back
 the tin is an extra of the walker's body with `load: 'tin'`: drawn only while `P.load` is that.
+Something to **fly** (`lib/86_line.js`): `V.journey.lines = { title, pairs: [[relayKey, relayKey], …], done }`. At an awake relay on the land the use key takes its current on the wings: lights stand
+from there to the relay at the other end, over whatever lies between, and each keeps the charge 8 s (16 s on the ground). Dropped, it is lost and may be tried again; brought in, it wakes the far relay whatever that
+was waiting for, the line stays lit (it fills the wings of who flies beside it) and the best time is kept. Pair neighbours: the lights must be reachable on one filling of the wings, both ways
+(`play-check.mjs --only "current of an awake relay"` flies every pair by the keys).
 With three relays awake, a call made while a machine is watching is *thrown*: it sounds from somewhere else, and the watcher looks
 there (14 s before the next one). A relay with a `boot` hums as it comes up, and the nearest machine turns to it after three seconds.
 A machine that has the walker in its sight too long discharges; a second discharge within a minute shuts the walker down, and it
