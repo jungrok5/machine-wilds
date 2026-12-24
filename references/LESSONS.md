@@ -1776,3 +1776,7 @@ far the eye stands inside the cone; a beam seen from the side is as it was. Port
 ## A menu a pad could open and not use (2026-12-24)
 Start opened it; nothing in it answered a pad. The check asked only that the walk stood still under it. *Rule:* for each way of playing (keys, pad, thumb), a check goes
 through the whole of every screen that way and changes something there.
+
+## A standing loop that is not a whole number of breaths jumps (2026-12-24)
+A second move gave the turtle at its post a loop of 119 s on a breath of 20 s: its shell jumped 160 mm where the loop closed (`gym.mjs` found it). `u.loop` is now rounded
+up to whole breaths. *Rule:* anything that repeats is built from whole periods of everything that swings inside it.

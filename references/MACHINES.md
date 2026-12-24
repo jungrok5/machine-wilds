@@ -22,7 +22,7 @@ have negative z). A limb's segment, a neck link, a toe, a cylinder: X the hinge 
 | · `act`, `hipDrop`, `coxa`, `style` | which joints are powered · the yoke under a mammal hip · the insect's arm · `'shell'` (pale covers on a dark spar), `'girder'` (flange plates and ribs) or `'casing'` (the spar boxed in painted plate, a round housing over every joint, a square pad under the foot: a heavy leg — palette roles `casing` and `paint`) |
 | `neck: { at, links: [[length, elevation°]…] }`, `head: { len }` | a chain of links and a head that keeps level like a sensor on a gimbal |
 | `flight`, `lodK`, `cry` | a kind that flies (below) · keep the fine build this many times further · `[period s, Hz, seconds, gain]`: a call from the air |
-| `extras` | bones of your own: `fixed`, `spin` (`rate` °/s about `axis`), `lag` (trails `lag` seconds behind its parent, bends up to `maxDeg`) |
+| `extras` | bones of your own: `fixed`, `spin` (`rate` °/s about `axis`), `lag` (trails `lag` seconds behind its parent, bends up to `maxDeg`), `slide` (out along `along` by `len` × its `channel`). A `spin` with an `axis` and no `rate` is a hinge: a move turns it (`'extra.finger_L': [[s, °], …]`), and a ram's rod follows as a `slide` on the same `channel` (`len`: metres a degree) |
 | `gait` | below |
 | `idle: { period, breath, shift, scan }` | what moves while it stands: the body's rise (m), its sideways shift (m), the head's sweep (°) |
 | `moves: { name: { dur, main, sound: [t, Hz, seconds, gain], keys: { channel: [[t, v]…] } } }` | key poses. Channels: `body.dx dy dz roll pitch yaw` · `neck.pitch neck.yaw` · `head.pitch yaw roll` · `light` · `extra.<name>`. `main` is the channel the checks read: it must first go **against** its direction (≥ 4 %: the gather) and pass rest on the way back (≥ 3 %: the overshoot) |
@@ -63,7 +63,8 @@ better ground), `wade`, `clear`, `steepSlow`, `reachMax`, `settle` / `settleTime
    foot is in the air.
 5. **Standing**: `halts: [{ at: share of the lap, hold: seconds, move }]`. It eases to a stop at the nearest moment
    with every foot down, runs on a little and comes back (`settle`), breathes (`idle`), plays its move, gathers
-   (`gather…`) and leaves. `{ post: [x, z], yaw, moves }` is a unit that only stands.
+   (`gather…`) and leaves. Give each halt a move of its own: a kind with one move shows
+   all it has in one lap (`gym.mjs --course` plays the first two; the idle is judged with the move taken off). `{ post: [x, z], yaw, moves }` is a unit that only stands.
 6. **`LR.mech.plan()`** then presses the ways into the land — across a way the ground is brought most of the way to
    level (far enough out for the feet), no stretch steeper than `grade` (cut and fill), a long skirt, the way's own
    bumps put back (`rough`), every footfall a shallow hollow with a rim — plans the footfalls again on that ground,
