@@ -207,7 +207,7 @@
     // gliding toward the relic far off on the rim, the light low and behind it, banking one way and the other — in profile, the
     // camera on a spring, the horizon level so the bank is in the body
     shots.WG = { dur: 5, tod: 18.7, weather: 'haze', T0: 900,
-      get start() { const B = V.liftAt(900).body, p = [B.p[0] + B.z[0] * 46 + B.x[0] * 6, B.p[2] + B.z[2] * 46 + B.x[2] * 6]; return [p[0], p[1], (Math.atan2(B.z[0], -B.z[2]) * 180) / Math.PI]; },      /* (out on its valley side: off the other the land ends and it turns along the edge, flying on away from it over the valley: the walker has just left its bow) */
+      get start() { const B = V.liftAt(900).body, p = [B.p[0] + B.z[0] * 46 + B.x[0] * 34, B.p[2] + B.z[2] * 46 + B.x[2] * 34]; return [p[0], p[1], (Math.atan2(B.z[0], -B.z[2]) * 180) / Math.PI]; },      /* (out on its valley side: off the other the land ends and it turns along the edge, flying on away from it over the valley: the walker has just left its bow) */
       act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x + B.z[0] * 400, P.z + B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.2 : s > 2.7 && s < 3.9 ? -0.2 : 0; },
       cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 9 + r[0] * 0.8, P.y + 2.6, P.z + f[1] * 9 + r[1] * 0.8], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
         return [e, [P.x - f[0] * 2, P.y + 0.9, P.z - f[1] * 2], 50]; } };
@@ -273,15 +273,15 @@
     // on the rock above the valley, in the mist: the walker comes up to the dead mast, puts its two contacts to the terminal, and the lamp
     // catches; a thin blue line stands up out of it
     const RL = V.relaySpots().find((q) => q.id === 'lookout'), rly = () => V.journey.relays.find((q) => q.id === 'lookout'), rlY = LR.land.h(RL.x, RL.z);
-    shots.RL = { ev: 1.45, lamp: false, dur: 8, tod: 19.6, weather: 'haze', T0: 300, start: [RL.x + 5.2, RL.z - 0.6, -125], aware: false, calm: true,
-      act(s, K, st) { if (s > 0.2 && !st.go) st.go = goTo(RL.x + 1.9, RL.z + 1.7, K) ? 1 : 0; if (st.go && !st.did) { st.did = 1; const p = rly().touch(P); P.touch({ at: p, done: () => { const q = p(); if (LR.vfx && LR.vfx.burst) LR.vfx.burst('sparks', q.p, { size: 0.3, n: 0.5, dir: [q.n[0], 0.5, q.n[1]], id: 'film-touch' }); st.lit = s; wake('lookout'); } }); } },
+    shots.RL = { ev: 1.3, lamp: false, dur: 8, tod: 19.6, weather: 'haze', T0: 300, start: [RL.x + 5.2, RL.z - 0.6, -125], aware: false, calm: true,
+      act(s, K, st) { st.s = s; if (s > 0.2 && !st.go) st.go = goTo(RL.x + 1.9, RL.z + 1.7, K) ? 1 : 0; if (st.go && !st.did) { st.did = 1; const p = rly().touch(P); P.touch({ at: p, done: () => { const q = p(); if (LR.vfx && LR.vfx.burst) LR.vfx.burst('sparks', q.p, { size: 0.3, n: 0.5, dir: [q.n[0], 0.5, q.n[1]], id: 'film-touch' }); st.lit = st.s; wake('lookout'); } }); } },
       // (on the touch first, close; then up the mast to the lamp it lit)
       cam(s) { const st = this.st, u = st.lit === undefined ? 0 : ease((s - st.lit - 0.15) / 2.2), c = [RL.x - 3.4, 0, RL.z + 5.0]; c[1] = floor(c[0], c[2], rlY + 3) + 1.35 - 0.5 * u; return [c, [RL.x + 1.0 - 0.7 * u, rlY + 1.5 + 2.3 * u, RL.z + 0.8 - 0.5 * u], 40 + 14 * u]; } };
     // … and one after another they all stand: from the walker by the first lamp up over the trees, and the whole valley at night,
     // a blue line over every place the walk has been
     shots.END = { ev: 1.7, fog: 0.6, dur: 9.5, tod: 22.8, weather: 'haze', T0: 520, start: [RL.x + 2.2, RL.z + 1.4, 45], aware: false, calm: true, relays: ['lookout'],
       act(s) { ['viaduct', 'yard', 'depot', 'tarn', 'ridge'].forEach((id, i) => { if (s > 3.4 + i * 0.7) wake(id); }); },
-      cam(s) { const u = ease(s / 6.5), a = Math.pow(u, 1.35), t = ease(s / 4.5); return [[RL.x - 3.4 - 54 * a, rlY + 2.0 + 48 * u, RL.z + 5.0 + 27 * a], look([RL.x + 3, rlY + 2.6, RL.z - 2], [0, 26, 0], t), 46 + 6 * t]; } };
+      cam(s) { const u = ease(s / 6.5), a = Math.pow(u, 1.35), t = ease(s / 4.5); return [[RL.x - 3.4 - 54 * a, rlY + 2.0 + 58 * u, RL.z + 5.0 + 27 * a], look([RL.x + 3, rlY + 2.6, RL.z - 2], [0, 26, 0], t), 46 + 6 * t]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
     shots.WC = { dur: 6, tod: 18.8, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },

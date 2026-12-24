@@ -1714,3 +1714,7 @@ bands on WebGL. *Rule:* a march's start and its lobe take white noise; ordered n
 Every relay did the same, so which to go to next was no question, and after the end one went out every five minutes to be counted. Each now gives something
 of its own (`relay.boon`), told as it wakes and kept in the menu. *Rule:* a thing to reach has to change what the player can do or knows; if two change
 the same thing, they are one thing in two places.
+
+## A time read inside a callback (2026-12-24)
+A shot's `act(s)` handed `P.touch` a callback that wrote down `s`: the second the touch *began*, not the one it lit the lamp, so the camera's move
+started a second in and jumped. *Rule:* a callback reads the clock from the state (`st.s`), never from the argument of the frame that made it.

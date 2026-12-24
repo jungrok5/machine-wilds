@@ -101,6 +101,21 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
   that opens on lightning (WS) is written in `audit-known.json` with `steps` / `cutin` ceilings after its frames are read —
   how to tell them apart: `shake` moves the whole picture ±2 px and back; a jerk moves it once, further, and holds.
 
+## The X cut's review (2026-12-24)
+
+Four things a contact sheet had passed three films running:
+- **The walker lost at its own moment** (take-off, lift, deck landing, relay): 25 px of grey on grey. For every shot, name what it is
+  about and find it at 320 px wide; if you have to look for it, the lens is wrong. A longer lens or the other side of it, not more light.
+- **Violet and green stains after a flash** (WS): the history's clamp kept a fixed slack in films, as large as a night picture. It is now a
+  share of what is there, in films as live. Look at the frame *after* every flash.
+- **A line of light broken by cloud far behind it** (RL): what is drawn before the clouds are joined is covered by them. Such a thing
+  draws in `LR.render.after`.
+- **A shot fighting its weather**: `fog: k`, `ev: k` and `lamp: false` belong to a shot (`lib/89_cine.js`): fog lit by a fire is milk (SNOW), and the
+  walker's lamp in the lens is a white disc.
+
+`trailer.mjs --keys --ranges <cut>` takes `--at` inside the cut's frames. Before, it took it over the whole shot, and a third of the keys
+reviewed were not in the film.
+
 ## What not to trust
 
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.
