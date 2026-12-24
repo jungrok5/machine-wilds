@@ -208,7 +208,7 @@
     // camera on a spring, the horizon level so the bank is in the body
     shots.WG = { dur: 5, tod: 18.7, weather: 'haze', T0: 900,
       get start() { const B = V.liftAt(900).body, p = [B.p[0] + B.z[0] * 46 + B.x[0] * 34, B.p[2] + B.z[2] * 46 + B.x[2] * 34]; return [p[0], p[1], (Math.atan2(B.z[0], -B.z[2]) * 180) / Math.PI]; },      /* (out on its valley side: off the other the land ends and it turns along the edge, flying on away from it over the valley: the walker has just left its bow) */
-      act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x + B.z[0] * 400, P.z + B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.9 && s < 2.1 ? 0.2 : s > 2.7 && s < 3.9 ? -0.2 : 0; },
+      act(s, K, st) { inAir(st, 44, 12); if (!st.to) { const B = V.liftAt(900).body; st.to = [P.x + B.z[0] * 400, P.z + B.z[2] * 400]; } flyTo(st.to[0], st.to[1], 0.8); P.flySide += s > 0.6 && s < 1.6 ? 0.6 : s > 2.8 && s < 4 ? -0.6 : 0; if (s > 1.75 && s < 2.6) K.Space = true; },      /* (a bank, two beats, a bank the other way: held in one glide for three seconds it was a model on a stick) */
       cam(s) { const st = this.st; inAir(st, 44, 12); const r = [Math.cos(P.yaw), Math.sin(P.yaw)], f = [Math.sin(P.yaw), -Math.cos(P.yaw)], want = [P.x + f[0] * 9 + r[0] * 0.8, P.y + 2.6, P.z + f[1] * 9 + r[1] * 0.8], e = springCam(st, want);      /* (ahead of it and a little to its right, looking back: the walker coming at us, banking, the relic walking on behind it) */
         return [e, [P.x - f[0] * 2, P.y + 0.9, P.z - f[1] * 2], 50]; } };
     // off the relic's bow: from its deck it walks out to the port rail, gathers, the wings snap open and it drops off the side and
