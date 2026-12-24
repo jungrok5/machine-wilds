@@ -1718,3 +1718,9 @@ the same thing, they are one thing in two places.
 ## A time read inside a callback (2026-12-24)
 A shot's `act(s)` handed `P.touch` a callback that wrote down `s`: the second the touch *began*, not the one it lit the lamp, so the camera's move
 started a second in and jumped. *Rule:* a callback reads the clock from the state (`st.s`), never from the argument of the frame that made it.
+
+## What rides is all of it (2026-12-24)
+On a deck that moves, the walker's feet and its point were carried and its body's own eased height was not: put aboard fifty metres up, the body
+climbed after its feet for two seconds and came through the deck (the take-off began with a one-frame jump of three metres). And a landing was
+caught 0.6 m over a deck and set down in one frame. *Rule:* whatever keeps a place of its own between frames is moved with the platform; a catch
+is no wider than the fall of one frame. Print the body's height over its floor, frame by frame: it is one number and it says so at once.

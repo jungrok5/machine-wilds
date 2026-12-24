@@ -59,7 +59,7 @@
         cam(s) { const q = pose(jara, 106 + s), f = rel(q, 3.5, 0); return [low(at(-5.6, sg * 2.2, 0), 1.9), [lerp(P.x, f[0], 0.62), lerp(P.y + 1.6, q.p[1] - 1.2, 0.62), lerp(P.z, f[1], 0.62)], 56]; } },
       // … which wades the brook
       TW: { dur: 6, tod: 12.6, weather: 'clear', T0: 64, start: [rel(qw, 9, 15)[0], rel(qw, 9, 15)[1], yawOf(qw) - 120],
-        act(s, K) { LR.wx.cloud = 0; P.pitch = damp(P.pitch, 0.18, 1.0); },      /* (no cloud's shadow over the ford: under one the turtle was a dark shape at noon) */
+        act(s, K) { LR.wx.cloud = 0; if (s > 1.7 && s < 2.5) P.yaw += 0.6 / 24; P.pitch = damp(P.pitch, 0.18, 1.0); },      /* (no cloud's shadow over the ford: under one the turtle was a dark shape at noon) */
         cam(s) { const q = pose(jara, 64 + s), c = rel(qw, 9.5 + 0.2 * s, 20.5); return [low([c[0], 0, c[1]], 1.5), look(me(1.5), [q.p[0], q.p[1] - 2.2, q.p[2]], 0.7), 50]; } },
       // the woodlice come down their track in file; it stands aside
       G: { dur: 3.2, tod: 13.6, weather: 'clear', T0: 57, start: [-91.5, 51.6, 270],
@@ -84,7 +84,7 @@
         cam(s) { const hd = headOf(crane1); return [at(-2.6, -1.7, 0.55), look(me(1.7), [hd[0], hd[1], hd[2]], 0.82), 50]; } },
       // it runs and leaps the barrier: the camera runs behind it and rises over the barrier as it goes over the broken end …
       JUMP: { dur: 6, tod: 15.1, weather: 'rain', T0: 162.6, start: [-22, 61, 0], aware: true, act: leap,
-        cam(s) { const u = ease((s - 4.2) / 1.8); return [look(at(-5.6, 1.3, 2.3), [-16.4, 25.8, 34.2], u), me(1.1), 54]; } },
+        cam(s) { const u = ease((s - 3.9) / 1.9); return [look(at(-5.6, 1.3, 2.3), [-16.4, 25.8, 34.2], u), me(1.1), 54]; } },
       // … cut on the leap to the floor, behind it (the page's own third view) as it lands in front of the crane and walks on;
       // the crane turns its head to it.  The cut starts once the follow camera is clear of the deck it comes down past
       DROP: { dur: 9.4, tod: 15.1, weather: 'rain', T0: 164.9, start: [-22, 44, 0], view: 'third', zoom: 5.4, aware: true, act: leap },
@@ -216,7 +216,7 @@
     shots.OFF = { calm: true, dur: 6.5, tod: 18.65, weather: 'haze', T0: 893, start: [lf.c[0], lf.c[2], lf.yawOut], aware: false,
       act(s, K, st) { const B = relic.pose.W.body; if (!st.on) { V.liftDeck(0, 0, [22.4, -7.6]); P.yaw = Math.atan2(B.x[0], -B.x[2]); st.on = true; st.l0 = P.ride.local.slice(); }
         const out = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]];      /* (forward and out over the port rail) */
-        if (st.o === undefined) { if (s > 0.3) K.KeyW = true; if (s > 0.9) P.yaw += wrapA(Math.atan2(out[0], -out[1]) - P.yaw) * Math.min(1, 3 / 24); if (s > 1.9) { st.o = s; P.ride = null; P.air = true; P.vy = 2.6; P.openWings({ speed: 6.5, lift: 0, keepView: true }); } return; }      /* (off a deck the wings open in the air: a launch reads the land fifty metres down as its floor) */
+        if (st.o === undefined) { if (s > 0.3) K.KeyW = true; if (s > 0.9) P.yaw += wrapA(Math.atan2(out[0], -out[1]) - P.yaw) * Math.min(1, 3 / 24); if (s > 1.55) P.wings.prep = ease((s - 1.55) / 0.32); if (s > 1.9) { st.o = s; P.ride = null; P.air = true; P.vy = 2.6; P.openWings({ speed: 6.5, lift: 0, keepView: true }); } return; }      /* (off a deck the wings open in the air: a launch reads the land fifty metres down as its floor) */
         if (s > st.o + 1.3 && s < st.o + 2.2) K.Space = true; if (!st.to) st.to = [P.x + out[0] * 300, P.z + out[1] * 300]; flyTo(st.to[0], st.to[1], 0.6); },
       cam(s) { const st = this.st;      /* (out in the air off its port side, still in the world: the relic walks on across the picture behind, the walker comes off its rail toward us and goes by) */
         if (!st.E) { const B = V.liftAt(893 + 1.9).body, d = M.apply(B, [22.4, -0.1, -7.6]), o = [B.x[0] * 0.55 - B.z[0], B.x[2] * 0.55 - B.z[2]], n = Math.hypot(o[0], o[1]); st.D = d; st.E = [d[0] + (o[0] / n) * 20 - B.x[0] * 9, d[1] - 2.0, d[2] + (o[1] / n) * 20 - B.x[2] * 9]; }
@@ -281,7 +281,7 @@
     // a blue line over every place the walk has been
     shots.END = { ev: 1.7, fog: 0.6, dur: 9.5, tod: 22.8, weather: 'haze', T0: 520, start: [RL.x + 2.2, RL.z + 1.4, 45], aware: false, calm: true, relays: ['lookout'],
       act(s) { ['viaduct', 'yard', 'depot', 'tarn', 'ridge'].forEach((id, i) => { if (s > 3.4 + i * 0.7) wake(id); }); },
-      cam(s) { const u = ease(s / 6.5), a = Math.pow(u, 1.35), t = ease(s / 4.5); return [[RL.x - 3.4 - 54 * a, rlY + 2.0 + 58 * u, RL.z + 5.0 + 27 * a], look([RL.x + 3, rlY + 2.6, RL.z - 2], [0, 26, 0], t), 46 + 6 * t]; } };
+      cam(s) { const u = ease(s / 6.5), a = Math.pow(u, 1.35), t = ease(s / 4.5); return [[RL.x - 3.4 - 54 * a, rlY + 2.0 + 58 * u, RL.z + 5.0 + 27 * a], look([RL.x + 3, rlY + 2.6, RL.z - 2], [0, 26, 42], t), 46 + 6 * t]; } };
     // beating up toward the clouds: from under it, its wings working against the sky
     shots.WC = { dur: 6, tod: 18.8, weather: 'clear', T0: 240, start: [-30, -60, 150],
       act(s, K, st) { inAir(st, 40, 10, 1); if (s > 0.4) K.Space = true; },
