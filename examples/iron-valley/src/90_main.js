@@ -6,14 +6,15 @@ LR.start({
     P('litter', 'forest_leaves_03', { tile: 2.3 }); P('groundmoss', 'forest_leaves_02', { like: 'litter', tile: 2.1, tint: [0.18, 0.34, 0.38] });      /* (its own name: 'moss' is the moss on stones, logs and walls) */ P('dirt', 'mud_forest', { tile: 2.4, gain: 0.85, tint: [0.92, 0.94, 0.92] });      /* (a little less chocolate: bare earth under a forest is grey-brown) */ P('gravel', 'river_small_rocks'); P('rock', 'mossy_rock', { gain: 0.9 }); P('barkpine', 'pine_bark', { tile: 1.6 }); P('bark', 'pine_bark', { tile: 1.4 });
     P('cobble', 'asphalt_02', { pom: 0.006, moss: 0.6, spin: 1 /* asphalt has no rows: its copies may turn */ }); P('asphalt', 'asphalt_02', { nt: 1, pud: 1.35 }); P('concrete', 'dirty_concrete', { gain: 0.92, nt: 1, pud: 0.45 }); P('slab', 'cracked_concrete', { like: 'concrete', gain: 0.85, pom: 0.008, nt: 1 });
     P('paintmetal', 'rusty_metal_02', { gain: 0.9 }); P('rustplate', 'rust_coarse_01'); P('corrugated', 'corrugated_iron_02', { like: 'rustplate', moss: 0.5 });
-    await MD.load(['covered_car', 'concrete_road_barrier_02', 'old_tyre', 'rusted_wheel_rim_01', { id: 'barrel_03', metal: 0.5 }, 'old_military_crate', { id: 'metal_jerrycan', metal: 0.5 }, 'portable_generator', 'utility_box_01',
+    await MD.load([      // (asked for first: what stands round the start; after these the queue takes what is largest in view)
+      { id: 'boulder_01', detail: 'rock', moss: 0.95, tint: [0.78, 0.82, 0.8], detailTile: 3, detailReach: 26 },
+      { id: 'rock_moss_set_01', moss: 0.6 }, { id: 'rock_moss_set_02', moss: 0.6 }, { id: 'dead_tree_trunk', moss: 0.8 }, { id: 'tree_stump_02', moss: 0.7 }, { id: 'dry_branches_medium_01', far: 40 }, { id: 'fern_02', plant: true }, { id: 'shrub_02', plant: true },
+      'covered_car', 'concrete_road_barrier_02', 'old_tyre', 'rusted_wheel_rim_01', { id: 'barrel_03', metal: 0.5 }, 'old_military_crate', { id: 'metal_jerrycan', metal: 0.5 }, 'portable_generator', 'utility_box_01',
       // the workshop in the hall (30_details)
       'mounted_fluorescent_lights', { id: 'hanging_industrial_lamp', metal: 0.6 }, { id: 'caged_hanging_light', metal: 0.6 }, { id: 'steel_frame_shelves_02', metal: 0.7 }, { id: 'metal_tool_chest', metal: 0.6 }, { id: 'bench_vice_01', metal: 0.7 }, { id: 'tool_cart', metal: 0.6 },
       { id: 'industrial_storage_cart', metal: 0.6 }, { id: 'metal_office_desk', metal: 0.5 }, { id: 'propane_tank', metal: 0.5 }, { id: 'portable_welding_cart', metal: 0.5 }, { id: 'flood_lights', metal: 0.5 }, { id: 'power_box_01', metal: 0.5 }, { id: 'ladder_sectioned_01', metal: 0.7 },
       { id: 'depot_van', metal: 0.5 }, { id: 'depot_forklift', metal: 0.5 }, { id: 'depot_engine_hoist', metal: 0.6 },      // made for this realm (models/: Varco 3D, Blender)
       'plastic_crate_01', 'cardboard_box_01', { id: 'can_rusted', metal: 0.5 }, { id: 'metal_toolbox', metal: 0.6 }, { id: 'hand_truck', metal: 0.6 }, 'modular_electric_cables',
-      { id: 'rock_moss_set_01', moss: 0.6 }, { id: 'rock_moss_set_02', moss: 0.6 }, { id: 'boulder_01', detail: 'rock', moss: 0.95, tint: [0.78, 0.82, 0.8] }, { id: 'rock_face_02', detail: 'rock', moss: 0.95, tint: [0.8, 0.84, 0.82], detailTile: 3, detailReach: 26 },
-      { id: 'dead_tree_trunk', moss: 0.8 }, { id: 'tree_stump_02', moss: 0.7 }, { id: 'dry_branches_medium_01', far: 40 }, { id: 'fern_02', plant: true }, { id: 'shrub_02', plant: true },
       { id: 'fir_sapling', tree: true, turn: 0 }]);
     MD.stand('barrel', 'barrel_03'); MD.stand('stump', 'tree_stump_02'); MD.stand('rock', 'boulder_01', { min: 0.5 });
     await LR.atlas.load(['fir_tree_01:twig', 'pine_tree_01:twig', 'fern_02']);

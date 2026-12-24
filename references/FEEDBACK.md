@@ -22,6 +22,14 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **Do not wait idle on a render**: a render runs in the background while the rest is done ("렌더링 기다리는동안
   나머지하면 되잖아"). Long jobs: check the scripts that start them (a list read with `while read` drops its last line
   when the file has no newline at the end — that cost two hours once; `scripts/cut.mjs` splits its lists itself).
+- **A long job is looked at every 25 minutes or sooner, or the machine is stopped under it** (2026-12-24, "길게 렌더링할땐 주기적으로
+  체크해야될꺼야 아니면 컨테이너 중지될꺼야 … 스킬만들때도 이점 알아두게 기록해"). A cloud session that goes quiet has its machine stopped: files
+  stay, processes die (seen that day: it was stopped within a quarter of an hour of waiting for an answer; with a background command
+  being waited for it ran on). So: (1) the job must go on where it stopped — a frame drawn is a file kept; (2) run it through
+  `bash scripts/keep.sh <log> 25 <frames-folder> -- <command>` as a background command and run that again each time it ends,
+  until it prints DONE: it says how far the job is and starts it again if it is gone; (3) set an hourly scheduled check of the session
+  as well, which wakes it even if the machine was stopped, and delete it when the job is done; (4) look at the frames at each check, not
+  only at the count; (5) commit and push before a long wait.
 - **Make, judge, improve on your own** ("만들고 평가하고 스스로개선해"): render key frames, look at them beside the
   previous version, fix what is weak, and only then show the owner. Show a short MP4 when effects or motion change
   ("이펙트 확인할 영상줘").

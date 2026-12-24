@@ -1686,3 +1686,58 @@ the picture showed an empty back. *Rule:* hide a part where the bones are writte
 what is drawn (here: how tall its corners are once they are skinned), and one picture is looked at all the same.
 A source with one brace missing let the page open and never be ready: each script then waited out its seven minutes. `build.mjs` parses every source now, and
 stops with the file and the line.
+
+## A stride has to read from behind (2026-12-23)
+
+The gym said the walker's run was sound, and from the side it was; the player only ever sees it from behind, where it was two pale sticks that grew and shrank.
+Three things made it a run, and none of them is speed: the foot goes further *behind* the hip and is kicked up there with its sole hanging; the hips drop and turn with
+the legs while the head stays level; the eye stands 0.8 m to the side, not on the spine. *Rule:* judge a body from where it is looked at (`scripts/stride.mjs` draws
+both views without a render; the gym now fails a run whose foot is not lifted behind).
+A knee over-folded only as the run set off: the body had come down on the other leg *after* the swinging foot's height was chosen. *Rule:* a bound
+between two parts is applied after both have been placed.
+
+## Leaves that hung on nothing, twice over, and a rock with no back (2026-12-23)
+A tuft floated in the open sky above a birch, and the first cause found was real but not the one in the picture. The *far* tree mesh dropped every limb past
+the first level and kept its leaves: `scripts/loose-leaves.mjs` found 57–59 % of a birch's far cards and three quarters of a spruce's more than half their own
+length from any wood. A limb that carries leaves is now always drawn (three sides, end to end). The tuft stayed. It was on a *near* tree: a leaf card is bent
+in the middle, the fade of a card seen edge-on asked each half for its own normal, and the lower half, with the twig on it, went while the upper stayed. The
+card's one normal is now carried in the vertex; the leaves go one at a time by their id and the twig last. *Rules:* measure, then look at the same pixels
+again before calling a fault fixed; a fade is decided for the whole thing that fades; a level of detail may drop what holds nothing up, never what does.
+
+A photographed rock *face* is a sheet. Two of them back to back stood on the lookout as a crag with daylight through it. *Rule:* a scan that stands free is a
+closed one: count its open edges before it is placed (a face belongs against a slope).
+
+A dither made to be averaged by the eye (interleaved gradient noise) combs anything it steers *along a ray*: the reflections in wet paving came out in diagonal
+bands on WebGL. *Rule:* a march's start and its lobe take white noise; ordered noise is for coverage.
+
+## Six switches are one switch (2026-12-23)
+Every relay did the same, so which to go to next was no question, and after the end one went out every five minutes to be counted. Each now gives something
+of its own (`relay.boon`), told as it wakes and kept in the menu. *Rule:* a thing to reach has to change what the player can do or knows; if two change
+the same thing, they are one thing in two places.
+
+## A time read inside a callback (2026-12-24)
+A shot's `act(s)` handed `P.touch` a callback that wrote down `s`: the second the touch *began*, not the one it lit the lamp, so the camera's move
+started a second in and jumped. *Rule:* a callback reads the clock from the state (`st.s`), never from the argument of the frame that made it.
+
+## What rides is all of it (2026-12-24)
+On a deck that moves, the walker's feet and its point were carried and its body's own eased height was not: put aboard fifty metres up, the body
+climbed after its feet for two seconds and came through the deck (the take-off began with a one-frame jump of three metres). And a landing was
+caught 0.6 m over a deck and set down in one frame. *Rule:* whatever keeps a place of its own between frames is moved with the platform; a catch
+is no wider than the fall of one frame. Print the body's height over its floor, frame by frame: it is one number and it says so at once.
+
+## Two maps that end in different places leave a band (2026-12-24)
+The ground's painted layers were read only on the mesh's fine rings (to 256 m) though the maps reach 320, and the far wood's paint came in from
+300 to 380 m: between them the land was bare turf, a lime band under a dark red wood, seen only from the air. Two guesses were wrong (the meadow's
+colour) before the layers' weights were printed at the spot: litter 0.75, and still green. *Rule:* a layer fades by where its own data ends, not by the
+mesh's rings, and what takes over is whole before that. When a colour is wrong, print the weights there first, then read who multiplies them by 0.
+
+## Before mending a step in the light, look for the line that means it (2026-12-24)
+The searchlight's mist fell a tenth for the frames a fault's arc was lit. It was taken for an arc pushing a lamp out of its place, "mended", pushed and
+told to the owner before a frame was drawn; the picture did not change. It is `63_glow.js`: a machine's own lamps stutter while its fault crackles
+(`l.power *= st`), as meant. *Rule:* log the value that changes (each lamp's power, frame by frame) before naming a cause, and call nothing mended until
+the same frames, drawn again, differ.
+
+## Two storms' clocks, one sky (2026-12-24)
+The airship's lightning and the valley's bolts each kept under three flashes a second; together, when their clocks met, five (267 windows in two hours of heavy
+rain). `lib/64_cloud.js` now leaves out a strike within a second of a bolt. *Rule:* what is limited for the viewer is limited over everything that does
+it at once, and counted there: play-check "a storm never flashes more than three times in a second".

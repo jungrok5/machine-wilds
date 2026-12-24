@@ -90,7 +90,10 @@ browser caches them; a phone and the `low` tier leave out the scans marked `heav
 - every model is placed from the box `fetch-assets.mjs` measured — stood in for props, bumped into — and is drawn
   from the frame its triangles and maps arrive, three models at a time. On arrival its maps are re-baked (two small
   passes) and its levels of detail are made (meshoptimizer, a few to a few tens of milliseconds a model: the one thing
-  that can cost a frame while you walk). The heavy ones come last; a download is given up when nothing has arrived
+  that can cost a frame while you walk). Which comes next is asked each time a place is free (`LR.models.wanted`): the
+  one whose largest placement fills most of the view from where the walker is; before anything is placed, the order of
+  the realm's own list, so what stands round the start is named first there. The surfaces come in the order the realm
+  asks for them, the ground first. The heavy ones come last; a download is given up when nothing has arrived
   for `?scanwait` seconds, not when it is long (a 45 MB tree on a slow line is slow, not lost);
 - only the foliage atlases (3–4 MB) are waited for: the trees' leaves are painted from them.
 Stills, films and `check.mjs` (`?render=1`) wait for everything, so they are the same every time; `?stream=0` makes

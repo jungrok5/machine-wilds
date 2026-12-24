@@ -55,6 +55,8 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
 - A film for social media is `node scripts/cut.mjs <realm> --ranges <cut.json>` (checks, parallel render, a frame audit of every shot, silent join with
   the card only at the end, an MP4 under X's 2:20 and 512 MB). A camera on a moving giant is written in its own frame
   with `node scripts/shot-at.mjs` and drawn with `render.mjs`; `?fault=4` shows every machine's faults often, live.
+- A job of more than half an hour (a film, a full audit) runs through `scripts/keep.sh` with a look every 25 minutes and an hourly scheduled
+  check: a quiet cloud session has its machine stopped, and what was running is gone (`references/FEEDBACK.md` "How to work").
 - Every link a piece of work was made from is its source: keep `references/SOURCE.md` and the README in step (Poly Haven; AnyMachine as a reference; the three motion-skills skills it grew from).
 - Work on a branch and **always finish with a PR to `main`**. Never push to `main`, never enable
   auto-merge. Merge your own PR (a merge commit through the API) only when every check has passed and it is `clean`: the owner's

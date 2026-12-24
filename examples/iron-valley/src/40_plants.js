@@ -19,7 +19,7 @@ V.plants = () => {
   const kinds = (x, z) => { const q = stand(x, z); return q < 0.43 ? [['spruce', 6], ['pine', 0.8]] : q < 0.57 ? [['spruce', 3], ['pine', 3], ['birch', 0.3]] : [['birch', 3], ['pine', 1.3], ['spruce', 0.8]]; };
   V.stand = stand;
   // heroes: the pines of the lookout, a great spruce over the hall, birches at the tarn
-  F.plant('pine', V.lookout.x + 7, V.lookout.z + 8, { scale: 1.35, hero: true, yaw: 1.1 }); F.plant('pine', V.lookout.x - 9, V.lookout.z + 3, { scale: 1.1, hero: true, yaw: 4.0 }); F.plant('spruce', V.hall.x - 19, V.hall.z + 6, { scale: 1.6, hero: true });
+  F.plant('pine', V.lookout.x + 7, V.lookout.z + 8, { scale: 1.35, hero: true, yaw: 1.1 }); F.plant('pine', V.lookout.x - 9, V.lookout.z + 3, { scale: 1.1, hero: true, yaw: 4.0 }); F.plant('spruce', V.hall.x - 25, V.hall.z + 9, { scale: 1.6, hero: true });      // (ten metres from the depot's relay: from four its boughs hid the lamp that says it is awake)
   F.plant('birch', V.tarn.x - 30, V.tarn.z - 10, { scale: 1.1 }); F.plant('birch', V.tarn.x - 33, V.tarn.z - 6, { scale: 0.9 }); F.plant('birch', V.tarn.x - 16, V.tarn.z + 24, { scale: 1.0 });      // (clear of the cranes' way, which rounds the bog to the south)
   // the wood
   F.scatter({ species: kinds, area: [-316, -316, 316, 316], spacing: 6.2, seed: 'wood', density: (x, z) => LR.sm(0.22, 0.75, V.woods(x, z)) * (0.5 + 0.45 * LR.sm(0.34, 0.66, LR.fbm(x * 0.04 + 4, z * 0.04 + 9, 2))) * (1 - 0.85 * glade(x, z)), avoid, scale: [0.95, 1.6] });

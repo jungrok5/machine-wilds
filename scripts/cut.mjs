@@ -67,6 +67,9 @@ if (!has('no-audit')) { const r = spawnSync('python3', [join(skill, 'scripts/fra
   // and LIFT1 in the long cut, 2026-12-04 — or a render that went on). FILM-QA asked for it before every join; now it is run
   const c = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), '--cut', ...order.map((n) => join(realm, 'out', name, n)), '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' });
   if (c.status) { console.error('cut audit failed: a SMEAR or a STEP above — open those frames at 100 % (FILM-QA.md), fix the source, draw those shots again'); process.exit(1); }
+  // and no more than three flashes in any second: a storm's lightning over the whole picture can bring on a seizure (WCAG 2.3.1)
+  const f = spawnSync('python3', [join(skill, 'scripts/flash-check.py'), ...order.map((n) => join(realm, 'out', name, n))], { stdio: 'inherit' });
+  if (f.status) { console.error('flash check failed: a shot flashes more than three times in a second (FILM-QA.md): slow the flashes at their source, draw it again'); process.exit(1); }
   console.log(`audit OK · ${clock()}`); }
 
 // 3. the cut, whole

@@ -227,16 +227,19 @@ from the machine's head to the walker's chest, and the land, a wall, a trunk or 
 dark halves how far they notice). Seen, it dies down again. Each relay awake makes the wings' charge last longer, and from `callAt`
 relays on the walker can call (Y, a pad's RB, or the menu): the nearest machine turns its head and answers, and a relay's
 `called(P, answer)` may use the call (the tarn's cells are charged by the Crane that answers).
+What a relay **gives** (`boon: { key, said, kind? }`, had for as long as it is awake; `LR.journey.boon(key)`): `voices` marks the nearest tape not yet heard, `tin` marks
+what is to be carried, `wake` fills the wings of a walker flying within 16 m of a flier of that kind, `stay` keeps a called machine by the walker for 75 s, `slow` doubles
+how long the machines of that kind look before they discharge, `throw` doubles how long a thrown call holds them. Give each relay a different one.
 Something to **carry**, and the machines it is for (`lib/86_tend.js`): `V.journey.tend = { title, tape, tin: { at, name, geo(g) }, units: [{ name, where }], done }`.
 What is carried shuts the wings (`P.load`; `LR.emit('heavy')` when the player tries) and slows the walk. Each unit named wants both its sides done, low on
-a leg, while it stands: `J.stands(unit)` is the seconds it will go on standing, at a stop of its round or beside the walker when called. Until then it squeals
+a leg, while it stands (beside one that walks, the prompt says to wait): `J.stands(unit)` is the seconds it will go on standing, at a stop of its round or beside the walker when called. Until then it squeals
 as it walks and is as wary as any; done (`J.tame(unit)`), it never discharges again. A discharge drops the tin where the walker stands. On its back
 the tin is an extra of the walker's body with `load: 'tin'`: drawn only while `P.load` is that.
 With three relays awake, a call made while a machine is watching is *thrown*: it sounds from somewhere else, and the watcher looks
 there (14 s before the next one). A relay with a `boot` hums as it comes up, and the nearest machine turns to it after three seconds.
 A machine that has the walker in its sight too long discharges; a second discharge within a minute shuts the walker down, and it
-starts again by the nearest relay that is awake. After the end a relay goes out every `lapse` seconds (300 unless the journey says
-otherwise), and the log counts how many have been woken again. `reset()` is what starting over forgets. A machine recorded during its `act` gets a star in the log.
+starts again by the nearest relay that is awake. After the end the glass names what is left to find, and a relay goes out now and then
+(every `lapse` seconds; unset, 1200 while something is left and 420 after), and the log counts how many have been woken again. `reset()` is what starting over forgets. A machine recorded during its `act` gets a star in the log.
 
 **Off the round** (`lib/48_mech_search.js`): a kind with `search: { stand, move, tight }` in its definition can leave its way to look at a place:
 `LR.mech.search(unit, { x, z }, { hold, then, fail })`; `unit.away` while it is gone. `tight` is how much tighter than its round's own tightest bend it may turn (0.6: the gym must still pass), `stand` is how far off it stops, `move` a move of its own to play

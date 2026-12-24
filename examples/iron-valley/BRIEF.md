@@ -73,7 +73,7 @@ surfaces: forest_leaves_03 (floor), mud_forest (earth), river_small_rocks, mossy
 deck), dirty_concrete and cracked_concrete (ruins), rusty_metal_02 (painted plate), rust_coarse_01 (bare plate),
 corrugated_iron_02 (sheets, containers) · objects: covered_car, concrete_road_barrier_02, old_tyre,
 rusted_wheel_rim_01, barrel_03, old_military_crate, metal_jerrycan, portable_generator, utility_box_01, boulder_01,
-rock_face_02, rock_moss_set_01 / 02, dead_tree_trunk, tree_stump_02, dry_branches_medium_01 · plants: fern_02,
+rock_moss_set_01 / 02, dead_tree_trunk, tree_stump_02, dry_branches_medium_01 · plants: fern_02,
 shrub_02, fir_sapling (heavy) · leaf atlases: fir_tree_01, pine_tree_01 twigs · trees: spruce, pine, birch at the
 water and the ways, brush. 101 MB (78 MB on a phone).
 

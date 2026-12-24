@@ -101,8 +101,35 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
   that opens on lightning (WS) is written in `audit-known.json` with `steps` / `cutin` ceilings after its frames are read —
   how to tell them apart: `shake` moves the whole picture ±2 px and back; a jerk moves it once, further, and holds.
 
+## The X cut's review (2026-12-24)
+
+Four things a contact sheet had passed three films running:
+- **The walker lost at its own moment** (take-off, lift, deck landing, relay): 25 px of grey on grey. For every shot, name what it is
+  about and find it at 320 px wide; if you have to look for it, the lens is wrong. A longer lens or the other side of it, not more light.
+- **Violet and green stains after a flash** (WS): the history's clamp kept a fixed slack in films, as large as a night picture. It is now a
+  share of what is there, in films as live. Look at the frame *after* every flash.
+- **A line of light broken by cloud far behind it** (RL): what is drawn before the clouds are joined is covered by them. Such a thing
+  draws in `LR.render.after`.
+- **A shot fighting its weather**: `fog: k`, `ev: k` and `lamp: false` belong to a shot (`lib/89_cine.js`): fog lit by a fire is milk (SNOW), and the
+  walker's lamp in the lens is a white disc.
+
+`trailer.mjs --keys --ranges <cut>` takes `--at` inside the cut's frames. Before, it took it over the whole shot, and a third of the keys
+reviewed were not in the film.
+
 ## What not to trust
 
 - A contact sheet, a downsized preview, or a single frame: they show composition, not faults.
 - "check OK" and "site check OK" on the high tier alone: run the lower tiers too (site-check does).
 - An agent's report: open its frames at 100 % yourself.
+- *(2026-12-24)* The storm's flash, looked at large: the cloud's underside was cut flat (its marching box ended above the ragged base); the sky over
+  the ridge stood black while the land's air flashed (the sky's cloud layer was laid over the lit sky afterwards: the flash now lights that layer);
+  the bolt was a white blob (its least width was reckoned for a wide lens). *Look at a flash's frames at 960 px or more, one by one: at contact-sheet
+  size a hole in the sky reads as a dark cloud.* And no more than half a second of black between two flashes, or after the last.
+- *(2026-12-24)* A flat lime patch in the wood under the airship's deck (WL): bare turf between the painted maps' edge and the far wood (LESSONS.md
+  "Two maps that end in different places"). *In a shot from the air, look at the ground 250–400 m out, at full size, for one flat colour with a hard edge.*
+- *(2026-12-24)* The crayfish's lamps swing round to the lens (C): from there the lit mist lies over the whole frame, pale and flat (median 0.16 → 0.28,
+  nothing near black left), and dark flecks of clear sky show between the leaves. The cut now ends as the light turns. *Look at the last frames of a shot with a
+  lamp in mist, and measure them: a contact sheet shows its middle.* Open: the lamp's air is not laid on the sky seen through leaves.
+- *(2026-12-24)* The storm (WS) flashed five times in its worst second over the whole sky: more than three is the line broadcasters and WCAG 2.3.1 draw for
+  photosensitive viewers. A burst in the cloud now has two or three flashes, 0.22–0.32 s apart (`lib/64_cloud.js`). *`scripts/flash-check.py` counts them, a shot's
+  folder or a finished MP4; `cut.mjs` runs it before the join. Never raise its line.*
