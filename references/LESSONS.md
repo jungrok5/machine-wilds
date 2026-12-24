@@ -1741,3 +1741,27 @@ the same frames, drawn again, differ.
 The airship's lightning and the valley's bolts each kept under three flashes a second; together, when their clocks met, five (267 windows in two hours of heavy
 rain). `lib/64_cloud.js` now leaves out a strike within a second of a bolt. *Rule:* what is limited for the viewer is limited over everything that does
 it at once, and counted there: play-check "a storm never flashes more than three times in a second".
+
+## A black slab that was a wet bank (2026-12-24)
+A black, hard-edged slab lay over the land by the ford and by the start. The pond's sheet was the first suspect: it did hang (300 m² over ground that was never
+under it, streams up to 2 m in the air), was cut back to its own pool, and the slab was still there. The water's shader paints the wet bank where land stands in front
+of the water near its level, and it did so for *any* land in front of a pool, a hillside 59 m nearer too. *Rule:* hide the mesh; if the fault goes with it, trace the
+fault's own pixel to what the eye should see there before blaming the geometry. A shader that shades what is in front of its mesh must ask how far below its level that lies.
+
+## Water knows its bed (2026-12-24)
+A pond was a disc at a level and a stream a ribbon at its centre's height: on sloping land both hang. *Rule:* fill a pond from its middle over the ground below its
+level; lay each row of a stream under its lower bank; count what still hangs (`LR.water`: metres of sheet over ground lower than its edge) in numbers, not by eye.
+
+## Steep ground is read from the side (2026-12-24)
+Layers laid from above stretch on a bank steeper than one in one. The ground turns its coordinates to the side there (`gSx`, `lib/70_render.js`), the seam ragged by noise.
+
+## A new verb is flown by hand before it is counted (2026-12-24)
+The test's bot flew every line both ways; the first try with a player's keys was in the crag beside the mast two seconds in, the camera pressed into the walker's back.
+*Rule:* `play-shots.mjs` with plain keys, no steering by code, and look at the pictures: a bot proves it can be done, not that it reads.
+
+## Ten additive cards are ten times as bright (2026-12-24)
+Two more tongues and fuller shapes turned the campfire's heart into a white hole. *Rule:* the gain of an additive sprite is set for all that overlap, at the brightest place.
+
+## A check that passed on yesterday's frames (2026-12-24)
+The flicker audit gave three shots exactly the figures of the last pull request: `trailer.mjs` goes on where a folder was left, so the audit had read frames of the build
+before. It clears each shot's folder now. *Rule:* a check draws what it judges; a figure identical to the last one to two places is a reason to look at the files' times.
