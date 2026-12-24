@@ -15,6 +15,6 @@ try {
   await p.evaluate(async ([view, act]) => { await window.__hold(); const LR = window.LR = window.realm.LR, P = window.P = LR.player; window.draw = LR.render.draw; LR.render.draw = () => {}; P.enabled = true; P.setView(view); new Function('LR', 'P', act)(LR, P); step(1); }, [opt('view', 'third'), opt('do', '')]);
   const keys = opt('keys', '').split(/\s+/).filter(Boolean).map((k) => { const [t, c] = k.split(':'); return { t: +t, code: c.replace('-', ''), down: c[0] !== '-' }; }), at = opt('at', '0').split(',').map(Number); let t = 0;
   for (const s of at) { const v = await p.evaluate(([t, s, keys, probe]) => { const dt = 1 / 30; while (t < s - 1e-6) { for (const k of keys) if (k.t >= t - 1e-6 && k.t < t + dt - 1e-6) document.body.dispatchEvent(new KeyboardEvent(k.down ? 'keydown' : 'keyup', { code: k.code, bubbles: true })); LR.render.draw = s - t < dt * 3.5 ? draw : () => {}; step(dt, dt); t += dt; } LR.render.draw = () => {}; return [t, probe ? JSON.stringify(new Function('LR', 'P', `return (${probe})`)(LR, P)) : '']; }, [t, s, keys, opt('probe', '')]);
-    t = v[0]; await p.screenshot({ path: join(out, `p_${s.toFixed(2)}.jpg`), type: 'jpeg', quality: 90 }); console.log(s.toFixed(2), v[1]); }
+    t = v[0]; await p.screenshot({ path: join(out, `p_${s.toFixed(2)}.jpg`), type: 'jpeg', quality: 90, timeout: 180000 }); console.log(s.toFixed(2), v[1]); }
 } finally { await b.close(); }
 process.exit(bad);
