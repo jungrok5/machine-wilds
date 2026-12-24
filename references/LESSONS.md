@@ -1765,3 +1765,14 @@ Two more tongues and fuller shapes turned the campfire's heart into a white hole
 ## A check that passed on yesterday's frames (2026-12-24)
 The flicker audit gave three shots exactly the figures of the last pull request: `trailer.mjs` goes on where a folder was left, so the audit had read frames of the build
 before. It clears each shot's folder now. *Rule:* a check draws what it judges; a figure identical to the last one to two places is a reason to look at the files' times.
+
+## Every beam ended where the sky began (2026-12-24)
+A lamp in night mist lit the trees yellow and left the sky beside them dark blue. The air pass lays the lamps' light on sky pixels too, but the sky's cloud layer is
+drawn over the lit sky afterwards and covered it (the lightning had failed the same way). `LR.chunk.lampair` (`litAir`: lamps, fires, the searchlight) is now read by both, times the
+cloud's cover. With it the whole sky went pale and brown to an eye standing in the beam: off the lens the light is now weaker and deeper in the lamp's own colour, by how
+far the eye stands inside the cone; a beam seen from the side is as it was. Porter 1's head at 11 m, 23:00 in mist: near black 0.06 → 0.11, median 0.134 as before.
+*Rule:* what is laid over the sky afterwards covers every light that was in front of it: list them all, not the one that was reported.
+
+## A menu a pad could open and not use (2026-12-24)
+Start opened it; nothing in it answered a pad. The check asked only that the walk stood still under it. *Rule:* for each way of playing (keys, pad, thumb), a check goes
+through the whole of every screen that way and changes something there.
