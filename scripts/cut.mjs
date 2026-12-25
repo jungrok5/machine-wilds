@@ -12,19 +12,24 @@
 //      every frame), enlarged to --w, and encodes out/<name>-1080p.mp4 for X, Threads and Facebook (H.264 high, yuv420p,
 //      faststart, crf 21: about 15 Mb/s); --sheet adds out/<name>-sheet.jpg, a still every 5 s, to look over before posting
 // --plan prints the lists and stops (nothing built or drawn).
+// --try [24]: before the long render, that many frames from the middle of every shot, read for a step and a tremble (tremble.py) and laid
+//      out at 100 % (near.py, out/<name>-try-near.jpg); nothing is joined.  Each shot also draws 24 frames it does not keep.
 // X takes up to 2:20 and 512 MB: the cut's frames plus the 4 s card must stay under 140 s (it stops before drawing if not).
 // Nothing it writes is committed (out/ is ignored).  A night of rendering on a CPU: about 6 s a frame at 1440x810.
-import { readFileSync, writeFileSync, existsSync, statSync, renameSync, readdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, renameSync, readdirSync, rmSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), skill = resolve(here, '..');
 const args = process.argv.slice(2), has = (k) => args.includes('--' + k), opt = (k, d) => { const i = args.indexOf('--' + k); return i > -1 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
-const realm = resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.'), rangesFile = opt('ranges'), name = opt('name', 'social'), groups = +opt('groups', 4), size = opt('size', '1440x810'), w = opt('w', '1920');
+const realm = resolve(args[0] && !args[0].startsWith('--') ? args[0] : '.'), rangesFile = opt('ranges'), name = opt('name', 'social') + (has('try') ? '-try' : ''), groups = +opt('groups', 4), size = opt('size', '1440x810'), w = opt('w', '1920');
 if (!rangesFile) { console.error('usage: node scripts/cut.mjs <realm-dir> --ranges <cut.json> [--name social] [--groups 4] [--size 1440x810]'); process.exit(1); }
 if (!existsSync(join(realm, 'trailer.mjs'))) { console.error('no trailer.mjs in ' + realm + ' (the realm draws its shots with it)'); process.exit(1); }
-const ranges = JSON.parse(readFileSync(resolve(rangesFile), 'utf8')), order = Object.keys(ranges), frames = order.reduce((a, k) => a + ranges[k][1] - ranges[k][0], 0), secs = frames / 24 + 4;
+const ranges = JSON.parse(readFileSync(resolve(rangesFile), 'utf8')), order = Object.keys(ranges), TRY = has('try') ? Math.max(14, +opt('try') || 24) : 0;
+// --try [frames]: before the long render, that many frames from the middle of every shot (into out/<name>-try, drawn afresh each time), read for a step or a tremble; nothing is joined
+if (TRY) for (const k of order) { const [a, b] = ranges[k], m = Math.max(a, Math.floor((a + b - TRY) / 2)); ranges[k] = [m, Math.min(b, m + TRY)]; if (!has('plan')) rmSync(join(realm, 'out', name, k), { recursive: true, force: true }); }
+const frames = order.reduce((a, k) => a + ranges[k][1] - ranges[k][0], 0), secs = frames / 24 + 4;
 console.log(`${order.length} shots · ${frames} frames · ${(frames / 24).toFixed(1)} s + 4 s card = ${secs.toFixed(1)} s`);
 if (secs > 140 && !has('long')) { console.error('over X\'s 2:20 (140 s): shorten the cut, or --long for a film that is not for X'); process.exit(1); }
 const pass = [].concat(opt('q') ? ['--q', opt('q')] : [], has('webgpu') ? ['--webgpu'] : []);      // the tier and the backend, handed to trailer.mjs (as film-audit.mjs does)
@@ -57,6 +62,9 @@ const draw = (list) => new Promise((done) => { let tries = 0, t0; const go = () 
 console.log(lists.map((l, i) => `  list ${i + 1}: ${l.shots.join(',')} (${l.n} frames)`).join('\n'));
 const codes = await Promise.all(lists.map(draw)); if (codes.some((c) => c)) { console.error('a list did not finish: run again (drawn frames are kept)'); process.exit(1); }
 console.log(`drawn · ${clock()}`);
+
+if (TRY) { const at = order.map((n) => join(realm, 'out', name, n)); const c = spawnSync('python3', [join(skill, 'scripts/frame-audit.py'), '--cut', ...at, '--known', join(realm, 'audit-known.json')], { stdio: 'inherit' }); spawnSync('python3', [join(skill, 'scripts/tremble.py'), ...at], { stdio: 'inherit' });
+  const sheet = join(realm, 'out', name + '-near.jpg'); spawnSync('python3', [join(skill, 'scripts/near.py'), sheet, ...at], { stdio: 'inherit' }); console.log(`${c.status ? 'try FAILED: a STEP or a SMEAR above, mend it before the long render' : 'try OK: look at the sheet, then draw the whole'} · ${clock()}`); process.exit(c.status ? 1 : 0); }
 
 // 2b. frame audit (references/FILM-QA.md): every shot's frames, three at a time, for what flickers between them — a fault a
 // contact sheet cannot show.  A shot that fails stops the cut before it is joined (--no-audit skips it; the report and the

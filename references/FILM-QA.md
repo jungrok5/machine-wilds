@@ -134,4 +134,5 @@ reviewed were not in the film.
   photosensitive viewers. A burst in the cloud now has two or three flashes, 0.22–0.32 s apart (`lib/64_cloud.js`). *`scripts/flash-check.py` counts them, a shot's
   folder or a finished MP4; `cut.mjs` runs it before the join. Never raise its line.*
 - *(2026-12-25)* A still, low camera beside a file of small machines trembled by a third of a pixel, five times a second: thirty small footfalls, not one great one. *`--cut` calls it a STEP;
-  the shot takes `shake: 0` (LESSONS.md "A file of small machines makes a still camera tremble"), never a ceiling in `audit-known.json`.* `cut.mjs` now audits as many shots at once as it draws.
+  the shot takes `shake: 0` (LESSONS.md "A file of small machines makes a still camera tremble"), never a ceiling in `audit-known.json`.* `cut.mjs` now audits as many shots at once as it draws,
+  and `cut.mjs --try` finds such a tremble before the long render (`tremble.py`: 0.30 px up and down with the shake, 0.00 without).

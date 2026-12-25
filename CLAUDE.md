@@ -7,6 +7,7 @@ walkable, ruined, overgrown world in the browser where giant walking machines ke
 (pushes to `main` deploy it), served at <https://wilds.num2323.com/> (`docs/CNAME`; the name is a DNS-only CNAME to `jungrok5.github.io` on
 Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `analytics` (the site's public beacon token). Moved here with its history from <https://github.com/jungrok5/motion-skills>.
 
+- **Start with `references/NEXT.md`**: where the work stands, what to do next, the order of a piece of work and of a film, the traps of the cloud machine. Rewrite it at the end of a session, in the same PR.
 - **Read `references/FEEDBACK.md` before any change**: the owner's notes, kept as standing rules. Every new note from
   the owner goes into it in the same PR that acts on it (a rule, its date, the words it came from); its trap, if any,
   into `references/LESSONS.md`; a rule a machine can check into `gym.mjs` or `check.mjs`. A tool written to do the job

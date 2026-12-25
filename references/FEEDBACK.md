@@ -19,6 +19,10 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **Before a full film render, ask the owner and wait for a yes** (2026-11-28, "전체랜더전에 컨펌받아"): show the cut
   first — the shot list with lengths and a key-frame sheet (or short low-resolution previews) — say how long the render
   will take, then wait. Key frames, tests and previews need no yes; the long render does.
+- **A film is made last**, when nothing that shows will change any more (2026-12-25: "개선을 계속할거면 영상만드는건 멈추는게 맞지않나? 다시 영상찍어야하는데"). When
+  more work on the picture is coming, stop the render or do not start it; say which of the two it is. An older film is not filmed again for small changes.
+- **A session ends with everything handed on** (2026-12-25: "머지할거 머지하고 세션에 남아있는 교훈이나 도구 있음 다음새샨 쓸수 있게 정리해줘"): what passes is
+  merged, the scratch folder is read for tools worth keeping (made general, tried, listed in `SKILL.md`), traps go into `LESSONS.md`, and `references/NEXT.md` is rewritten.
 - **Do not wait idle on a render**: a render runs in the background while the rest is done ("렌더링 기다리는동안
   나머지하면 되잖아"). Long jobs: check the scripts that start them (a list read with `while read` drops its last line
   when the file has no newline at the end — that cost two hours once; `scripts/cut.mjs` splits its lists itself).
