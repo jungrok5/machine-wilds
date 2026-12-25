@@ -1780,3 +1780,28 @@ through the whole of every screen that way and changes something there.
 ## A standing loop that is not a whole number of breaths jumps (2026-12-24)
 A second move gave the turtle at its post a loop of 119 s on a breath of 20 s: its shell jumped 160 mm where the loop closed (`gym.mjs` found it). `u.loop` is now rounded
 up to whole breaths. *Rule:* anything that repeats is built from whole periods of everything that swings inside it.
+
+## Noise drawn out one way is wood (2026-12-25)
+The ninth reviewer took the machines' plates for painted timber and their lenses for sawn logs. The wear ran in long streaks along each plate (grain), and the glass had rings
+about its middle (a log end). *Rule:* run-down stains fall with gravity and start at something; scuffs go every way; a chip is a share of its plate, not of the noise; a lens is
+fluted or plain, never ringed.
+
+## A rounded box's normal slides noise laid in the world (2026-12-25)
+Rust on a flat plate came out in stripes a metre long. The noise was read along the normal, and a softened box's normal turns by a degree or two across a face: far from the
+origin that is metres of slide. Painted plates now take the face's own normal from the derivatives of its position. *Rule:* a world-space read is offset only by what is constant over the face.
+
+## A way levelled over a brook buries it (2026-12-25)
+The machines' ways are pressed level into the land after the streams are cut, so the brook ran dry where a way crossed. `L.recarve` cuts the beds again after the ways and before the
+feet are planned; `scripts/water-rows.mjs` prints, row by row, where a stream carries water. The gym then failed on two crossings (footfalls on a bank too steep for the ball joint): the
+banks were laid back and those two kinds may look further for a footing (`adjust`), the limits untouched.
+
+## A photograph stretched over a card five times its size (2026-12-25)
+Near spruce were fused paddles: one scanned twig, about 25 cm long, filled a card more than a metre wide. The same twig is now stamped at its own size, one a side at each joint. The first
+try laid many small twigs on the card: right at one metre, but lace at fifteen, and the wood looked like oak. *Rule:* judge a leaf card alone first (`scripts/leaf-cards.mjs`, half
+a minute, with its coverage), then at one metre and at fifteen. The spruce hangs right at 0.19 covered; at 0.28 and over it was lace.
+
+## Low plants laid flat under snow are stamps in it (2026-12-25)
+Winter lays the ferns down, and snow lay on them as well: grey fern shapes printed on a white field. Under snow most are now gone and one in six stands up out of it, brown.
+
+## A leaf turned over is not a leaf in the dark (2026-12-25)
+Hand-built grass and ivy were half black: a back face flipped its normal away from the light. Leaves flagged FOLIAGE are lit as the clump they are in, whichever side is seen, and let some light through.
