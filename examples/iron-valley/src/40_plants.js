@@ -7,7 +7,9 @@ V.plants = () => {
   const clear = (x, z, pad = 0.9) => { for (const s of W.solids) { if (s.mech || s.y0 !== undefined) continue; if (s.r !== undefined) { if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return false; } else { const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c; if (Math.abs(lx) < s.hx + pad && Math.abs(lz) < s.hz + pad) return false; } } return true; };
   const onDeck = (x, z) => V.deck && Math.abs(x - V.deck.x) < V.deck.w / 2 + 2.5 && z > V.viaduct.piers[0] - 8 && z < V.viaduct.piers[5] + 8;
   const spots = V.relaySpots(), tapes = V.tapeSpots(), relay = (x, z) => spots.some((s) => Math.hypot(x - s.x, z - s.z) < 4.5) || tapes.some((s) => Math.hypot(x - s.x, z - s.z) < 1.6);      // (the yard's stood behind a spruce)
-  const avoid = (x, z) => wet(x, z) || relay(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
+  // the fifth woodlouse lies in the open, and between it and its kind there is room for a thing two metres wide and somebody walking ahead of it
+  const lane = (x, z) => V.laneDist(x, z) < 2;
+  const avoid = (x, z) => wet(x, z) || lane(x, z) || relay(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
   // the young broadleaf is a quiet green, not lime: three-quarters of the stock birch's (and brush's) saturation and value
   F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6;
   // … and hung with more and smaller sprays, with air between their leaves: large ones read as torn sheets close to

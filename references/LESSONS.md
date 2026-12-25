@@ -1809,3 +1809,24 @@ Hand-built grass and ivy were half black: a back face flipped its normal away fr
 ## A check that asks near one of a flock is asked near them all (2026-12-25)
 "Sixty metres from the Kite the wake fills nothing" failed one run and passed the next: the five fly in line, and the place sixty metres beside the first was ten from another.
 The game was right. The place is now sixty metres over all of them. *Rule:* a check that passes the second time has not passed: have it say what it saw, then find out.
+
+## A machine that goes where it is led (2026-12-25)
+`48_mech_follow.js` steps as it goes, and the gym found what no eye did. A state that is on or off (gathering, resting, frightened) read straight into the body's height moved it four centimetres in
+one frame: 8 m/s². Every such state now goes through a damped value of its own. Feet turned over with the body folded through their hips until they were drawn in while it rolls over its edge. And a line
+laid beside a way, on the inner side, runs backwards in a bend tighter than its distance: the machine stood there turning until the point it goes for was five metres on instead of two.
+The page reads the engine's files by name and the gym read them in a list of its own: a hook round `M.cmd` worked in the gym and was overwritten in the page, where the test passed on the wrong
+machine and only the picture showed nobody there. The gym's list is in the page's order now.
+*Rule:* a walk that is not planned is audited like one that is, over the realm's own land, and from more than one hour of the round.
+
+## A machine that lies on its back is not audited as one that walks (2026-12-25)
+The whole-realm check failed on the fifth Woodlouse, "a knee 3 cm under the ground, no foot down": in the page it was lying where the walker finds it, and the audit of the planned walk measured that pose.
+The gym had passed, for it never loads the task. *Rule:* a unit with two walks is judged on both, each by its own rules, and in the page as well as in Node (`check.mjs` sets the led state aside, then runs `M.auditFollow`).
+
+## Fallen things lie on two heights, not one (2026-12-25)
+Logs were set down by the height under their middle and a random yaw, and stood out of a slope into the air. What is longer than 1.2 m now reads the land under both ends and leans with it (`MD.scatter`).
+
+## A file of small machines makes a still camera tremble (2026-12-25)
+The fifth's film failed the step audit in five shots of seven: 41 steps, up to 2.47×. Every footfall is carried to the camera; thirty legs of a tonne or two, a few metres from a lens that moves
+60 cm in seven seconds, sum to a jitter of 0.3–0.4 px up and down, five times a second. It has no weight in it, as one giant's step has. Not an exception in `audit-known.json`: the shot says `shake: 0`
+(`lib/89_cine.js`), and the same frames drawn again have no step. *Rule:* a shot with a camera that hardly moves and small machines near it is drawn with `shake: 0`; keep the shake for a giant's step.
+Test twenty frames of such a shot with `frame-audit.py --cut` before the long render: this one cost it five shots drawn twice.

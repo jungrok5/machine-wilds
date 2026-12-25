@@ -2,9 +2,9 @@
  "name": "a browser open-world game (machine-wilds: giant walking machines in a ruined, overgrown valley; WebGL 2 / WebGPU)",
  "goal": 9.5,
  "reference": {
-  "10": "a shipped AAA open-world game of the first rank (Horizon Forbidden West, Death Stranding 2), not \"good for a browser\"",
+  "3": "a tech demo",
   "5": "a solid independent game",
-  "3": "a tech demo"
+  "10": "a shipped AAA open-world game of the first rank (Horizon Forbidden West, Death Stranding 2), not \"good for a browser\""
  },
  "hidden": "references/SCORECARD.md below \"## Scores\", references/score.json, references/LESSONS.md, and any score folder that is not yours",
  "look": [
@@ -110,11 +110,11 @@
      "why": "broadleaf crowns are torn sheets with holes; the shrub at the lens is crumpled paper; trunks meet the soil in a clean cut"
     },
     "light": {
-     "v": 5.0,
+     "v": 5,
      "why": "backlit trees go cream; dusk and night near black; rain changes surfaces little"
     },
     "build": {
-     "v": 6.0,
+     "v": 6,
      "why": "up close: bare planes, one rust, blobs for brush"
     },
     "motion": {
@@ -127,7 +127,7 @@
      "why": "small, plain, unreadable at dusk; no gesture at a relay"
     },
     "sound": {
-     "v": 6.0,
+     "v": 6,
      "why": "placement measured, nobody has listened; few takes of some kinds",
      "p": true
     },
@@ -136,7 +136,7 @@
      "why": "six identical presses, no obstacle, no consequence, no reward"
     },
     "glass": {
-     "v": 6.0,
+     "v": 6,
      "why": "a red alarm that means nothing; lines overlap on a phone; no remapping, no text size"
     },
     "steady": {
@@ -177,12 +177,12 @@
      "why": "crude body, no gesture at a relay"
     },
     "sound": {
-     "v": 6.0,
+     "v": 6,
      "why": "nobody has listened",
      "p": true
     },
     "todo": {
-     "v": 5.0,
+     "v": 5,
      "why": "tasks differ, a call, an end; two were mostly waiting, the call had no use"
     },
     "glass": {
@@ -202,7 +202,7 @@
    "scorer": "an independent reviewer",
    "scores": {
     "land": {
-     "v": 5.0,
+     "v": 5,
      "why": "far peaks are flat white pyramids; the water meets gravel in a hard edge; bare mounds in the middle distance; the tread repeats on the wet road"
     },
     "plants": {
@@ -252,7 +252,7 @@
    "scorer": "an independent reviewer",
    "scores": {
     "land": {
-     "v": 6.0,
+     "v": 6,
      "why": "the hall floor and the wet deck repeat like a waffle; the barriers carry the same chips"
     },
     "plants": {
@@ -260,7 +260,7 @@
      "why": "near conifers are flat sprays on bare branches; snow on them lies in worms"
     },
     "light": {
-     "v": 6.0,
+     "v": 6,
      "why": "shade by day crushed to black (59 % of a Porter under the trees); clouds with hard edges"
     },
     "build": {
@@ -272,7 +272,7 @@
      "why": "no clip shows a full stride or a recovery"
     },
     "walker": {
-     "v": 6.0,
+     "v": 6,
      "why": "from behind a dark box on two sticks; folded wings smear at a run"
     },
     "sound": {
@@ -281,7 +281,7 @@
      "p": true
     },
     "todo": {
-     "v": 5.0,
+     "v": 5,
      "why": "walk and press R; one threat, and it costs little; no reason to come back"
     },
     "glass": {
@@ -289,7 +289,7 @@
      "why": "the danger warning never showed; words over the open menu"
     },
     "steady": {
-     "v": 6.0,
+     "v": 6,
      "why": "no real card, no hour-long run"
     }
    },
@@ -363,7 +363,7 @@
      "why": "rain is one flat blue-grey; 07:00 reads as mid-morning"
     },
     "build": {
-     "v": 7.0,
+     "v": 7,
      "why": "the Crane's openings and a lamp half sunk in its skin; stippled shadow on the foot"
     },
     "motion": {
@@ -430,7 +430,7 @@
      "p": true
     },
     "todo": {
-     "v": 6.0,
+     "v": 6,
      "why": "the spine is marker, R, next marker"
     },
     "glass": {
@@ -480,7 +480,7 @@
      "p": true
     },
     "todo": {
-     "v": 6.0,
+     "v": 6,
      "why": "nearly one verb: walk to the marker, press R"
     },
     "glass": {
@@ -488,7 +488,7 @@
      "why": "labels lie over one another; the menu is one long scroll"
     },
     "steady": {
-     "v": 7.0,
+     "v": 7,
      "why": "no real card; scans still arriving during play",
      "p": true
     }
@@ -501,7 +501,7 @@
    "scorer": "an independent reviewer",
    "scores": {
     "land": {
-     "v": 6.0,
+     "v": 6,
      "why": "the brook breaks off and is milky mint; litter of one leaf size, grass islands cut hard; the ruins bare of growth"
     },
     "plants": {
@@ -517,7 +517,7 @@
      "why": "metal reads as painted timber, lenses as sawn logs; relay masts crude"
     },
     "motion": {
-     "v": 7.0,
+     "v": 7,
      "why": "planted and weighty, but no foot leaves a mark, and its dust is a blue-grey puff sliding off",
      "p": true
     },
@@ -527,7 +527,7 @@
      "p": true
     },
     "sound": {
-     "v": 7.0,
+     "v": 7,
      "why": "read from the log, not heard",
      "p": true
     },
@@ -537,7 +537,7 @@
      "p": true
     },
     "glass": {
-     "v": 7.0,
+     "v": 7,
      "why": "tiny type; a compass with some fifteen marks without names",
      "p": true
     },
@@ -548,6 +548,131 @@
     }
    },
    "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-25",
+   "build": "main at a4a11f3",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 6,
+     "why": "faceted cliff at (95,35), logs hanging in air, white puddle outlines",
+     "evidence": "rnd/shot-1, rnd/shot-7, rnd/shot-11, pl/shot-5"
+    },
+    "plants": {
+     "v": 6.5,
+     "why": "birch feet a black stencil, near spruce coarse under snow, crowns lollipops from the air",
+     "evidence": "rnd/shot-5, rnd/shot-6, pl/shot-14"
+    },
+    "light": {
+     "v": 6.5,
+     "why": "a shaded wood at 9 h crushed, snow a flat sheet, the brook in rain a grey slab",
+     "evidence": "rnd/shot-12, pl/shot-8, pl/shot-1"
+    },
+    "build": {
+     "v": 7,
+     "why": "first rate at 10 m; at 3 m saw-tooth paint edges, blank plates",
+     "evidence": "m1/cray-head3, m1/porter-3, m1/ridge-head"
+    },
+    "motion": {
+     "v": 7.5,
+     "why": "planted, no pop; no full stride seen",
+     "evidence": "c/cray2.jpg, c/turtle.jpg, gym log",
+     "p": true
+    },
+    "walker": {
+     "v": 7,
+     "why": "reads as a character; the landing is weak",
+     "evidence": "play/line/p_3.80, c/land.jpg",
+     "p": true
+    },
+    "sound": {
+     "v": 6.5,
+     "why": "not heard: short beds, single tracks, tapes are text only",
+     "evidence": "code read",
+     "p": true
+    },
+    "todo": {
+     "v": 6.5,
+     "why": "varied relays, tapes and lines in one small valley with thin stakes",
+     "evidence": "code read, play",
+     "p": true
+    },
+    "glass": {
+     "v": 7.5,
+     "why": "map, log, remap; a GitHub button and a scan counter in play",
+     "evidence": "c/menu.jpg",
+     "p": true
+    },
+    "steady": {
+     "v": 6.5,
+     "why": "no page error; no frame rate measured",
+     "evidence": "run logs",
+     "p": true
+    }
+   },
+   "faults": [
+    {
+     "category": "light",
+     "what": "WebGPU draws a day scene at about half the brightness (one shot; to be confirmed)",
+     "where": "cam=-150,118,60,2;tod=12;wx=clear",
+     "evidence": "t_gpu/shot-1 against pl/shot-2"
+    },
+    {
+     "category": "land",
+     "what": "a faceted cliff with stretched rock where the tarn's outflow is cut",
+     "where": "cam=84,29,119,-14 and cam=95,14,180,0",
+     "evidence": "rnd/shot-11, m1/wall-side"
+    },
+    {
+     "category": "land",
+     "what": "fallen logs stand out of a slope into the air",
+     "where": "cam=157,173,45,0 and cam=-123,107,6,-5",
+     "evidence": "rnd/shot-1, rnd/shot-7"
+    },
+    {
+     "category": "light",
+     "what": "a shaded wood by day is crushed: 70 % of the frame near black",
+     "where": "cam=-63,99,152,-5;tod=9;wx=haze",
+     "evidence": "rnd/shot-12"
+    },
+    {
+     "category": "build",
+     "what": "at arm's length chipped paint has saw-tooth edges, long tubes are faceted, large plates blank",
+     "where": "Crayfish, Turtle, Porter, Woodlouse at 3 m",
+     "evidence": "m1/cray-head3, m1/turtle-head3, m1/porter-3, m1/wood-3"
+    },
+    {
+     "category": "light",
+     "what": "snow is an even sheet: no drifts, none on the containers",
+     "where": "cam=96,-90,0,0;wx=snow",
+     "evidence": "pl/shot-8, rnd/shot-6"
+    },
+    {
+     "category": "land",
+     "what": "white lines round every puddle and an opaque brook in rain",
+     "where": "cam=62,8,350,-6;wx=rain",
+     "evidence": "pl/shot-5"
+    },
+    {
+     "category": "plants",
+     "what": "birch feet are a hard black stencil",
+     "where": "cam=36,106,100,-5",
+     "evidence": "rnd/shot-5, m1/wall-noon"
+    },
+    {
+     "category": "plants",
+     "what": "from the air the wood is round crowns on sticks over smeared soil",
+     "where": "cam=0,0,40,-12;up=120",
+     "evidence": "pl/shot-14, m1/kite-12"
+    },
+    {
+     "category": "walker",
+     "what": "sparks before the feet touch and no bend seen in the first frames of a landing; labels on its head",
+     "where": "a landing from the wings",
+     "evidence": "c/land.jpg"
+    }
+   ]
   }
  ]
 }
