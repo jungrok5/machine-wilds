@@ -14,11 +14,13 @@ const args = process.argv.slice(2), dir = args[0], has = (k) => args.includes('-
 const [W, H] = (opt('size') || '960x540').split('x').map(Number), FPS = 24, out = dir + '/out/' + (opt('out') || 'cine'), QX = '&' + (/(^|&)q=/.test(opt('q') || '') ? opt('q') : 'q=high&tierx=shadow:1024' + (opt('q') ? '&' + opt('q') : '')) + (has('webgpu') ? '&gpu=webgpu' : '');      /* (without ?q= a page with no GPU picks the medium tier: say which) */ mkdirSync(out, { recursive: true });
 // the shots, their order and the frames of each that are in the cut come from the page (src/82_trailer.js); here only for --join
 let ORDER = [], RANGE = {}, TITLE = null;
+// the address drawn into a film is the owner's account alone, never a repository (references/FEEDBACK.md): checked before the first frame and again at the join
+const addressOk = (t) => { if (t && t.repo && !/^github\.com\/[\w-]+$/.test(t.repo)) { console.error(`the film's address is "${t.repo}": the account alone goes into a picture (github.com/<account>), title.repo in src/82_trailer.js, or in ${cutFile} for a film already drawn`); process.exit(1); } };
 const only0 = opt('only') ? opt('only').split(',') : null, cutFile = out + '/cut.json';
-// --join: the cut's frames → out/cine[-silent].mp4, with a card before and after (the work's name and where it lives), the
-// repository's name small at the foot of every frame, the sound unless --mute.  --w 1920 (the picture is enlarged with a sharp
+// --join: the cut's frames → out/cine[-silent].mp4, with a card before and after (the work's name and the owner's address), the
+// same address small at the foot of every frame, the sound unless --mute.  --w 1920 (the picture is enlarged with a sharp
 // filter: a player's own enlarging is what makes a small film look soft)
-if (has('join')) { if (!existsSync(cutFile)) { console.error('no cut.json in ' + out + ' yet: run --dry, --sound or a render first'); process.exit(1); } const c = JSON.parse(readFileSync(cutFile, 'utf8')); ORDER = c.order; RANGE = c.range; TITLE = c.title || {};
+if (has('join')) { if (!existsSync(cutFile)) { console.error('no cut.json in ' + out + ' yet: run --dry, --sound or a render first'); process.exit(1); } const c = JSON.parse(readFileSync(cutFile, 'utf8')); ORDER = c.order; RANGE = c.range; TITLE = c.title || {}; addressOk(TITLE);
   const OW = +(opt('w') || 1920), OH = Math.round((OW * H) / W / 2) * 2, HEAD = has('nohead') ? 0 : 2.8, TAIL = 4.0, mute = has('mute'), ff = (a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'inherit' }); if (r.status) { console.error('ffmpeg failed'); process.exit(1); } };
   { const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: OW / 960 });      // the cards, drawn by the browser (it has the letters)
     const card = (rows) => `<body style="margin:0;background:#07090b;color:#e9e4d6;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif">${rows}</body>`;
@@ -38,7 +40,7 @@ const browser = await chromium.launch({ args: ['--allow-file-access-from-files',
 page.on('pageerror', (e) => console.log('ERR', e.message));
 await page.goto(pathToFileURL(dir + '/index.html').href + `?render=1&w=${W}&h=${H}&frames=2&hud=0&torch=1${QX}${sound ? '&sound=1' : ''}`, { waitUntil: 'commit', timeout: 0 });
 for (const t0 = Date.now(); ;) { const s = await page.evaluate(() => [window.READY === true, window.FAILED || null]); if (s[1]) throw new Error(s[1]); if (s[0]) break; if (Date.now() - t0 > 400000) throw new Error('never ready'); await new Promise((r) => setTimeout(r, 1000)); } console.log('ready');
-const INFO = await page.evaluate(() => window.realm.cine.info()); if (!INFO) throw new Error('the realm declares no film (LR.start({ cine }))');
+const INFO = await page.evaluate(() => window.realm.cine.info()); if (!INFO) throw new Error('the realm declares no film (LR.start({ cine }))'); addressOk(INFO.title);
 ORDER = INFO.order; RANGE = INFO.range; if (opt('ranges')) { const R2 = JSON.parse(readFileSync(opt('ranges'), 'utf8')); ORDER = Object.keys(R2); RANGE = Object.assign({}, RANGE, R2); INFO.order = ORDER; INFO.range = RANGE; }      /* --ranges cut.json: { shot: [from, to] } in order — a shorter cut, only its frames drawn */
  writeFileSync(cutFile, JSON.stringify(INFO)); const only = only0 || ORDER;
 await page.evaluate(() => { window.realm.filmStart(24); window.realm.LR.player.stopTour(); window.realm.LR.wx.set({ auto: false }); window.cine = window.realm.cine; });
