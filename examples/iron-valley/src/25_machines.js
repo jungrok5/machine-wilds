@@ -88,7 +88,7 @@ V.machines = () => {
     palette: { shell: LV.oxide, rust: LV.rust, frame: LV.oxideDark, dark: LV.dark, casing: LV.cream, paint: LV.ochre, joint: LV.joint },
     limbs: [...jaraLegs, ...jaraLegs.map(M.mirror)], neck: { at: [5.3, -0.2, 0], links: [[1.5, 10], [1.3, 3]] }, head: { len: 2.2 },
     extras: [{ name: 'tail', type: 'lag', parent: 'body', at: [-5.5, -0.4, 0], dir: [-1, -0.2, 0], len: 2.2, lag: 0.5, gain: 1.2, maxDeg: 18 }],
-    gait: { cycle: 7.0, duty: 0.8, stride: 2.5, lift: 0.65, pattern: 'lateral', crouch: 0.1, dip: 0.14, dipTime: 1.0, sway: 0.3, roll: 1.4, nod: 0.6, yaw: 1.2, footPitch: 8, toeCurl: 14, neckRock: 1.5, neckSway: 5, follow: [0.7, 0.5], smooth: 0.6, footTilt: 26, settle: 0.3, settleTime: 1.6, gather: 3, gatherDip: 0.3, gatherBack: 0.3, wade: 1.8, reachMax: 0.93 },
+    gait: { cycle: 7.0, duty: 0.8, stride: 2.5, lift: 0.65, pattern: 'lateral', crouch: 0.1, dip: 0.14, dipTime: 1.0, sway: 0.3, roll: 1.4, nod: 0.6, yaw: 1.2, footPitch: 8, toeCurl: 14, neckRock: 1.5, neckSway: 5, follow: [0.7, 0.5], smooth: 0.6, footTilt: 26, adjust: 1.25, settle: 0.3, settleTime: 1.6, gather: 3, gatherDip: 0.3, gatherBack: 0.3, wade: 1.8, reachMax: 0.93 },
     idle: { period: 20, breath: 0.1, shift: 0.12, scan: 20 },
     moves: {
       // it settles: rises a hand first, lowers its shell until the belly is a step off the ground and looks down, waits, comes up past its height and settles
@@ -108,7 +108,7 @@ V.machines = () => {
       ...['L', 'R'].flatMap((q) => [{ name: 'finger_' + q, type: 'spin', parent: 'claw_' + q, at: [0, 3.14, 0.5], dir: [0, 1, 0], xdir: [1, 0, 0], axis: [1, 0, 0] }, { name: 'ram_' + q, type: 'slide', channel: 'finger_' + q, parent: 'claw_' + q, at: [0, 3.24, 0.92], dir: [0, 1, 0], xdir: [1, 0, 0], along: [0, -0.97, -0.23], len: 0.0075 }]),
       { name: 'feeler_L', type: 'lag', parent: 'head', at: [0.7, 0.2, -0.3], dir: [0.8, 0.45, -0.4], len: 3.6, lag: 0.3, gain: 1.2, maxDeg: 26 }, { name: 'feeler_R', type: 'lag', parent: 'head', at: [0.7, 0.2, 0.3], dir: [0.8, 0.45, 0.4], len: 3.6, lag: 0.34, gain: 1.2, maxDeg: 26 },
       { name: 'tail_1', type: 'lag', parent: 'body', at: [-4.5, 0.25, 0], dir: [-1, 0.05, 0], len: 1.7, lag: 0.3, gain: 1.0, maxDeg: 14 }, { name: 'tail_2', type: 'lag', parent: 'tail_1', at: [0, 1.7, 0], dir: [0, 1, 0], len: 1.9, lag: 0.3, gain: 1.0, maxDeg: 16 }],
-    gait: { cycle: 4.4, duty: 0.68, stride: 3.2, lift: 1.0, offsets: { AL: 0, BL: 0.535, CL: 0.07, DL: 0.605, AR: 0.5, BR: 0.035, CR: 0.57, DR: 0.105 }, crouch: 0.12, dip: 0.12, dipTime: 0.7, sway: 0.2, roll: 1.2, nod: 0.8, yaw: 1.4, footPitch: 10, toeCurl: 16, neckSway: 6, follow: [0.75, 0.55], smooth: 0.45, footTilt: 28, settle: 0.26, settleTime: 1.1, gather: 2.4, gatherDip: 0.25, gatherBack: 0.3, wade: 2.2, reachMax: 0.93 },
+    gait: { cycle: 4.4, duty: 0.68, stride: 3.2, lift: 1.0, offsets: { AL: 0, BL: 0.535, CL: 0.07, DL: 0.605, AR: 0.5, BR: 0.035, CR: 0.57, DR: 0.105 }, crouch: 0.12, dip: 0.12, dipTime: 0.7, sway: 0.2, roll: 1.2, nod: 0.8, yaw: 1.4, footPitch: 10, toeCurl: 16, neckSway: 6, follow: [0.75, 0.55], smooth: 0.45, footTilt: 28, adjust: 1.5, settle: 0.26, settleTime: 1.1, gather: 2.4, gatherDip: 0.25, gatherBack: 0.3, wade: 2.2, reachMax: 0.93 },
     idle: { period: 8, breath: 0.08, shift: 0.1, scan: 34 },
     moves: {
       // it rears: sinks at the front first, throws its fore end up with every lamp burning and holds, comes down past level and settles
