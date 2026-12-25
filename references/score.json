@@ -1,0 +1,553 @@
+{
+ "name": "a browser open-world game (machine-wilds: giant walking machines in a ruined, overgrown valley; WebGL 2 / WebGPU)",
+ "goal": 9.5,
+ "reference": {
+  "10": "a shipped AAA open-world game of the first rank (Horizon Forbidden West, Death Stranding 2), not \"good for a browser\"",
+  "5": "a solid independent game",
+  "3": "a tech demo"
+ },
+ "hidden": "references/SCORECARD.md below \"## Scores\", references/score.json, references/LESSONS.md, and any score folder that is not yours",
+ "look": [
+  "Build once: `node scripts/build.mjs examples/iron-valley`. No graphics card here: pages draw on the CPU. At most two browsers at once; a still takes 1.5 to 4 minutes; run long jobs in the background with a log and look at them at least every 20 minutes.",
+  "Stills: `node scripts/render.mjs examples/iron-valley --no-build --size 1440x810 --q q=high --out {{out}}/stills --shot \"cam=x,z,yaw,pitch;tod=14;wx=clear\"` (wx: clear, haze, mist, rain, snow; `up=` metres above the ground). Several --shot to a call. Give every shot its weather. With --webgpu use --size 960x540: larger crashes on a CPU.",
+  "A machine near by: `node scripts/close-shots.mjs examples/iron-valley <set.json> {{out}}/close` (its head says how the set is written). Units: Turtle 1, Crane 1, Porter 1, Crayfish, Woodlouse 1, Ridge, Kite 1, Nimbus.",
+  "Motion: `scripts/live-frames.mjs`, consecutive frames as the live page draws them. Never step frames in still mode: its history smears moving legs into combs that no player sees.",
+  "Play, with the glass and keys: `scripts/play-shots.mjs`; like a person, plain keys, on foot and in the air. Numbers and state: `scripts/page-eval.mjs`.",
+  "Checks to sample, not to run whole: `gym.mjs`, `sound/sound-check.mjs`, `play-check.mjs`. The land's points are in examples/iron-valley/src/10_land.js."
+ ],
+ "cover": [
+  "8 random places at eye height, in several hours and weathers",
+  "plants near, in the middle distance and far",
+  "dawn, noon, dusk, night with the lamp, rain, snow, mist",
+  "five machines or more at 3 m and at 15 m",
+  "a second of live motion of two machines, and of the walker walking, running, landing",
+  "the glass, the menu and the map, at 1280 and at 390 px",
+  "the journey: read lib/86_*.js and examples/iron-valley/src/34_relays.js, and play some of it",
+  "the medium and low tiers; a few pictures on WebGPU"
+ ],
+ "taste": [
+  "A deep grade: true blacks, median luminance about 0.06 to 0.13, a third or more near black by day and dusk; nothing milky; at night what a light falls on is never pale.",
+  "The machines' paint is matte and worn, chipped to dull steel: never mirror or chrome."
+ ],
+ "categories": [
+  {
+   "id": "land",
+   "name": "Land and ground",
+   "ten": "no tile, no seam, no floating or sunk thing at eye level, anywhere on the walk",
+   "from": "stills at eye height, day and rain"
+  },
+  {
+   "id": "plants",
+   "name": "Plants",
+   "ten": "trees and undergrowth read as photographed at every distance; move with weight",
+   "from": "stills near, middle, far"
+  },
+  {
+   "id": "light",
+   "name": "Light, air, weather",
+   "ten": "hours and weather each a place of their own; night readable, nothing milky",
+   "from": "sheet of views by state"
+  },
+  {
+   "id": "build",
+   "name": "Machines: build",
+   "ten": "detail holds at arm's length; every part has a job",
+   "from": "close stills"
+  },
+  {
+   "id": "motion",
+   "name": "Machines: motion",
+   "ten": "weight, contact, recovery; no slide, no pop",
+   "from": "gym, clips"
+  },
+  {
+   "id": "walker",
+   "name": "The walker",
+   "ten": "reads as a character; answers at once on foot and in the air",
+   "from": "clips, play-check"
+  },
+  {
+   "id": "sound",
+   "name": "Sound",
+   "ten": "every sound from where it is made; mixed; music fits",
+   "from": "sound-check, listening",
+   "cap": 9,
+   "capWhy": "read and measured, not heard by people here"
+  },
+  {
+   "id": "todo",
+   "name": "Things to do",
+   "ten": "a goal, choices on the way, discovery, an end, a reason to return",
+   "from": "playing it through"
+  },
+  {
+   "id": "glass",
+   "name": "Glass and comfort",
+   "ten": "everything explained when needed; settings; pad, touch, keys",
+   "from": "stills at sizes, play-check"
+  },
+  {
+   "id": "steady",
+   "name": "Steadiness",
+   "ten": "no fault in an hour's play; loads fast; holds its frame rate",
+   "from": "checks, measured load, a real card",
+   "cap": 9,
+   "capWhy": "no real graphics card and no hour of people playing here"
+  }
+ ],
+ "rounds": [
+  {
+   "date": "2026-12-22",
+   "build": "the build of PR #46 with the first journey",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 5.5,
+     "why": "middle distance is bare brown mounds; pebbles read as holes; a slab ends in a hard line"
+    },
+    "plants": {
+     "v": 4.5,
+     "why": "broadleaf crowns are torn sheets with holes; the shrub at the lens is crumpled paper; trunks meet the soil in a clean cut"
+    },
+    "light": {
+     "v": 5.0,
+     "why": "backlit trees go cream; dusk and night near black; rain changes surfaces little"
+    },
+    "build": {
+     "v": 6.0,
+     "why": "up close: bare planes, one rust, blobs for brush"
+    },
+    "motion": {
+     "v": 6.5,
+     "why": "contact proven by the gym; weight and character not judged without clips",
+     "p": true
+    },
+    "walker": {
+     "v": 5.5,
+     "why": "small, plain, unreadable at dusk; no gesture at a relay"
+    },
+    "sound": {
+     "v": 6.0,
+     "why": "placement measured, nobody has listened; few takes of some kinds",
+     "p": true
+    },
+    "todo": {
+     "v": 3.5,
+     "why": "six identical presses, no obstacle, no consequence, no reward"
+    },
+    "glass": {
+     "v": 6.0,
+     "why": "a red alarm that means nothing; lines overlap on a phone; no remapping, no text size"
+    },
+    "steady": {
+     "v": 5.5,
+     "why": "never measured on a real card; 5.1 M triangles in some views; no hour-long run"
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "the quest branch before its last fixes",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 5.5,
+     "why": "unchanged: pebbles read as holes, a slab ends in a hard line, bare mounds"
+    },
+    "plants": {
+     "v": 5.5,
+     "why": "crowns have single leaves now; snow lies on them in flat cards; trunks meet the soil in a clean cut"
+    },
+    "light": {
+     "v": 5.5,
+     "why": "the cream forest is gone, night is lighter (mean 13.9 → 19.5 of 255); the foreground at night still near black, rain unchanged"
+    },
+    "build": {
+     "v": 6.2,
+     "why": "the Turtle's head has a brow, pipes, rivets; bodies are still large plain planes"
+    },
+    "motion": {
+     "v": 6.5,
+     "why": "no clip judged",
+     "p": true
+    },
+    "walker": {
+     "v": 5.5,
+     "why": "crude body, no gesture at a relay"
+    },
+    "sound": {
+     "v": 6.0,
+     "why": "nobody has listened",
+     "p": true
+    },
+    "todo": {
+     "v": 5.0,
+     "why": "tasks differ, a call, an end; two were mostly waiting, the call had no use"
+    },
+    "glass": {
+     "v": 6.5,
+     "why": "no remapping, no text size"
+    },
+    "steady": {
+     "v": 5.5,
+     "why": "no real card, no hour-long run; views got heavier"
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "walker-wakes, PR #50",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 5.0,
+     "why": "far peaks are flat white pyramids; the water meets gravel in a hard edge; bare mounds in the middle distance; the tread repeats on the wet road"
+    },
+    "plants": {
+     "v": 5.2,
+     "why": "near conifers are bare poles hung with flat cards, snow on them a smear"
+    },
+    "light": {
+     "v": 5.5,
+     "why": "the ground at night is black, night clouds are hard-edged blobs, the haze flat beige"
+    },
+    "build": {
+     "v": 5.2,
+     "why": "plain shells, smeared texture, big cube bolts, windows painted on, bushes as balls"
+    },
+    "motion": {
+     "v": 6.5,
+     "why": "no clip judged",
+     "p": true
+    },
+    "walker": {
+     "v": 5.5,
+     "why": "the touch reads now; the body is still a plain box on sticks"
+    },
+    "sound": {
+     "v": 6.3,
+     "why": "nobody has listened; two calls for every machine that walks",
+     "p": true
+    },
+    "todo": {
+     "v": 4.8,
+     "why": "six switches and eight photographs: nothing to lose, nobody's story, no reason to come back"
+    },
+    "glass": {
+     "v": 6.2,
+     "why": "no remapping, no text size, the goal line lost over bright leaves, the relay's prompt twice"
+    },
+    "steady": {
+     "v": 5.5,
+     "why": "no real card, no hour-long run"
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-23",
+   "build": "PR #51",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 6.0,
+     "why": "the hall floor and the wet deck repeat like a waffle; the barriers carry the same chips"
+    },
+    "plants": {
+     "v": 6.3,
+     "why": "near conifers are flat sprays on bare branches; snow on them lies in worms"
+    },
+    "light": {
+     "v": 6.0,
+     "why": "shade by day crushed to black (59 % of a Porter under the trees); clouds with hard edges"
+    },
+    "build": {
+     "v": 6.3,
+     "why": "the Turtle's back is smeared, cube bolts, a loose triangle under a plate"
+    },
+    "motion": {
+     "v": 6.8,
+     "why": "no clip shows a full stride or a recovery"
+    },
+    "walker": {
+     "v": 6.0,
+     "why": "from behind a dark box on two sticks; folded wings smear at a run"
+    },
+    "sound": {
+     "v": 6.3,
+     "why": "nobody has listened; the tapes have no voice",
+     "p": true
+    },
+    "todo": {
+     "v": 5.0,
+     "why": "walk and press R; one threat, and it costs little; no reason to come back"
+    },
+    "glass": {
+     "v": 6.4,
+     "why": "the danger warning never showed; words over the open menu"
+    },
+    "steady": {
+     "v": 6.0,
+     "why": "no real card, no hour-long run"
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-23",
+   "build": "PR #52",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 5.8,
+     "why": "from the air: bare orange earth and bright moss strips; the wet deck was hatched, with no puddles"
+    },
+    "plants": {
+     "v": 5.7,
+     "why": "crowns at 60–90 m are blobs; green pines among white trees in snow; saplings in even dots, no canopy"
+    },
+    "light": {
+     "v": 6.2,
+     "why": "06:48 looks like noon; a drop's splash was a printed V; Nimbus' deck is murky at the end"
+    },
+    "build": {
+     "v": 6.3,
+     "why": "a leg at two metres is a flat box with four bolts"
+    },
+    "motion": {
+     "v": 6.3,
+     "why": "rounds and a turned head: nothing reacts with its whole body; swinging legs ghost"
+    },
+    "walker": {
+     "v": 4.9,
+     "why": "a trunk or a branch covers it; wings and legs see-through at a run; it starts again seen from the side"
+    },
+    "sound": {
+     "v": 5.5,
+     "why": "read as code, nobody has listened; six pieces of music, one sample for each kind of foot",
+     "p": true
+    },
+    "todo": {
+     "v": 4.9,
+     "why": "one verb and one threat; machines never leave their round"
+    },
+    "glass": {
+     "v": 5.1,
+     "why": "no map; the compass is a row of the same marks; on a phone a line runs off the glass"
+    },
+    "steady": {
+     "v": 5.4,
+     "why": "no real card, no real line",
+     "p": true
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-23",
+   "build": "PR #54",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 6.6,
+     "why": "flat brown floor and lime banks from the air; rain leaves road and deck matte; a straight-cut waterline at the ford"
+    },
+    "plants": {
+     "v": 6.9,
+     "why": "crowns from above are dark blobs; neon seedlings everywhere; ferns out of asphalt"
+    },
+    "light": {
+     "v": 7.5,
+     "why": "rain is one flat blue-grey; 07:00 reads as mid-morning"
+    },
+    "build": {
+     "v": 7.0,
+     "why": "the Crane's openings and a lamp half sunk in its skin; stippled shadow on the foot"
+    },
+    "motion": {
+     "v": 7.2,
+     "why": "only the two Cranes can leave a round; dust is pale solid balls"
+    },
+    "walker": {
+     "v": 6.3,
+     "why": "legs hardly read as a stride from behind; a trunk can still hide half the view"
+    },
+    "sound": {
+     "v": 6.5,
+     "why": "code only; one sample a kind",
+     "p": true
+    },
+    "todo": {
+     "v": 5.8,
+     "why": "mostly \"walk to the marker, press R\"; in 8 calls no Crane came, and it was not said why"
+    },
+    "glass": {
+     "v": 7.2,
+     "why": "map boulders look like \"Place you know\"; no zoom, no marker of one's own"
+    },
+    "steady": {
+     "v": 6.5,
+     "why": "no fault in about 15 loads; no frame rate measured",
+     "p": true
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-23",
+   "build": "PR #57",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 6.2,
+     "why": "the rock at the first relay was a hollow, paper-thin shell"
+    },
+    "plants": {
+     "v": 6.8,
+     "why": "good within 10 m; beyond, crowns are blobs and tufts hang free of any branch"
+    },
+    "light": {
+     "v": 7.6,
+     "why": "combed reflections in wet paving, sepia mist, cotton clouds"
+    },
+    "build": {
+     "v": 6.5,
+     "why": "at 2–5 m the joint ends look like sawn logs; bolts and wear do not read"
+    },
+    "motion": {
+     "v": 7.3,
+     "why": "only the Cranes leave their round"
+    },
+    "walker": {
+     "v": 6.3,
+     "why": "from behind, a stiff trunk on short, narrow strides"
+    },
+    "sound": {
+     "v": 6.8,
+     "why": "read in code only",
+     "p": true
+    },
+    "todo": {
+     "v": 6.0,
+     "why": "the spine is marker, R, next marker"
+    },
+    "glass": {
+     "v": 7.2,
+     "why": "the menu is one long scroll; one prompt misled"
+    },
+    "steady": {
+     "v": 6.5,
+     "why": "scans arrive after play begins",
+     "p": true
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-24",
+   "build": "PR #58",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 6.2,
+     "why": "a black hard-edged slab by the ford; a steep bank smeared down its face; a boulder blurred at a metre"
+    },
+    "plants": {
+     "v": 6.8,
+     "why": "birch bark is painted dashes, bare white sticks in the crown; a frond through a trunk"
+    },
+    "light": {
+     "v": 6.6,
+     "why": "dusk is mud red, rain by day flat and murky (the seventh gave 7.6: partly another eye)"
+    },
+    "build": {
+     "v": 6.4,
+     "why": "at three metres striped blur, lenses flat white discs, claws cones"
+    },
+    "motion": {
+     "v": 7.6,
+     "why": "a swinging leg shows see-through combs; fixed rounds and one move each"
+    },
+    "walker": {
+     "v": 6.6,
+     "why": "the torso is still from behind; walk and run share one cadence; landing dust is grey cut-outs"
+    },
+    "sound": {
+     "v": 6.6,
+     "why": "read in code only; no voice for any log or tape",
+     "p": true
+    },
+    "todo": {
+     "v": 6.0,
+     "why": "nearly one verb: walk to the marker, press R"
+    },
+    "glass": {
+     "v": 7.3,
+     "why": "labels lie over one another; the menu is one long scroll"
+    },
+    "steady": {
+     "v": 7.0,
+     "why": "no real card; scans still arriving during play",
+     "p": true
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  },
+  {
+   "date": "2026-12-25",
+   "build": "main at e095adc",
+   "scorer": "an independent reviewer",
+   "scores": {
+    "land": {
+     "v": 6.0,
+     "why": "the brook breaks off and is milky mint; litter of one leaf size, grass islands cut hard; the ruins bare of growth"
+    },
+    "plants": {
+     "v": 6.5,
+     "why": "near spruce is fused flat paddles, limbs fork in polygons; far crowns are blobs"
+    },
+    "light": {
+     "v": 7.5,
+     "why": "mist and rain grey; ferns printed on the snow; rain rings scribbled over ferns on WebGPU"
+    },
+    "build": {
+     "v": 5.5,
+     "why": "metal reads as painted timber, lenses as sawn logs; relay masts crude"
+    },
+    "motion": {
+     "v": 7.0,
+     "why": "planted and weighty, but no foot leaves a mark, and its dust is a blue-grey puff sliding off",
+     "p": true
+    },
+    "walker": {
+     "v": 6.5,
+     "why": "runs on the spot against a wall; a hard landing is barely taken in the knees",
+     "p": true
+    },
+    "sound": {
+     "v": 7.0,
+     "why": "read from the log, not heard",
+     "p": true
+    },
+    "todo": {
+     "v": 6.5,
+     "why": "one short valley, one verb, thin stakes",
+     "p": true
+    },
+    "glass": {
+     "v": 7.0,
+     "why": "tiny type; a compass with some fifteen marks without names",
+     "p": true
+    },
+    "steady": {
+     "v": 6.5,
+     "why": "no frame rate measured, no hour of play, no real card",
+     "p": true
+    }
+   },
+   "note": "carried over from SCORECARD.md, which has the words and what was done after it"
+  }
+ ]
+}
