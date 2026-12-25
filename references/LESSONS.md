@@ -1824,3 +1824,9 @@ The gym had passed, for it never loads the task. *Rule:* a unit with two walks i
 
 ## Fallen things lie on two heights, not one (2026-12-25)
 Logs were set down by the height under their middle and a random yaw, and stood out of a slope into the air. What is longer than 1.2 m now reads the land under both ends and leans with it (`MD.scatter`).
+
+## A file of small machines makes a still camera tremble (2026-12-25)
+The fifth's film failed the step audit in five shots of seven: 41 steps, up to 2.47×. Every footfall is carried to the camera; thirty legs of a tonne or two, a few metres from a lens that moves
+60 cm in seven seconds, sum to a jitter of 0.3–0.4 px up and down, five times a second. It has no weight in it, as one giant's step has. Not an exception in `audit-known.json`: the shot says `shake: 0`
+(`lib/89_cine.js`), and the same frames drawn again have no step. *Rule:* a shot with a camera that hardly moves and small machines near it is drawn with `shake: 0`; keep the shake for a giant's step.
+Test twenty frames of such a shot with `frame-audit.py --cut` before the long render: this one cost it five shots drawn twice.
