@@ -33,6 +33,7 @@ For whoever opens this repository next. Read `FEEDBACK.md` first (the owner's ru
 1. `where.mjs` — where each machine is, and when, before a camera is written.
 2. Shots in `src/82_trailer.js`, a cut in `<name>-cut.json`; key frames with `trailer.mjs . --keys`, laid out with `key-sheet.py`; move what stands in front of the lens.
 3. `cut.mjs … --try` — 24 frames from the middle of every shot: a step, a tremble, a sheet at 100 %. "The fifth" went without it, and five of seven shots were drawn twice (82 minutes).
+   It is not quick: 15–23 minutes a shot, four shots at a time. Give it a cut file of the shots at risk (a camera that hardly moves, machines near it), not of all.
 4. The shot list, the key sheet and the time it will take, to the owner; wait for the yes.
 5. `cut.mjs` through `keep.sh`; look every 25 minutes, at frames and not only at the count (`near.py`).
 
