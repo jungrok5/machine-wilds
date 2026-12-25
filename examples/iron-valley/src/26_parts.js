@@ -227,9 +227,20 @@ V.parts = {
       const N = k.lod === 2 ? 3 : 5; for (let i = 0; i < N; i++) { const a = (i / (N - 1) - 0.5) * 1.5, c = Math.cos(a), sn = Math.sin(a), len = 1.5 - Math.abs(a) * 0.25; k.mat(i % 2 ? 'shell' : 'rust'); g.poly([[sn * 0.3 - c * 0.3, 0.9 + c * 0.2, 0.08 + 0.02 * i], [sn * len - c * 0.36, 0.9 + c * len, 0.02 * i], [sn * (len + 0.3), 0.9 + c * (len + 0.3), 0.02 * i], [sn * len + c * 0.36, 0.9 + c * len, 0.02 * i], [sn * 0.3 + c * 0.3, 0.9 + c * 0.2, 0.08 + 0.02 * i]], { two: true }); } });
     // the claws: an arm, an elbow, a hand with a fixed blade and one held open over it
     for (const [n, s] of [['claw_L', -1], ['claw_R', 1]]) k.bone(n, (g) => { k.mat('joint'); k.xcyl(-0.3, 0.3, 0, 0, 0.3, { sides: 12 }); k.mat('dark'); g.tube([[0, 0, 0], [0, 1.5, 0]], [0.26, 0.2], { sides: k.n(10), caps: true }); k.mat('joint'); k.xcyl(-0.26, 0.26, 1.5, 0, 0.26, { sides: 12 }); k.mat('dark'); g.tube([[0, 1.5, 0], [0, 2.5, 0.05]], [0.2, 0.24], { sides: k.n(10), caps: true });
-      k.mat('shell'); k.loft('y', [[2.3, 0.3, 0.42, 0, 0, 3], [2.9, 0.42, 0.56, 0, 0, 3], [3.5, 0.3, 0.44, -0.05, 0, 3], [4.4, 0.03, 0.06, -0.2, 0, 3]], { sides: 12 });      // the hand and its fixed blade
-      k.mat('rust'); k.loft('y', [[2.9, 0.16, 0.34, 0.42, 0, 3], [3.6, 0.13, 0.26, 0.55, 0, 3], [4.3, 0.02, 0.05, 0.42, 0, 3]], { sides: 10 }); k.mat('joint'); k.xcyl(-0.3, 0.3, 2.9, 0.36, 0.14, { sides: 8 });      // the one that closes
-      if (k.fine) { k.mat('steel'); for (let i = 0; i < 5; i++) g.tube([[0, 3.2 + i * 0.22, 0.16 - i * 0.03], [0, 3.24 + i * 0.22, 0.3 - i * 0.03]], [0.05, 0.01], { sides: 4 }); k.hose([[0.2, 0.2, -0.2], [0.26, 0.9, -0.3], [0.2, 1.5, -0.22]], 0.04); k.rivets([-0.3, 2.5, 0.05], [-0.24, 3.4, 0], 6, 0.025, [-1, 0, 0]); } });
+      // the hand: a square palm with a band and side plates, a hooked finger that is part of it, one on a pin that a ram opens; worn steel on the biting edges
+      k.mat('shell'); k.loft('y', [[2.2, 0.27, 0.34, 0, 0, 4], [2.45, 0.44, 0.48, 0.02, 0, 4.5], [3.0, 0.56, 0.54, 0.05, 0, 4.5], [3.4, 0.46, 0.46, 0.02, 0, 4]], { sides: 16 });
+      k.mat('accent'); k.loft('y', [[2.52, 0.485, 0.505, 0.025, 0, 4.5], [2.66, 0.51, 0.52, 0.03, 0, 4.5]], { sides: 16, caps: false });
+      k.mat('shell'); k.loft('y', [[3.3, 0.24, 0.36, -0.24, 0, 3.4], [3.7, 0.2, 0.28, -0.34, 0, 3.4], [4.08, 0.14, 0.18, -0.29, 0, 3.2], [4.38, 0.07, 0.09, -0.13, 0, 3], [4.5, 0.015, 0.02, -0.02, 0, 3]], { sides: 14 });
+      k.mat('joint'); k.xcyl(-0.44, 0.44, 3.14, 0.5, 0.17, { sides: 12 });
+      if (k.mid) { k.mat('steel'); k.loft('y', [[3.42, 0.035, 0.09, 0.0, 0, 3], [3.72, 0.035, 0.07, -0.135, 0, 3], [4.08, 0.03, 0.045, -0.145, 0, 3], [4.36, 0.02, 0.02, -0.06, 0, 3]], { sides: 6 });
+        k.mat('dark'); g.tube([[0, 2.2, 0.62], [0, 2.75, 0.83]], 0.085, { sides: k.n(8), caps: true }); k.mat('joint'); k.xcyl(-0.12, 0.12, 2.2, 0.6, 0.1, { sides: 8 }); }
+      if (k.fine) { k.mat('steel'); for (let i = 0; i < 4; i++) { const y = 3.5 + i * 0.19, zf = [-0.02, -0.1, -0.12, -0.09][i]; g.tube([[0, y, zf - 0.02], [0, y + 0.03, zf + 0.09]], [0.05, 0.012], { sides: 4 }); }
+        for (const q of [-1, 1]) { k.mat('rust'); k.loft('y', [[2.76, 0.26, 0.02, 0.0, q * 0.545, 5], [3.22, 0.22, 0.02, -0.02, q * 0.53, 5]], { sides: 10 }); k.rivets([q * 0.57, 2.82, -0.2], [q * 0.57, 2.82, 0.2], 4, 0.02, [q, 0, 0]); k.rivets([q * 0.555, 3.16, -0.18], [q * 0.555, 3.16, 0.16], 4, 0.02, [q, 0, 0]); k.bolts('x', [q * 0.45, 3.14, 0.5], 0.1, 6, 0.022); }
+        k.hose([[0.2, 0.2, -0.2], [0.26, 0.9, -0.3], [0.2, 1.5, -0.22]], 0.04); k.hose([[0.1, 1.6, 0.2], [0.12, 2.0, 0.5], [0.06, 2.35, 0.66]], 0.035); } });
+    // the movable finger, about its pin; the ram's rod, from the eye the finger holds
+    for (const q of ['L', 'R']) { k.bone('finger_' + q, (g) => { k.mat('rust'); k.loft('y', [[-0.16, 0.13, 0.26, 0.06, 0, 3.4], [0.1, 0.19, 0.29, 0.1, 0, 3.4], [0.48, 0.18, 0.24, 0.24, 0, 3.4], [0.86, 0.14, 0.17, 0.26, 0, 3.2], [1.18, 0.07, 0.08, 0.14, 0, 3], [1.34, 0.015, 0.02, 0.0, 0, 3]], { sides: 14 }); if (k.mid) { k.mat('steel'); k.loft('y', [[0.26, 0.035, 0.08, -0.06, 0, 3], [0.5, 0.035, 0.06, 0.05, 0, 3], [0.86, 0.03, 0.04, 0.11, 0, 3], [1.16, 0.02, 0.02, 0.06, 0, 3]], { sides: 6 }); k.mat('joint'); k.xcyl(-0.13, 0.13, 0.1, 0.42, 0.1, { sides: 8 }); }
+        if (k.fine) { k.mat('steel'); for (let i = 0; i < 4; i++) { const y = 0.44 + i * 0.19, zm = [-0.03, 0.03, 0.08, 0.07][i]; g.tube([[0, y, zm + 0.02], [0, y + 0.02, zm - 0.08]], [0.045, 0.012], { sides: 4 }); } } });
+      k.bone('ram_' + q, (g) => { if (k.mid) { k.mat('steel'); g.tube([[0, -0.78, -0.18], [0, 0, 0]], 0.045, { sides: k.n(6), caps: true }); } }); }
     for (const n of ['feeler_L', 'feeler_R']) k.bone(n, (g) => { k.mat('dark'); g.tube([[0, 0, 0], [0, 1.8, 0], [0, 3.6, 0]], [0.05, 0.03, 0.008], { sides: k.n(5), caps: true }); });
     k.neckLinks({ width: 0.7, style: 'girder' });
     k.bone('head', (g) => { k.mat('dark'); k.loft('x', [[-0.3, 0.3, 0.5, 0, 0, 4], [0.5, 0.36, 0.56, 0, 0, 4], [1.2, 0.22, 0.36, -0.06, 0, 3]], { sides: 12 }); k.mat('shell'); k.loft('x', [[-0.25, 0.34, 0.56, 0.05, 0, 3], [0.5, 0.42, 0.62, 0.06, 0, 3], [1.15, 0.24, 0.4, 0.02, 0, 3]], { sides: 12, from: -0.5 * Math.PI, to: 0.5 * Math.PI, caps: false });
@@ -298,7 +309,7 @@ V.parts = {
     k.bone('head', (g) => { k.mat('frame'); k.loft('x', [[-0.4, 0.5, 0.95, 0, 0, 5], [0.5, 0.6, 1.05, 0, 0, 5], [1.25, 0.42, 0.9, -0.1, 0, 4]], { sides: 12 }); k.mat('dark'); g.box(1.22, -0.05, 0, 0.14, 0.34, 1.5, { soft: 0.3 }); k.mat('rust'); g.box(0.4, 0.62, 0, 1.5, 0.08, 2.0, { soft: 0.2 });
       k.grille([1.3, -0.05, 0], [1, 0, 0], 0.5, 0.26, { up: [0, 1, 0] }); for (const s of [-1, 1]) { k.hatch([0.4, 0.05, s * 1.045], [0, 0, s], 0.6, 0.5, { up: [0, 1, 0] }); }
       if (k.mid) { k.mat('dark'); g.box(0.55, 0.74, 0, 0.2, 0.12, 1.4, { soft: 0.3 }); g.tube([[-0.1, 0.66, 0.8], [-0.22, 1.9, 0.86]], [0.02, 0.007], { sides: 4 }); k.rivets([-0.3, 0.665, -0.9], [1.1, 0.665, -0.9], 8, 0.02, [0, 1, 0]); k.rivets([-0.3, 0.665, 0.9], [1.1, 0.665, 0.9], 8, 0.02, [0, 1, 0]); } });
-    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.3, -0.05, s * 0.48], dir: [0.96, -0.26, s * 0.08], power: 22, cone: 14, range: 70, lens: 0.17, proud: 0.02 });
+    for (const s of [-1, 1]) V.eye(k, 'head', { name: 'eye', at: [1.37, -0.05, s * 0.48], dir: [0.96, -0.26, s * 0.08], power: 22, cone: 14, range: 70, lens: 0.17, proud: 0.02 });
     k.lamp('body', { at: [-4.95, 0.1, 0], dir: [-1, 0, 0], color: [1, 0.12, 0.06], power: 0.8, range: 9, lens: 0.1, glow: 0.8 });
   },
   // Ridge: a deck of girders as long as a street, a station on it gone to ruin and moss, a prow with two great eyes
@@ -362,7 +373,7 @@ V.parts = {
       // cables slung from hip to hip under each edge
       for (const s of [-1, 1]) for (const [x0, x1] of [[18, 6], [6, -6], [-6, -18]]) k.hose([[x0 - 1.6, -3.9, s * 10.7], [(x0 + x1) / 2 + 2, -6.0, s * 10.95], [(x0 + x1) / 2 - 2, -6.3, s * 10.95], [x1 + 1.6, -3.9, s * 10.7]], 0.17);
       // trees have taken on the deck and the roofs: a stem, a few crowns that move in the wind
-      if (k.lod < 2) V.mast(g, 22, -0.1, -8.6, 0);      /* its relay (34_relays) */
+      if (k.lod < 2) V.mast(g, 22, -0.1, -8.6, 0, { no: 6, lod: k.lod });      /* its relay (34_relays) */
       { const tr = LR.rng('ridge-trees'); for (const [x, y, z, h] of [[-20.5, 0, -7.6, 5.2], [24.4, 0, 7.4, 3.8], [5.5, 0, -8.2, 4.4], [-1.5, 9.9, 3.2, 3.2], [12.2, 6.5, 4.6, 2.8], [-17.6, 0, 7.8, 4.6], [-10.5, 16.5, -3.6, 2.4]].slice(0, k.lod === 2 ? 3 : 7)) {
           g.mat('iron', { tint: '#4b4034' }); g.tube([[x, y, z], [x + (tr() - 0.5) * 0.5, y + h * 0.5, z + (tr() - 0.5) * 0.5], [x + (tr() - 0.5) * 0.9, y + h * 0.82, z + (tr() - 0.5) * 0.9]], [0.2 + h * 0.02, 0.13, 0.05], { sides: k.n(6), caps: true });
           for (let q = 0; q < (k.lod === 2 ? 2 : 4); q++) { const cx = x + (tr() - 0.5) * h * 0.5, cy = y + h * (0.6 + tr() * 0.4), cz = z + (tr() - 0.5) * h * 0.5, cr = h * (0.2 + tr() * 0.14);      /* a crown: a cluster of small lobes, light and dark, not one ball */

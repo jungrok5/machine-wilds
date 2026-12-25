@@ -233,3 +233,29 @@ embers and tongues. *Machines:* a lens is a glass near by, round parts have more
 mode's history, not the game's: judge motion with `scripts/live-frames.mjs`. *Things to do:* the current of an awake relay is flown through lights to the next, five
 lines and a best time for each. *Glass:* labels give way to the nearer one; the lamp key says what it did; with a wall behind it the eye goes over the head.
 Open: claws are cones, a fixed round for most machines, no voice on logs and tapes, one long menu, crowns fill the flying view.
+
+### 2026-12-25 · ninth score (main at e095adc), by an independent reviewer, scores fixed before reading the earlier ones
+
+Seen on a CPU: stills on `high` in WebGL 2, a few on WebGPU, live play on `medium`. "p" = provisional.
+
+| category | score | why not 10 |
+|---|---|---|
+| Land and ground | 6.0 | the brook breaks off and is milky mint; litter of one leaf size, grass islands cut hard; the ruins bare of growth |
+| Plants | 6.5 | near spruce is fused flat paddles, limbs fork in polygons; far crowns are blobs |
+| Light, air, weather | 7.5 | mist and rain grey; ferns printed on the snow; rain rings scribbled over ferns on WebGPU |
+| Machines: build | 5.5 | metal reads as painted timber, lenses as sawn logs; relay masts crude |
+| Machines: motion | 7.0 p | planted and weighty, but no foot leaves a mark, and its dust is a blue-grey puff sliding off |
+| The walker | 6.5 p | runs on the spot against a wall; a hard landing is barely taken in the knees |
+| Sound | 7.0 p | read from the log, not heard |
+| Things to do | 6.5 p | one short valley, one verb, thin stakes |
+| Glass and comfort | 7.0 p | tiny type; a compass with some fifteen marks without names |
+| Steadiness | 6.5 p | no frame rate measured, no hour of play, no real card |
+| **mean** | **6.6** | level with the last three |
+
+What was done about it, not yet judged again. *Machines:* streaks along a plate gone (stains run down, scuffs every way, chips a share of the plate), fluted lenses, masts rebuilt as
+lattice with a stencilled name; each foot's print, ball and toes, stays where it always steps; dust is brown and hangs over the foot. *Land:* the brook runs whole and clear brown; soil,
+moss, ferns and young trees on the viaduct and the hall, ivy on its posts; new and crushed leaves with dark mould between; grass thins to its edge. *Plants:* spruce hung from many small
+twigs. *Weather:* most ferns gone under snow; raindrop crowns only on stone, earth and water. *Walker:* stands still at a wall, sinks deeper in a landing. *Glass:* no type under
+12 px but on the thumb buttons, the camera's own frame and the numbers panel; the compass shows the nearest three of a kind, all of them named.
+Open: canal-straight banks at the brook, polygon forks and far crowns, grey rain and mist, one verb. Four scores in a row lie between 6.6 and 6.75: fixing faults holds the
+level; what would lift it is authored content (places, encounters, a story), as this reviewer also says.

@@ -129,7 +129,7 @@ reviewed were not in the film.
   "Two maps that end in different places"). *In a shot from the air, look at the ground 250–400 m out, at full size, for one flat colour with a hard edge.*
 - *(2026-12-24)* The crayfish's lamps swing round to the lens (C): from there the lit mist lies over the whole frame, pale and flat (median 0.16 → 0.28,
   nothing near black left), and dark flecks of clear sky show between the leaves. The cut now ends as the light turns. *Look at the last frames of a shot with a
-  lamp in mist, and measure them: a contact sheet shows its middle.* Open: the lamp's air is not laid on the sky seen through leaves.
+  lamp in mist, and measure them: a contact sheet shows its middle.* The lamp's air was not on the sky behind the leaves: fixed the same day (LESSONS.md "Every beam ended where the sky began").
 - *(2026-12-24)* The storm (WS) flashed five times in its worst second over the whole sky: more than three is the line broadcasters and WCAG 2.3.1 draw for
   photosensitive viewers. A burst in the cloud now has two or three flashes, 0.22–0.32 s apart (`lib/64_cloud.js`). *`scripts/flash-check.py` counts them, a shot's
   folder or a finished MP4; `cut.mjs` runs it before the join. Never raise its line.*

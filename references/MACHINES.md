@@ -22,7 +22,7 @@ have negative z). A limb's segment, a neck link, a toe, a cylinder: X the hinge 
 | · `act`, `hipDrop`, `coxa`, `style` | which joints are powered · the yoke under a mammal hip · the insect's arm · `'shell'` (pale covers on a dark spar), `'girder'` (flange plates and ribs) or `'casing'` (the spar boxed in painted plate, a round housing over every joint, a square pad under the foot: a heavy leg — palette roles `casing` and `paint`) |
 | `neck: { at, links: [[length, elevation°]…] }`, `head: { len }` | a chain of links and a head that keeps level like a sensor on a gimbal |
 | `flight`, `lodK`, `cry` | a kind that flies (below) · keep the fine build this many times further · `[period s, Hz, seconds, gain]`: a call from the air |
-| `extras` | bones of your own: `fixed`, `spin` (`rate` °/s about `axis`), `lag` (trails `lag` seconds behind its parent, bends up to `maxDeg`) |
+| `extras` | bones of your own: `fixed`, `spin` (`rate` °/s about `axis`), `lag` (trails `lag` seconds behind its parent, bends up to `maxDeg`), `slide` (out along `along` by `len` × its `channel`). A `spin` with an `axis` and no `rate` is a hinge: a move turns it (`'extra.finger_L': [[s, °], …]`), and a ram's rod follows as a `slide` on the same `channel` (`len`: metres a degree) |
 | `gait` | below |
 | `idle: { period, breath, shift, scan }` | what moves while it stands: the body's rise (m), its sideways shift (m), the head's sweep (°) |
 | `moves: { name: { dur, main, sound: [t, Hz, seconds, gain], keys: { channel: [[t, v]…] } } }` | key poses. Channels: `body.dx dy dz roll pitch yaw` · `neck.pitch neck.yaw` · `head.pitch yaw roll` · `light` · `extra.<name>`. `main` is the channel the checks read: it must first go **against** its direction (≥ 4 %: the gather) and pass rest on the way back (≥ 3 %: the overshoot) |
@@ -63,7 +63,8 @@ better ground), `wade`, `clear`, `steepSlow`, `reachMax`, `settle` / `settleTime
    foot is in the air.
 5. **Standing**: `halts: [{ at: share of the lap, hold: seconds, move }]`. It eases to a stop at the nearest moment
    with every foot down, runs on a little and comes back (`settle`), breathes (`idle`), plays its move, gathers
-   (`gather…`) and leaves. `{ post: [x, z], yaw, moves }` is a unit that only stands.
+   (`gather…`) and leaves. Give each halt a move of its own: a kind with one move shows
+   all it has in one lap (`gym.mjs --course` plays the first two; the idle is judged with the move taken off). `{ post: [x, z], yaw, moves }` is a unit that only stands.
 6. **`LR.mech.plan()`** then presses the ways into the land — across a way the ground is brought most of the way to
    level (far enough out for the feet), no stretch steeper than `grade` (cut and fill), a long skirt, the way's own
    bumps put back (`rough`), every footfall a shallow hollow with a rim — plans the footfalls again on that ground,
@@ -135,7 +136,7 @@ spawned once with `avatar: true` where the walk starts. Without one the realm is
 const LEG = { kind: 'mammal', name: 'L', at: [0, -0.06, -0.25], segs: [0.5, 0.48, 0.3], knee: 1, gamma: 12, home: [0.05, -0.23],
               width: 0.09, drum: 0.09, bar: 0.012, ball: 0.07, toes: 3, toeLen: 0.22, act: [0, 1, 1], hipDrop: 0.06, style: 'shell' };
 M.define('plover', { tonnes: 0.3, ride: 1.3, limbs: [LEG, M.mirror(LEG)], neck: …, head: …, build: (k) => V.parts.plover(k),
-  avatar: { stepWalk: 0.8, stepRun: 1.45, reach: 0.32, reachRun: 0.43, fold: 0.7, lift: [0.14, 0.3], kick: 1, hip: [4, 8], twist: [5, 9], lean: [4, 12], gather: 0.1, tuck: 0.1 } });
+  avatar: { stepWalk: 0.95, stepRun: 1.45, reach: 0.4, reachRun: 0.43, fold: 0.7, lift: [0.14, 0.3], kick: 1, hip: [6, 10], twist: [8, 13], lean: [4, 12], gather: 0.1, tuck: 0.1 } });
 M.spawn('plover', { name: 'Plover', avatar: true, at: [V.spawn.x, V.spawn.z], yaw: 90 });
 ```
 It cannot be planned — it follows a hand on the keys — so it steps as it goes (`lib/48_mech_avatar.js`), by the same
@@ -148,7 +149,7 @@ gathers a tenth of a second before a hop and gives at the knees after, by how fa
 
 | `avatar` key | what |
 |---|---|
-| `stepWalk`, `stepRun` | step length at the walk's and the run's top speed (m) |
+| `stepWalk`, `stepRun` | step length at the walk's and the run's top speed (m). Read both cycles in the gym's line: at 0.8 m the walk took 0.49 s a cycle, as the run did, and looked hurried; at 0.95 m (`reach` 0.4) it takes 0.62 |
 | `reachRun`, `kick`, `kickGamma`, `fold` | the run's stride: how far ahead of and behind the hip a foot stands (m), 0…1 how much of the kick up behind (the foot stays back longer, is highest early, its sole hangs toes down), the lean of the last segment in it (°), and how near the hip a swinging foot may come (m: bounds the knee's fold to what its cylinder follows) |
 | `hip`, `twist` | degrees, walking and running: the hip without a foot under it drops, the hip of the leading leg goes ahead; the neck gives both back, so the head stays level |
 | `reach` | how far ahead of and behind the hip a foot may stand (m): about a quarter of the leg |

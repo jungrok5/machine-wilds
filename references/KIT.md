@@ -249,6 +249,10 @@ starts again by the nearest relay that is awake. After the end the glass names w
 `LR.mech.search(unit, { x, z }, { hold, then, fail })`; `unit.away` while it is gone. `tight` is how much tighter than its round's own tightest bend it may turn (0.6: the gym must still pass), `stand` is how far off it stops, `move` a move of its own to play
 there. The journey uses it (`J.come(unit, place, 'call' | 'cast' | 'hunt')`). Check a new kind with `node scripts/gym.mjs <realm> --search 16`.
 
+**The menu** (`lib/88_menu.js`) is five pages: Map, Log, World (hour, weather, camera), Settings, Controls. The parts are made where they belong and are put on
+their page by selector (`PAGES`), so a realm with no journey has no Log. Q and E or a pad's bumpers turn the page; the arrows or a pad's stick and cross go to the nearest
+thing that way; A presses, left and right move a slider, B closes, the right stick scrolls. A new part for the menu: append it to `.box` before `init` 98 and name it in `PAGES`.
+
 **The map** (`lib/88_map.js`): drawn once from the land itself the first time the menu opens (hillshade, a line every ten metres, water,
 `dirt` and `paved` cover, trunks and walls from `LR.world.solids`), so a new realm has one without a picture being made. On it: the walker,
 every relay, places by name once stood in (a ring until then; kept in `J.state.places`), tapes found, and only the machines the scout

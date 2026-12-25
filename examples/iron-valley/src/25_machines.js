@@ -29,7 +29,12 @@ V.machines = () => {
       survey: { dur: 13, main: 'neck.pitch', sound: [3.8, 98, 4.6, 0.8], keys: {
         'neck.pitch': [[0, 0], [1.1, 6], [3.6, -22], [9.4, -22], [11.6, 4.5], [13, 0]], 'body.dy': [[0, 0], [1.1, -0.22], [3.6, 0.3], [9.4, 0.3], [11.6, -0.12], [13, 0]], 'body.pitch': [[0, 0], [1.1, -0.8], [3.6, 1.6], [9.4, 1.6], [11.6, -0.4], [13, 0]],
         'head.pitch': [[0, 0], [1.2, 8], [3.8, 4], [9.4, 6], [11.6, -3], [13, 0]], 'head.yaw': [[0, 0], [3.4, 0], [4.0, -8], [5.6, 56], [6.0, 54], [8.2, -50], [8.7, -48], [10.4, 4], [11, 0], [13, 0]], 'neck.yaw': [[0, 0], [3.6, 0], [5.6, 14], [8.2, -12], [10.4, 0], [13, 0]],
-        light: [[0, 1], [3.2, 1], [3.8, 1.7], [9.2, 1.7], [10.4, 1], [13, 1]] } } } });
+        light: [[0, 1], [3.2, 1], [3.8, 1.7], [9.2, 1.7], [10.4, 1], [13, 1]] } },
+      // it stoops: the neck rises a little, then lets the head down in front of its feet to look at the ground from one side and the other, and comes up past rest
+      stoop: { dur: 14, main: 'neck.pitch', keys: {
+        'neck.pitch': [[0, 0], [1.3, -8], [5, 36], [9.6, 36], [12.6, -6], [14, 0]], 'body.dy': [[0, 0], [1.3, 0.16], [4.6, -0.5], [9.6, -0.5], [12.4, 0.1], [14, 0]], 'body.pitch': [[0, 0], [1.3, 0.7], [4.6, -2], [9.6, -2], [12.4, 0.4], [14, 0]],
+        'head.pitch': [[0, 0], [1.4, -5], [4.9, 10], [9.6, 8], [12.5, -3], [14, 0]], 'head.yaw': [[0, 0], [4.6, 0], [6.2, 24], [6.8, 22], [8.6, -26], [9.2, -24], [11, 0], [14, 0]], 'head.roll': [[0, 0], [4.8, 0], [6.2, 9], [8.6, -8], [10.8, 0], [14, 0]],
+        light: [[0, 1], [4, 1], [4.8, 1.4], [9.4, 1.4], [10.6, 1], [14, 1]] } } } });
   // Porter: six insect legs under a flat bed; it carries what it was last given and has not been unloaded since
   const PL = { kind: 'insect', width: 0.56, drum: 0.5, ball: 0.3, toes: 4, toeLen: 0.8, act: [1, 1], coxa: 1.2, style: 'casing' };
   const porterLegs = [[3.6, 4.4, 'F'], [0, 0, 'M'], [-3.6, -4.4, 'R']].map(([x, hx, n]) => Object.assign({}, PL, { name: n + 'L', at: [x, -0.3, -1.5], segs: [4.4, 5.6], knee: 1, home: [hx, n === 'M' ? -5.0 : -4.6] }));
@@ -42,7 +47,9 @@ V.machines = () => {
     idle: { period: 9, breath: 0.07, shift: 0.1, scan: 22 },
     moves: {
       // it sets its load down: rises a little first, folds until the bed is low, waits, then stands past its height and settles
-      kneel: { dur: 12, main: 'body.dy', keys: { 'body.dy': [[0, 0], [1.0, 0.2], [4.0, -1.7], [8.2, -1.7], [10.6, 0.22], [12, 0]], 'body.pitch': [[0, 0], [1.0, 0.8], [4.0, -2.2], [8.2, -2.2], [10.6, 0.6], [12, 0]], 'head.pitch': [[0, 0], [1.0, -6], [4.2, 14], [8.2, 12], [10.8, -3], [12, 0]], light: [[0, 1], [3.6, 1], [4.2, 0.45], [8, 0.45], [8.6, 1.2], [12, 1]] } } } });
+      kneel: { dur: 12, main: 'body.dy', keys: { 'body.dy': [[0, 0], [1.0, 0.2], [4.0, -1.7], [8.2, -1.7], [10.6, 0.22], [12, 0]], 'body.pitch': [[0, 0], [1.0, 0.8], [4.0, -2.2], [8.2, -2.2], [10.6, 0.6], [12, 0]], 'head.pitch': [[0, 0], [1.0, -6], [4.2, 14], [8.2, 12], [10.8, -3], [12, 0]], light: [[0, 1], [3.6, 1], [4.2, 0.45], [8, 0.45], [8.6, 1.2], [12, 1]] } },
+      // it settles its load: leans a little one way, rolls the bed over the other, back, and less each time, while the head looks round at it
+      shrug: { dur: 9, main: 'body.roll', keys: { 'body.roll': [[0, 0], [0.9, -1.1], [2.4, 3.6], [4.0, -2.8], [5.5, 1.7], [7, -0.7], [9, 0]], 'body.dy': [[0, 0], [0.9, -0.14], [2.4, 0.12], [4.0, 0.06], [5.5, 0.04], [7, -0.03], [9, 0]], 'head.yaw': [[0, 0], [1.0, -6], [2.8, 34], [5.6, 32], [7.8, -4], [9, 0]], 'head.pitch': [[0, 0], [1.0, 4], [2.8, -6], [5.6, -5], [7.8, 2], [9, 0]] } } } });
   // Ridge: a relic on eight legs — a relay station that never stopped walking its rounds
   const TL = { kind: 'mammal', width: 3.6, drum: 3.0, bar: 0.5, ball: 1.6, toes: 4, toeLen: 5.0, act: [1, 1], hipDrop: 1.5, style: 'casing', actLat: 1.5 };
   const titanLegs = [[18, 2.5, 1, 'A'], [6, 1.5, 1, 'B'], [-6, -1.5, -1, 'C'], [-18, -2.5, -1, 'D']].map(([x, dx, knee, n]) => Object.assign({}, TL, { name: n + 'L', at: [x, -2, -9], segs: [17, 18.5], knee, home: [x + dx, -12.5] }));
@@ -81,11 +88,14 @@ V.machines = () => {
     palette: { shell: LV.oxide, rust: LV.rust, frame: LV.oxideDark, dark: LV.dark, casing: LV.cream, paint: LV.ochre, joint: LV.joint },
     limbs: [...jaraLegs, ...jaraLegs.map(M.mirror)], neck: { at: [5.3, -0.2, 0], links: [[1.5, 10], [1.3, 3]] }, head: { len: 2.2 },
     extras: [{ name: 'tail', type: 'lag', parent: 'body', at: [-5.5, -0.4, 0], dir: [-1, -0.2, 0], len: 2.2, lag: 0.5, gain: 1.2, maxDeg: 18 }],
-    gait: { cycle: 7.0, duty: 0.8, stride: 2.5, lift: 0.65, pattern: 'lateral', crouch: 0.1, dip: 0.14, dipTime: 1.0, sway: 0.3, roll: 1.4, nod: 0.6, yaw: 1.2, footPitch: 8, toeCurl: 14, neckRock: 1.5, neckSway: 5, follow: [0.7, 0.5], smooth: 0.6, footTilt: 26, settle: 0.3, settleTime: 1.6, gather: 3, gatherDip: 0.3, gatherBack: 0.3, wade: 1.8, reachMax: 0.93 },
+    gait: { cycle: 7.0, duty: 0.8, stride: 2.5, lift: 0.65, pattern: 'lateral', crouch: 0.1, dip: 0.14, dipTime: 1.0, sway: 0.3, roll: 1.4, nod: 0.6, yaw: 1.2, footPitch: 8, toeCurl: 14, neckRock: 1.5, neckSway: 5, follow: [0.7, 0.5], smooth: 0.6, footTilt: 26, adjust: 1.25, settle: 0.3, settleTime: 1.6, gather: 3, gatherDip: 0.3, gatherBack: 0.3, wade: 1.8, reachMax: 0.93 },
     idle: { period: 20, breath: 0.1, shift: 0.12, scan: 20 },
     moves: {
       // it settles: rises a hand first, lowers its shell until the belly is a step off the ground and looks down, waits, comes up past its height and settles
-      tuck: { dur: 16, main: 'body.dy', sound: [4.6, 72, 5, 0.9], keys: { 'body.dy': [[0, 0], [1.4, 0.16], [5, -0.9], [11, -0.9], [14, 0.13], [16, 0]], 'body.pitch': [[0, 0], [1.4, 0.6], [5, -1.6], [11, -1.6], [14, 0.4], [16, 0]], 'neck.pitch': [[0, 0], [1.4, -6], [5.2, 16], [11, 16], [14, -4], [16, 0]], 'head.pitch': [[0, 0], [1.6, -5], [5.4, 12], [11, 10], [14.2, -3], [16, 0]], light: [[0, 1], [4.4, 1], [5.2, 0.35], [10.6, 0.35], [11.6, 1.3], [16, 1]] } } } });
+      tuck: { dur: 16, main: 'body.dy', sound: [4.6, 72, 5, 0.9], keys: { 'body.dy': [[0, 0], [1.4, 0.16], [5, -0.9], [11, -0.9], [14, 0.13], [16, 0]], 'body.pitch': [[0, 0], [1.4, 0.6], [5, -1.6], [11, -1.6], [14, 0.4], [16, 0]], 'neck.pitch': [[0, 0], [1.4, -6], [5.2, 16], [11, 16], [14, -4], [16, 0]], 'head.pitch': [[0, 0], [1.6, -5], [5.4, 12], [11, 10], [14.2, -3], [16, 0]], light: [[0, 1], [4.4, 1], [5.2, 0.35], [10.6, 0.35], [11.6, 1.3], [16, 1]] } },
+      // it looks about: draws its neck in, puts the head up and out, turns it slowly to one side and the other, and lets it down past rest
+      peer: { dur: 15, main: 'neck.pitch', keys: { 'neck.pitch': [[0, 0], [1.5, 5], [4.6, -20], [10.6, -20], [13.2, 3.6], [15, 0]], 'head.pitch': [[0, 0], [1.6, 4], [4.8, 9], [10.6, 9], [13.3, -3], [15, 0]], 'neck.yaw': [[0, 0], [4.4, 0], [6.6, 16], [7.4, 15], [9.8, -16], [10.6, -14], [12.8, 0], [15, 0]], 'head.yaw': [[0, 0], [4.6, 0], [6.8, 26], [7.4, 24], [10, -26], [10.6, -24], [13, 0], [15, 0]],
+        'body.pitch': [[0, 0], [1.5, -0.5], [4.6, 1.3], [10.6, 1.3], [13.2, -0.3], [15, 0]], 'body.dy': [[0, 0], [1.5, -0.1], [4.6, 0.14], [10.6, 0.14], [13.2, -0.04], [15, 0]], light: [[0, 1], [4, 1], [5, 1.4], [10.4, 1.4], [11.8, 1], [15, 1]] } } } });
   // Crayfish: the one to keep clear of — a crayfish as long as two lorries on eight legs, a shell of overlapping plates the red of old
   // oxide, two claws carried low, feelers, a jointed tail, eyes on stalks that burn red in the mist.  64 t; it walks the brook.
   const GL = { kind: 'insect', width: 0.5, drum: 0.42, ball: 0.26, toes: 2, toeLen: 0.9, act: [1, 1], coxa: 0.9, style: 'casing' };
@@ -94,13 +104,19 @@ V.machines = () => {
     palette: { shell: LV.oxide, rust: LV.rust, frame: LV.oxideDark, dark: LV.dark, accent: LV.ochre, casing: LV.cream, paint: LV.ochre, joint: LV.joint },
     limbs: [...gajaeLegs, ...gajaeLegs.map(M.mirror)], neck: { at: [4.5, 0.5, 0], links: [[0.8, 24]] }, head: { len: 1.2 },
     extras: [{ name: 'claw_L', type: 'lag', parent: 'body', at: [4.0, -0.3, -1.8], dir: [1, -0.14, -0.4], len: 4.4, lag: 0.35, gain: 0.8, maxDeg: 12 }, { name: 'claw_R', type: 'lag', parent: 'body', at: [4.0, -0.3, 1.8], dir: [1, -0.14, 0.4], len: 4.4, lag: 0.4, gain: 0.8, maxDeg: 12 },
+      // (each claw's movable finger turns on its pin — degrees, open + — and its ram's rod runs into the barrel as it opens: the rod's eye goes 7.5 mm a degree)
+      ...['L', 'R'].flatMap((q) => [{ name: 'finger_' + q, type: 'spin', parent: 'claw_' + q, at: [0, 3.14, 0.5], dir: [0, 1, 0], xdir: [1, 0, 0], axis: [1, 0, 0] }, { name: 'ram_' + q, type: 'slide', channel: 'finger_' + q, parent: 'claw_' + q, at: [0, 3.24, 0.92], dir: [0, 1, 0], xdir: [1, 0, 0], along: [0, -0.97, -0.23], len: 0.0075 }]),
       { name: 'feeler_L', type: 'lag', parent: 'head', at: [0.7, 0.2, -0.3], dir: [0.8, 0.45, -0.4], len: 3.6, lag: 0.3, gain: 1.2, maxDeg: 26 }, { name: 'feeler_R', type: 'lag', parent: 'head', at: [0.7, 0.2, 0.3], dir: [0.8, 0.45, 0.4], len: 3.6, lag: 0.34, gain: 1.2, maxDeg: 26 },
       { name: 'tail_1', type: 'lag', parent: 'body', at: [-4.5, 0.25, 0], dir: [-1, 0.05, 0], len: 1.7, lag: 0.3, gain: 1.0, maxDeg: 14 }, { name: 'tail_2', type: 'lag', parent: 'tail_1', at: [0, 1.7, 0], dir: [0, 1, 0], len: 1.9, lag: 0.3, gain: 1.0, maxDeg: 16 }],
-    gait: { cycle: 4.4, duty: 0.68, stride: 3.2, lift: 1.0, offsets: { AL: 0, BL: 0.535, CL: 0.07, DL: 0.605, AR: 0.5, BR: 0.035, CR: 0.57, DR: 0.105 }, crouch: 0.12, dip: 0.12, dipTime: 0.7, sway: 0.2, roll: 1.2, nod: 0.8, yaw: 1.4, footPitch: 10, toeCurl: 16, neckSway: 6, follow: [0.75, 0.55], smooth: 0.45, footTilt: 28, settle: 0.26, settleTime: 1.1, gather: 2.4, gatherDip: 0.25, gatherBack: 0.3, wade: 2.2, reachMax: 0.93 },
+    gait: { cycle: 4.4, duty: 0.68, stride: 3.2, lift: 1.0, offsets: { AL: 0, BL: 0.535, CL: 0.07, DL: 0.605, AR: 0.5, BR: 0.035, CR: 0.57, DR: 0.105 }, crouch: 0.12, dip: 0.12, dipTime: 0.7, sway: 0.2, roll: 1.2, nod: 0.8, yaw: 1.4, footPitch: 10, toeCurl: 16, neckSway: 6, follow: [0.75, 0.55], smooth: 0.45, footTilt: 28, adjust: 1.5, settle: 0.26, settleTime: 1.1, gather: 2.4, gatherDip: 0.25, gatherBack: 0.3, wade: 2.2, reachMax: 0.93 },
     idle: { period: 8, breath: 0.08, shift: 0.1, scan: 34 },
     moves: {
       // it rears: sinks at the front first, throws its fore end up with every lamp burning and holds, comes down past level and settles
-      rear: { dur: 11, main: 'body.pitch', sound: [3.0, 58, 3.8, 1.3], keys: { 'body.pitch': [[0, 0], [1.0, -2.6], [3.2, 12], [7.4, 12], [9.5, -2], [11, 0]], 'body.dy': [[0, 0], [1.0, -0.25], [3.2, 0.45], [7.4, 0.45], [9.5, -0.12], [11, 0]], 'head.pitch': [[0, 0], [1.0, 8], [3.4, -14], [7.4, -12], [9.6, 4], [11, 0]], 'head.yaw': [[0, 0], [3.4, 0], [4.8, 22], [6.4, -20], [7.6, 0], [11, 0]], light: [[0, 1], [2.8, 1], [3.4, 1.5], [7.2, 1.5], [8.4, 1], [11, 1]] } } } });
+      rear: { dur: 11, main: 'body.pitch', sound: [3.0, 58, 3.8, 1.3], keys: { 'body.pitch': [[0, 0], [1.0, -2.6], [3.2, 12], [7.4, 12], [9.5, -2], [11, 0]], 'body.dy': [[0, 0], [1.0, -0.25], [3.2, 0.45], [7.4, 0.45], [9.5, -0.12], [11, 0]], 'head.pitch': [[0, 0], [1.0, 8], [3.4, -14], [7.4, -12], [9.6, 4], [11, 0]], 'head.yaw': [[0, 0], [3.4, 0], [4.8, 22], [6.4, -20], [7.6, 0], [11, 0]], light: [[0, 1], [2.8, 1], [3.4, 1.5], [7.2, 1.5], [8.4, 1], [11, 1]],
+        'extra.finger_L': [[0, 0], [1.0, -9], [3.2, 17], [4.7, 17], [4.95, -14], [5.4, -12], [6.0, 14], [7.4, 14], [9.5, -4], [11, 0]], 'extra.finger_R': [[0, 0], [1.0, -9], [3.3, 17], [5.6, 17], [5.85, -14], [6.3, -12], [7.0, 13], [7.6, 13], [9.6, -4], [11, 0]] } },
+      // it picks over the brook's edge: rises a little, puts its fore end down, and the claws open and shut in turn
+      pick: { dur: 13, main: 'body.pitch', keys: { 'body.pitch': [[0, 0], [1.2, 1.2], [3.6, -5], [9.2, -5], [11.4, 1.1], [13, 0]], 'body.dy': [[0, 0], [1.2, 0.12], [3.6, -0.35], [9.2, -0.35], [11.4, 0.08], [13, 0]], 'body.yaw': [[0, 0], [3.4, 0], [5, 2.6], [6.4, 2.4], [8.2, -2.6], [9.2, -2.2], [11.2, 0], [13, 0]], 'head.pitch': [[0, 0], [1.2, -5], [3.8, 11], [9.2, 10], [11.5, -3], [13, 0]], 'head.yaw': [[0, 0], [3.8, 0], [5, 16], [6.4, 14], [8.2, -16], [9.2, -14], [11, 0], [13, 0]],
+        'extra.finger_R': [[0, 0], [3.2, 0], [3.7, -3], [4.7, 17], [5.1, 17], [5.4, -14], [6.6, -14], [7.4, 3], [8, 0], [13, 0]], 'extra.finger_L': [[0, 0], [6.0, 0], [6.5, -3], [7.5, 17], [7.9, 17], [8.2, -14], [9.4, -14], [10.4, 3], [11, 0], [13, 0]] } } } });
   // Woodlouse: woodlice the size of a small car, four of them in file — arches of plate from nose to tail over six quick legs.
   // 1.6 t: a step every 0.6 s.  They keep to the lower shelf and duck under their shells when they stop.
   const BL = { kind: 'insect', width: 0.1, drum: 0.11, bar: 0.014, ball: 0.07, toes: 2, toeLen: 0.2, act: [1, 1], coxa: 0.22, style: 'girder' };
@@ -113,7 +129,9 @@ V.machines = () => {
     idle: { period: 5, breath: 0.03, shift: 0.02, scan: 30 },
     moves: {
       // it ducks: lifts a finger's breadth, drops until its plates are near the ground, waits, pops up past its height and settles
-      duck: { dur: 6, main: 'body.dy', keys: { 'body.dy': [[0, 0], [0.5, 0.025], [1.6, -0.1], [4, -0.1], [5.2, 0.02], [6, 0]], 'head.pitch': [[0, 0], [0.5, -8], [1.7, 22], [4, 20], [5.2, -5], [6, 0]], light: [[0, 1], [1.4, 1], [1.8, 0.3], [3.9, 0.3], [4.3, 1.3], [6, 1]] } } } });
+      duck: { dur: 6, main: 'body.dy', keys: { 'body.dy': [[0, 0], [0.5, 0.025], [1.6, -0.1], [4, -0.1], [5.2, 0.02], [6, 0]], 'head.pitch': [[0, 0], [0.5, -8], [1.7, 22], [4, 20], [5.2, -5], [6, 0]], light: [[0, 1], [1.4, 1], [1.8, 0.3], [3.9, 0.3], [4.3, 1.3], [6, 1]] } },
+      // it shakes the wet off its plates: a lean, then quick rolls that die away
+      shake: { dur: 3.4, main: 'body.roll', keys: { 'body.roll': [[0, 0], [0.45, -1.4], [0.9, 5], [1.35, -4.4], [1.8, 3], [2.25, -1.7], [2.8, 0.6], [3.4, 0]], 'body.dy': [[0, 0], [0.45, -0.02], [0.9, 0.015], [2.25, 0.01], [3.4, 0]], 'head.pitch': [[0, 0], [0.45, 7], [0.9, -6], [2.4, -4], [3.4, 0]] } } } });
   // Plover: the walker's own body — a scout on two heron legs, as tall as a person and a head more.  A third of a tonne: it steps
   // five times in two seconds at a walk, leaves the ground between steps at a run, gathers before a hop and gives at the knees after.
   const PV = { kind: 'mammal', width: 0.09, drum: 0.09, ball: 0.07, toes: 3, toeLen: 0.22, act: [0, 1, 1], hipDrop: 0.06, style: 'shell', bar: 0.012 };      // (the hip turns on a drive inside its drum: it swings through a right angle, more than a cylinder follows)
@@ -125,22 +143,22 @@ V.machines = () => {
     palette: { shell: ['ceramic', '#dfe0dc'], dark: ['paintmetal', '#2a2e31'], frame: ['paintmetal', '#566068'], accent: ['paintmetal', '#b8742a'], rod: ['chrome', '#c98a3c'], vane: ['vanesteel', '#c4c0b8'], vaneDark: ['vanesteel', '#6c6e70'], vaneEdge: ['vanesteel', '#454a50'], covert: ['vanesteel', '#9ea3a8'], spar: ['paintmetal', '#8e9296'] },      // (its cylinder rods brass-amber, not sky-blue chrome: the eye is its one cool lamp)
     limbs: [ploverLeg, M.mirror(ploverLeg)], neck: { at: [0.34, 0.24, 0], links: [[0.2, 62]] }, head: { len: 0.34 },
     extras: [{ name: 'whip', type: 'joint', parent: 'body', at: [-0.42, 0.3, 0.1], axis: [0, 1, 0] }, { name: 'probe', type: 'slide', parent: 'head', at: [0, -0.112, 0], along: [1, -0.04, 0], len: 0.2, channel: 'probe' }, { name: 'tin', type: 'joint', load: 'tin', parent: 'body', at: [-0.735, 0.135, 0], axis: [0, 1, 0] }, ...M.wingExtras(ploverWings)],      // (probe: two contacts under its chin, run out to wake what has no power left)
-    avatar: { stepWalk: 0.8, stepRun: 1.45, reach: 0.32, reachRun: 0.43, fold: 0.7, lift: [0.14, 0.3], kick: 1, kickGamma: 12, hip: [4, 8], twist: [5, 9], swingGamma: 12, lean: [4, 12], gather: 0.1, tuck: 0.1, probe: [0.5, -0.12, 0] } });
+    avatar: { stepWalk: 0.95, stepRun: 1.45, reach: 0.4, reachRun: 0.43, fold: 0.7, lift: [0.14, 0.3], kick: 1, kickGamma: 12, hip: [6, 10], twist: [8, 13], swingGamma: 12, lean: [4, 12], gather: 0.1, tuck: 0.1, probe: [0.5, -0.12, 0] } });
   for (const k in V.ways) M.route(k, V.ways[k], { width: { rim: 38, round: 15, bank: 13, brook: 13, east: 14, shelf: 3.4 }[k] || 13, grade: k === 'rim' ? 0.12 : 0.2 });
-  M.spawn('crane', { name: 'Crane 1', route: 'round', offset: 0, halts: [{ at: 0.179, hold: 18, move: 'survey' }, { at: 0.62, hold: 12 }] });
-  M.spawn('crane', { name: 'Crane 2', route: 'round', offset: 330, halts: [{ at: 0.179, hold: 18, move: 'survey' }, { at: 0.62, hold: 12 }] });
-  for (let i = 0; i < 3; i++) M.spawn('porter', { name: 'Porter ' + (i + 1), route: 'bank', offset: i * 42, halts: [{ at: 0.45, hold: 16, move: 'kneel' }, { at: 0.9, hold: 8 }] });
+  M.spawn('crane', { name: 'Crane 1', route: 'round', offset: 0, halts: [{ at: 0.179, hold: 18, move: 'survey' }, { at: 0.62, hold: 12, move: 'stoop' }] });
+  M.spawn('crane', { name: 'Crane 2', route: 'round', offset: 330, halts: [{ at: 0.179, hold: 18, move: 'survey' }, { at: 0.62, hold: 12, move: 'stoop' }] });
+  for (let i = 0; i < 3; i++) M.spawn('porter', { name: 'Porter ' + (i + 1), route: 'bank', offset: i * 42, halts: [{ at: 0.45, hold: 16, move: 'kneel' }, { at: 0.9, hold: 8, move: 'shrug' }] });
   // five kites in a string: each two seconds behind the one before, a little to one side and above, each beating in its own time
   // (closer, or abreast, and their wings cross in the tight turn over the saddle: check.mjs measures every pair)
   [[0, 0, 0], [2, 5, 2], [4, -5, 3], [6, 5, 4.5], [8, -4, 2.5]].forEach((q, i) => M.spawn('kite', { name: 'Kite ' + (i + 1), fly: V.sky, offset: -q[0], shift: [q[1], q[2]], phase: i * 0.23 }));
   M.spawn('ridge', { name: 'Ridge', route: 'rim', offset: 120, halts: [{ at: 0.3, hold: 34, move: 'call' }, { at: 0.72, hold: 66, move: 'lift' }] });
   // the shelled ones: the crayfish in the brook west of the viaduct, a turtle on the eastern floor and one standing at the tarn, four woodlice in file on the lower shelf
-  M.spawn('gajae', { name: 'Crayfish', route: 'brook', offset: 40, halts: [{ at: 0.32, hold: 14, move: 'rear' }, { at: 0.78, hold: 9 }] });
-  M.spawn('jara', { name: 'Turtle 1', route: 'east', offset: 0, halts: [{ at: 0.55, hold: 22, move: 'tuck' }] });
-  M.spawn('jara', { name: 'Turtle 2', post: [97, 82], yaw: 60, moves: ['tuck'], rest: 4 });
+  M.spawn('gajae', { name: 'Crayfish', route: 'brook', offset: 40, halts: [{ at: 0.32, hold: 14, move: 'rear' }, { at: 0.78, hold: 9, move: 'pick' }] });
+  M.spawn('jara', { name: 'Turtle 1', route: 'east', offset: 0, halts: [{ at: 0.12, hold: 20, move: 'peer' }, { at: 0.55, hold: 22, move: 'tuck' }] });
+  M.spawn('jara', { name: 'Turtle 2', post: [97, 82], yaw: 60, moves: ['tuck', 'peer'], rest: 4 });
   // four in file, five cycles (5.3 m, 6.25 s) apart, that stop together: each one's halts lie its own place in the file further along the way, and its clock
   // runs that much ahead (same halts on one clock would walk each into the one stopped in front of it)
-  for (let i = 0; i < 4; i++) { const d = (i * 5.295) / 177.9; M.spawn('gong', { name: 'Woodlouse ' + (i + 1), route: 'shelf', offset: i * 6.25, halts: [{ at: 0.4 + d, hold: 7, move: 'duck' }, { at: 0.8 + d, hold: 9 }] }); }
+  for (let i = 0; i < 4; i++) { const d = (i * 5.295) / 177.9; M.spawn('gong', { name: 'Woodlouse ' + (i + 1), route: 'shelf', offset: i * 6.25, halts: [{ at: 0.4 + d, hold: 7, move: 'duck' }, { at: 0.8 + d, hold: 9, move: 'shake' }] }); }
   // the walker's body stands where the walk starts; the page hands it to whoever holds the keys
   M.spawn('plover', { name: 'Plover', avatar: true, at: [V.spawn.x, V.spawn.z], yaw: 90 });
 };
