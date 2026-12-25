@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The leaf cards a species is hung with, as painted (the photographed pieces stamped in), on grey, and how much of each card is covered: judge a spray
-// here in half a minute, not in a wood.  A conifer's card over about 0.6 covered is a sheet of cloth on the tree, under 0.3 a wire.
+// here in half a minute, not in a wood.  A conifer's card over about 0.28 covered (a > 0.4) is lace or cloth on the tree at fifteen metres; the spruce hangs right at 0.19.
 //   node scripts/leaf-cards.mjs <realm-dir> <species,…> <out.jpg>      (the page as last built)
 import { open } from './render.mjs'; import { writeFileSync } from 'node:fs';
 const names = (process.argv[3] || 'spruce').split(','), out = process.argv[4] || 'leaf-cards.jpg', { browser, page } = await open();
