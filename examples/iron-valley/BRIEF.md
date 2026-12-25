@@ -60,6 +60,7 @@ east) · steep: the north bank (20–30°, crags), the bench edges · level: the
   it draws its head in beside the water. A second turtle is a post on the tarn's western shore (97, 82).
 - **shelf** (woodlice, 178 m, 3.4 m wide): the lower shelf south of the floor, between the cranes' way and the bank
   under the old road — a file of four that the walker looks down on from the road and can walk among.
+- **the fifth** (50, 60): one of the file, lost and on its back. Turned over (use key) it follows the lamp and only the lamp, hides from a heavy step or a shock, and is led over the wood floor to the shelf, where it takes the last place in the file.
 - **sky** (kites, 910 m, 67 s a lap): a wide ring 55–80 m up that swings in low over the viaduct and the fallen crane
   and climbs away over the banks — no turn tighter than forty metres, never under 43 m over the land. From the walk
   they are five beams combing the mist, coming round about once a minute, and a cry.

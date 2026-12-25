@@ -248,6 +248,7 @@ k.lamp('head', { at: [1.2, -0.3, 0], dir: [0.97, -0.24, 0], color: [0.72, 0.9, 1
 | flight: pitch | ≤ 24° | the line climbs or falls too steeply: spread the height over more points |
 | wings | every hinge within ±62°; ≥ 20° of stroke at the shoulder; beating ≥ 15 % of the lap and gliding some of it; the body rides the beat ≥ 30 mm | `stroke`, `fold`, `bout`, `bob` |
 | the walker's body | through its exercise: reach, slip ≤ 4 mm, soles on the ground, no wrong bend, cylinders, never both feet off the ground at a walk, a breath ≥ 12 mm, a hop that gathers ≥ 5 cm and gives ≥ 4 cm, the body thrown about ≤ 16 m/s² walking and ≤ 26 running (against the walker's own path), a walk cycle of 0.45–1.4 s | `reach`, `lift`, `gather`, `dip`, `sway`; where it is spawned, if the land there is the trouble |
+| led (`48_mech_follow.js`) | a machine led over the land to its kind, from three hours of the round: slip, joints, feet down, belly and body as above; a foot passes the body by ≤ 0.3 m a frame (`followJump`), the body drops at ≤ 6 m/s² (`followDrop`), and frightened it still has ≥ 0.15 m under it (`followLow`); it ends in its place in the file | a state read straight into the body's height: damp it; feet turned too fast in a bend: slow the turn, cut the speed |
 | the way (check.mjs) | nothing solid on it | `LR.mech.wayDist(x, z)` in every `avoid`; move the ruin |
 
 `gym.mjs --course` walks each kind alone over an oval whose straight carries a 14° ramp, a level top, a 1.2 m drop,
