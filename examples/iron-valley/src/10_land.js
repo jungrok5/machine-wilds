@@ -53,6 +53,8 @@ const V = {
     shelf: [[-140, 58], [-128, 49], [-104, 47], [-80, 48], [-64, 54], [-62, 63], [-76, 69], [-100, 68], [-124, 68], [-138, 66]],
     rim: [[-236, -30], [-214, -150], [-120, -222], [-10, -238], [110, -224], [206, -160], [240, -50], [236, 60], [200, 160], [112, 226], [-10, 238], [-130, 222], [-212, 150], [-240, 50]],
   };
+  // where the fifth woodlouse lies, on its back, 140 m east of the others along the same shelf; and the line between, that a walker can lead it (kept clear of trees)
+  V.fifth = { x: 50, z: 60, h: 2.6 }; V.homeward = [[50, 60], [38, 58], [26, 56], [14, 62], [6, 52], [-6, 50], [-18, 54], [-30, 52], [-42, 54], [-50, 62], [-62, 56]];
   // the line the kites fly, [x, z, height]: a wide ring over the valley that swings in low over the viaduct and the fallen crane
   // and climbs away over the banks — turns no tighter than forty metres, no climb steeper than one in four, never under
   // 30 m over the land (the trees are 22, a crane's lifted head 37), well inside the relic's rim.  (given as heights; kept as metres over the land)
@@ -83,6 +85,7 @@ V.land = () => {
   L.road(V.road, 5.2, { kind: 'paved', wobble: 1.4, soft: 1.6, strength: 0.8 });
   V.paths = { lookout: [[-112, 128], [-104, 116], [-96, 104]], down: [[-40, 126], [-44, 96], [-50, 62], [-58, 34], [-70, 14]], tarn: [[46, 118], [66, 110], [88, 98], [100, 90]], ford: [[-58, 34], [-20, 26], [22, 16], [56, 4], [62, -8], [74, -30], [92, -66], [96, -96]] };
   for (const k in V.paths) L.road(V.paths[k], 1.5, { kind: 'dirt', strength: 0.75, wobble: 1.1, ease: k !== 'ford' });
+  L.patch(V.fifth.x, V.fifth.z, 2.6, { kind: 'dirt', strength: 0.7, wobble: 1.1 });      // scraped bare by six legs that found nothing to stand on
   L.patch(V.lookout.x, V.lookout.z, 5, { kind: 'dirt', strength: 0.6, wobble: 1.6 });
   // what grows where: leaf litter under the trees, grass thin in deep wood, rank growth by the water, ferns in the damp
   const wet = (x, z) => sm(26, 4, Math.abs(z - V.axis(x))) * 0.6 + sm(T.r + 26, T.r, Math.hypot(x - T.x, z - T.z));

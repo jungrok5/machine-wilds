@@ -1809,3 +1809,11 @@ Hand-built grass and ivy were half black: a back face flipped its normal away fr
 ## A check that asks near one of a flock is asked near them all (2026-12-25)
 "Sixty metres from the Kite the wake fills nothing" failed one run and passed the next: the five fly in line, and the place sixty metres beside the first was ten from another.
 The game was right. The place is now sixty metres over all of them. *Rule:* a check that passes the second time has not passed: have it say what it saw, then find out.
+
+## A machine that goes where it is led (2026-12-25)
+`48_mech_follow.js` steps as it goes, and the gym found what no eye did. A state that is on or off (gathering, resting, frightened) read straight into the body's height moved it four centimetres in
+one frame: 8 m/s². Every such state now goes through a damped value of its own. Feet turned over with the body folded through their hips until they were drawn in while it rolls over its edge. And a line
+laid beside a way, on the inner side, runs backwards in a bend tighter than its distance: the machine stood there turning until the point it goes for was five metres on instead of two.
+The page reads the engine's files by name and the gym read them in a list of its own: a hook round `M.cmd` worked in the gym and was overwritten in the page, where the test passed on the wrong
+machine and only the picture showed nobody there. The gym's list is in the page's order now.
+*Rule:* a walk that is not planned is audited like one that is, over the realm's own land, and from more than one hour of the round.

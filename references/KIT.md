@@ -245,6 +245,12 @@ A machine that has the walker in its sight too long discharges; a second dischar
 starts again by the nearest relay that is awake. After the end the glass names what is left to find, and a relay goes out now and then
 (every `lapse` seconds; unset, 1200 while something is left and 420 after), and the log counts how many have been woken again. `reset()` is what starting over forgets. A machine recorded during its `act` gets a star in the log.
 
+Somebody to **lead** (`lib/86_lead.js`): `V.journey.lead = { unit, kind, at: [x, z], h, title, name, home, hint, tape, done }`. One machine of a kind that goes in file lies on its back, away from
+the others. The use key turns it over; then it follows the lamp the walker carries and only that: lamp out, or thirty metres off, it waits. It steers round trunks and walls a few metres ahead, does not go into
+deep water or up more than half a metre in one, and says so. A heavy step near by, thunder, a discharge or a hard landing beside it and it folds down under its shell until it has been quiet and the lamp has stood
+by it for three seconds. Nine metres from the way of its kind it goes to meet them and takes its place. Spawn it like the others, with its own offset behind the last (that is where it ends up, and what the gym walks),
+and give `LR.mech.led = [{ unit, h, way }]`: a line over the land from where it lies to its kind. The gym leads it along that line at three hours of the round, and the plants leave it free. Its body is `48_mech_follow.js`.
+
 **Off the round** (`lib/48_mech_search.js`): a kind with `search: { stand, move, tight }` in its definition can leave its way to look at a place:
 `LR.mech.search(unit, { x, z }, { hold, then, fail })`; `unit.away` while it is gone. `tight` is how much tighter than its round's own tightest bend it may turn (0.6: the gym must still pass), `stand` is how far off it stops, `move` a move of its own to play
 there. The journey uses it (`J.come(unit, place, 'call' | 'cast' | 'hunt')`). Check a new kind with `node scripts/gym.mjs <realm> --search 16`.

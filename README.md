@@ -149,7 +149,7 @@ went from 8.7 s to 4.1 s with no difference visible at 960 × 540.
 A pass where a maintenance yard was left forty years ago. The land is 640 m across, from −3 m at the brook to 47 m
 on the north ridge, with a broken viaduct, a hall, pylons, a container yard. Nineteen machines of eight kinds: two long-necked watchers, three
 six-legged carriers, a relay station 73 m tall that weighs 5,200 t and walks the rim, five flying kites, two turtles,
-a crayfish, four woodlice, and the walker's own body. Sources are in `examples/iron-valley/src/`, the design in its
+a crayfish, four woodlice and the one they lost, and the walker's own body. Sources are in `examples/iron-valley/src/`, the design in its
 `BRIEF.md`.
 
 Each picture opens the live page at that spot and hour.

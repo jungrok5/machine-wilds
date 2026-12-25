@@ -159,6 +159,10 @@ V.machines = () => {
   // four in file, five cycles (5.3 m, 6.25 s) apart, that stop together: each one's halts lie its own place in the file further along the way, and its clock
   // runs that much ahead (same halts on one clock would walk each into the one stopped in front of it)
   for (let i = 0; i < 4; i++) { const d = (i * 5.295) / 177.9; M.spawn('gong', { name: 'Woodlouse ' + (i + 1), route: 'shelf', offset: i * 6.25, halts: [{ at: 0.4 + d, hold: 7, move: 'duck' }, { at: 0.8 + d, hold: 9, move: 'shake' }] }); }
+  // the fifth of them, that is not with them: it lies on its back at the east end of the shelf until somebody turns it over and leads it home (48_mech_follow,
+  // lib/86_lead.js); then this is its place in the file, behind the last.  `way`: the line the gym leads it along
+  { const d = -5.295 / 177.9; M.spawn('gong', { name: 'Woodlouse 5', route: 'shelf', offset: -6.25, halts: [{ at: 0.4 + d, hold: 7, move: 'duck' }, { at: 0.8 + d, hold: 9, move: 'shake' }] }); }
+  M.led = [{ unit: 'Woodlouse 5', h: V.fifth.h, way: V.homeward }];
   // the walker's body stands where the walk starts; the page hands it to whoever holds the keys
   M.spawn('plover', { name: 'Plover', avatar: true, at: [V.spawn.x, V.spawn.z], yaw: 90 });
 };
