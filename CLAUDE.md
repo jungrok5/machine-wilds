@@ -57,6 +57,8 @@ Cloudflare). The `--cdn` build adds Cloudflare Web Analytics from `realm.json` `
   with `node scripts/shot-at.mjs` and drawn with `render.mjs`; `?fault=4` shows every machine's faults often, live.
 - A job of more than half an hour (a film, a full audit) runs through `scripts/keep.sh` with a look every 25 minutes and an hourly scheduled
   check: a quiet cloud session has its machine stopped, and what was running is gone (`references/FEEDBACK.md` "How to work").
+- Scoring rounds (an independent reviewer, the weakest category mended, scored again) are run with `tools/score-loop/` on `references/score.json`; read its
+  README first. Whoever made a change never scores it, and the reviewer is given neither the earlier scores nor the goal. `node tools/score-loop/score-test.mjs` after a change there.
 - Every link a piece of work was made from is its source: keep `references/SOURCE.md` and the README in step (Poly Haven; AnyMachine as a reference; the three motion-skills skills it grew from).
 - Work on a branch and **always finish with a PR to `main`**. Never push to `main`, never enable
   auto-merge. Merge your own PR (a merge commit through the API) only when every check has passed and it is `clean`: the owner's

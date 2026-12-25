@@ -25,6 +25,9 @@ FEEDBACK.md). This is the sheet. The rules that keep it honest:
 | 9 | Glass and comfort | everything explained when needed; settings; pad, touch, keys | stills at sizes, play-check |
 | 10 | Steadiness | no fault in an hour's play; loads fast; holds its frame rate | checks, measured load, a real card |
 
+The method and its tool are in `tools/score-loop/` (made to be copied into other repositories); the scale, the categories, how to look and every
+round's numbers are in `references/score.json`. A new round: `node tools/score-loop/score.mjs brief …`, then `record`, then its story here.
+
 ## Scores
 
 ### 2026-12-22 · baseline (the build of PR #46 with the first journey), scored by an independent reviewer
