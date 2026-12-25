@@ -227,6 +227,9 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - The page is scored against an AAA open-world game on `references/SCORECARD.md` and its lowest category is worked on until the
   total is 9.5; a score needs evidence and is not given by whoever made the change; what cannot be measured is said, not
   assumed (2026-12-21: "완전 AAA게임이 될수 있게 점수매겨서 9.5가 될때까지 개선해봐").
+- The way this is done (an independent score, mending the weakest, scoring again) is kept as a tool other repositories can take:
+  `tools/score-loop/`, with the method in its README. A change to how rounds are run goes in there in the same PR (2026-12-25: "지금 채점하고
+  스스로평가하고 개선하는 방식을 다른 레포도 참고할수 있게 도구화하고 방법이 이 레포에 적혀있나?").
 
 ## Speed
 

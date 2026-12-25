@@ -214,6 +214,9 @@ The example works the same way with `examples/iron-valley` (101 MB of scans). Wi
 and walks with `?scan=0`, on surfaces baked from code. `SKILL.md` has the whole workflow, from a topic to a finished
 realm; `references/` holds the notes behind each step.
 
+How it is judged and improved is a tool of its own, made to be copied into other repositories: `tools/score-loop/` (an
+independent reviewer scores it against a named work, the weakest side is mended, and it is scored again).
+
 Controls: W A S D or the arrows to walk, the mouse to look, Shift to run, Space to hop, V to switch the camera
 (first person, behind, above), the wheel or + and − to zoom, B for the lamp, N for the scout camera (the walker's own
 wide lens: carried, grainy, torn when its fault crackles), Tab for the menu (a map of what has been found, to zoom, move and set one mark on, the hour, the weather,
