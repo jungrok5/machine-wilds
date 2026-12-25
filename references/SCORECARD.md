@@ -262,3 +262,6 @@ twigs. *Weather:* most ferns gone under snow; raindrop crowns only on stone, ear
 12 px but on the thumb buttons, the camera's own frame and the numbers panel; the compass shows the nearest three of a kind, all of them named.
 Open: canal-straight banks at the brook, polygon forks and far crowns, grey rain and mist, one verb. Four scores in a row lie between 6.6 and 6.75: fixing faults holds the
 level; what would lift it is authored content (places, encounters, a story), as this reviewer also says.
+
+After it, a first piece of authored content, not yet judged: *the fifth.* One of the shelf's file lies on its back in the wood. It is turned over, follows the lamp and only the lamp, hides from a heavy
+step or a shock, and is led home on foot to the last place in the file (`lib/86_lead.js`, `lib/48_mech_follow.js`); a child's tape tells of it. The Woodlouse's shell is built again as lapped plates.
