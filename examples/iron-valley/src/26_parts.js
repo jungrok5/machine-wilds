@@ -373,7 +373,7 @@ V.parts = {
       // cables slung from hip to hip under each edge
       for (const s of [-1, 1]) for (const [x0, x1] of [[18, 6], [6, -6], [-6, -18]]) k.hose([[x0 - 1.6, -3.9, s * 10.7], [(x0 + x1) / 2 + 2, -6.0, s * 10.95], [(x0 + x1) / 2 - 2, -6.3, s * 10.95], [x1 + 1.6, -3.9, s * 10.7]], 0.17);
       // trees have taken on the deck and the roofs: a stem, a few crowns that move in the wind
-      if (k.lod < 2) V.mast(g, 22, -0.1, -8.6, 0);      /* its relay (34_relays) */
+      if (k.lod < 2) V.mast(g, 22, -0.1, -8.6, 0, { no: 6, lod: k.lod });      /* its relay (34_relays) */
       { const tr = LR.rng('ridge-trees'); for (const [x, y, z, h] of [[-20.5, 0, -7.6, 5.2], [24.4, 0, 7.4, 3.8], [5.5, 0, -8.2, 4.4], [-1.5, 9.9, 3.2, 3.2], [12.2, 6.5, 4.6, 2.8], [-17.6, 0, 7.8, 4.6], [-10.5, 16.5, -3.6, 2.4]].slice(0, k.lod === 2 ? 3 : 7)) {
           g.mat('iron', { tint: '#4b4034' }); g.tube([[x, y, z], [x + (tr() - 0.5) * 0.5, y + h * 0.5, z + (tr() - 0.5) * 0.5], [x + (tr() - 0.5) * 0.9, y + h * 0.82, z + (tr() - 0.5) * 0.9]], [0.2 + h * 0.02, 0.13, 0.05], { sides: k.n(6), caps: true });
           for (let q = 0; q < (k.lod === 2 ? 2 : 4); q++) { const cx = x + (tr() - 0.5) * h * 0.5, cy = y + h * (0.6 + tr() * 0.4), cz = z + (tr() - 0.5) * h * 0.5, cr = h * (0.2 + tr() * 0.14);      /* a crown: a cluster of small lobes, light and dark, not one ball */
