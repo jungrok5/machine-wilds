@@ -194,8 +194,10 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 
 - **Silent MP4, high quality, 2:00–2:20 for X** (X's limit is 2:20 and 512 MB; the same file goes to Threads and
   Facebook): `node scripts/cut.mjs <realm> --ranges <cut.json>`. Phone-watchable first ("휴대폰에서 볼만하면됨").
-- **The title card only at the end**, not at the start ("타이틀카드 끝에도 나오잖아 처음은 빼자"); the repository's
-  address on every frame (people repost others' work as their own); © and no-reuse line on the card (MEDIA-LICENSE.md).
+- **The title card only at the end**, not at the start ("타이틀카드 끝에도 나오잖아 처음은 빼자"); the owner's
+  address on every frame (people repost others' work as their own): **`github.com/jungrok5`, the account alone, never a
+  repository** (2026-12-24, "앞으로 영상에 박히는 주소는 레포는 뺀 깃헙 jungrok5 까지만"; this line still said "the repository's address"
+  and THE FIFTH was first made with it, 2026-12-25; `trailer.mjs` now stops on any other address); © and no-reuse line on the card (MEDIA-LICENSE.md).
 - **Show the range of what was made**: morning mist to night, weathers, far giants passing, a camera that flies with a
   bird and comes down to the walker, like a game's trailer ("영화연출 트레일러 영상들처럼 게임소개하듯").
 - **No composition twice; everything made, once, at its best** (2026-12-05, on the 3:26 YouTube cut: "비슷한 구성을 두번

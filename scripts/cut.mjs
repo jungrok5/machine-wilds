@@ -8,7 +8,7 @@
 //      stopped render goes on: frames already drawn are kept; each list is tried three times)
 //   3. writes the cut's order and ranges into out/<name>/cut.json (the parallel renders each wrote their own part of it)
 //   3. audits every shot's frames for flicker (scripts/frame-audit.py, references/FILM-QA.md); a failing shot stops it
-//   4. joins it silent (trailer.mjs --join --nohead --mute: the title card only at the end, the repository at the foot of
+//   4. joins it silent (trailer.mjs --join --nohead --mute: the title card only at the end, the owner's address at the foot of
 //      every frame), enlarged to --w, and encodes out/<name>-1080p.mp4 for X, Threads and Facebook (H.264 high, yuv420p,
 //      faststart, crf 21: about 15 Mb/s); --sheet adds out/<name>-sheet.jpg, a still every 5 s, to look over before posting
 // --plan prints the lists and stops (nothing built or drawn).
