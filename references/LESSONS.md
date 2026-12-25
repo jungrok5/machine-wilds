@@ -1805,3 +1805,7 @@ Winter lays the ferns down, and snow lay on them as well: grey fern shapes print
 
 ## A leaf turned over is not a leaf in the dark (2026-12-25)
 Hand-built grass and ivy were half black: a back face flipped its normal away from the light. Leaves flagged FOLIAGE are lit as the clump they are in, whichever side is seen, and let some light through.
+
+## A check that asks near one of a flock is asked near them all (2026-12-25)
+"Sixty metres from the Kite the wake fills nothing" failed one run and passed the next: the five fly in line, and the place sixty metres beside the first was ten from another.
+The game was right. The place is now sixty metres over all of them. *Rule:* a check that passes the second time has not passed: have it say what it saw, then find out.
