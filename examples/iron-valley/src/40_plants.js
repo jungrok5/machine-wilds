@@ -8,7 +8,7 @@ V.plants = () => {
   const onDeck = (x, z) => V.deck && Math.abs(x - V.deck.x) < V.deck.w / 2 + 2.5 && z > V.viaduct.piers[0] - 8 && z < V.viaduct.piers[5] + 8;
   const spots = V.relaySpots(), tapes = V.tapeSpots(), relay = (x, z) => spots.some((s) => Math.hypot(x - s.x, z - s.z) < 4.5) || tapes.some((s) => Math.hypot(x - s.x, z - s.z) < 1.6);      // (the yard's stood behind a spruce)
   // the fifth woodlouse lies in the open, and between it and its kind there is room for a thing two metres wide and somebody walking ahead of it
-  const lane = (x, z) => { let b = Math.hypot(x - V.fifth.x, z - V.fifth.z) - 2; const H = V.homeward; for (let i = 1; i < H.length; i++) { const ax = H[i - 1][0], az = H[i - 1][1], dx = H[i][0] - ax, dz = H[i][1] - az, t = LR.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b < 2; };
+  const lane = (x, z) => V.laneDist(x, z) < 2;
   const avoid = (x, z) => wet(x, z) || lane(x, z) || relay(x, z) || paved(x, z) || way(x, z) < 2.6 || !clear(x, z, 1.8) || onDeck(x, z) || L.coverAt('dirt', x, z) > 0.45;
   // the young broadleaf is a quiet green, not lime: three-quarters of the stock birch's (and brush's) saturation and value
   F.defs.birch.leaf.summer = ['#4c6438', '#576f40', '#415931']; F.defs.birch.leaf.trans = 0.6;

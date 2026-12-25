@@ -55,6 +55,7 @@ const V = {
   };
   // where the fifth woodlouse lies, on its back, 140 m east of the others along the same shelf; and the line between, that a walker can lead it (kept clear of trees)
   V.fifth = { x: 50, z: 60, h: 2.6 }; V.homeward = [[50, 60], [38, 58], [26, 56], [14, 62], [6, 52], [-6, 50], [-18, 54], [-30, 52], [-42, 54], [-50, 62], [-62, 56]];
+  V.laneDist = (x, z) => { let b = Math.hypot(x - V.fifth.x, z - V.fifth.z) - 2; const H = V.homeward; for (let i = 1; i < H.length; i++) { const ax = H[i - 1][0], az = H[i - 1][1], dx = H[i][0] - ax, dz = H[i][1] - az, t = LR.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return b; };      // metres from the line the fifth is led home along: what grows, lies or falls keeps off it
   // the line the kites fly, [x, z, height]: a wide ring over the valley that swings in low over the viaduct and the fallen crane
   // and climbs away over the banks — turns no tighter than forty metres, no climb steeper than one in four, never under
   // 30 m over the land (the trees are 22, a crane's lifted head 37), well inside the relic's rim.  (given as heights; kept as metres over the land)

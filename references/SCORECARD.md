@@ -263,5 +263,27 @@ twigs. *Weather:* most ferns gone under snow; raindrop crowns only on stone, ear
 Open: canal-straight banks at the brook, polygon forks and far crowns, grey rain and mist, one verb. Four scores in a row lie between 6.6 and 6.75: fixing faults holds the
 level; what would lift it is authored content (places, encounters, a story), as this reviewer also says.
 
-After it, a first piece of authored content, not yet judged: *the fifth.* One of the shelf's file lies on its back in the wood. It is turned over, follows the lamp and only the lamp, hides from a heavy
-step or a shock, and is led home on foot to the last place in the file (`lib/86_lead.js`, `lib/48_mech_follow.js`); a child's tape tells of it. The Woodlouse's shell is built again as lapped plates.
+### 2026-12-25 · tenth score (main at a4a11f3), by an independent reviewer, scores fixed before reading the earlier ones
+
+Seen on a CPU, `high` in WebGL 2, one still on WebGPU; stopped early, so "p" is wide.
+
+| category | score | why not 10 |
+|---|---|---|
+| Land and ground | 6.0 | a faceted cliff at the tarn's outflow (95, 35), logs hanging in air, white puddle outlines |
+| Plants | 6.5 | birch feet a black stencil, near spruce coarse under snow, crowns lollipops from the air |
+| Light, air, weather | 6.5 | a shaded wood at nine is crushed, snow a flat sheet, the brook in rain a grey slab |
+| Machines: build | 7.0 | first rate at 10 m; at 3 m saw-tooth paint edges, blank plates |
+| Machines: motion | 7.5 p | planted, no pop; no full stride seen |
+| The walker | 7.0 p | reads as a character; a landing sparks before it bends |
+| Sound | 6.5 p | not heard: short beds, single tracks, tapes are text only |
+| Things to do | 6.5 p | varied, but one small valley with thin stakes |
+| Glass and comfort | 7.5 p | a GitHub button and a scan counter sit in play |
+| Steadiness | 6.5 p | no page error; no frame rate measured |
+| **mean** | **6.75** | the fifth in a row between 6.6 and 6.75 |
+
+It looked at the build before this one. Since then, not judged: *the fifth*, a first piece of authored content. One of the shelf's file lies on its back in the wood; it is turned over, follows the lamp and only
+the lamp, hides from a heavy step or a shock, and is led home on foot to the last place in the file (`lib/86_lead.js`, `lib/48_mech_follow.js`); a child's tape tells of it. The Woodlouse's shell is built
+again as lapped plates. Fallen logs lie along the slope they are on.
+Looked into: WebGPU at "half the brightness" is its own deeper grade (`look`, asked for in 2026-12-12), not a fault; but that frame's median is 0.025 where the note says 0.06–0.13, so by day under trees it goes too far.
+Open, in the reviewer's order: the outflow's cliff, shaded woods by day, plates at arm's length, snow without drifts, puddle edges and the brook in rain, birch feet, the wood from the air, the landing. What
+would lift the score rather than hold it: three staged encounters with a consequence, places composed by hand (the lookout has no view), voices for the tapes.
