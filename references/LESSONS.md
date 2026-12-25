@@ -1817,3 +1817,10 @@ laid beside a way, on the inner side, runs backwards in a bend tighter than its 
 The page reads the engine's files by name and the gym read them in a list of its own: a hook round `M.cmd` worked in the gym and was overwritten in the page, where the test passed on the wrong
 machine and only the picture showed nobody there. The gym's list is in the page's order now.
 *Rule:* a walk that is not planned is audited like one that is, over the realm's own land, and from more than one hour of the round.
+
+## A machine that lies on its back is not audited as one that walks (2026-12-25)
+The whole-realm check failed on the fifth Woodlouse, "a knee 3 cm under the ground, no foot down": in the page it was lying where the walker finds it, and the audit of the planned walk measured that pose.
+The gym had passed, for it never loads the task. *Rule:* a unit with two walks is judged on both, each by its own rules, and in the page as well as in Node (`check.mjs` sets the led state aside, then runs `M.auditFollow`).
+
+## Fallen things lie on two heights, not one (2026-12-25)
+Logs were set down by the height under their middle and a random yaw, and stood out of a slope into the air. What is longer than 1.2 m now reads the land under both ends and leans with it (`MD.scatter`).

@@ -65,7 +65,9 @@ const rules = await page.evaluate(() => {
   // the machines as the page has them (the land pressed, the ruins standing): the same audit the gym ran, coarser; nothing may stand
   // on a way; and the tour may not ask the walker up a face they cannot climb
   const mech = []; if (LR.mech && LR.mech.units.length) { const M = LR.mech; for (const s of W.solids) if (s.mech) s.r = 0;
-    for (const u of M.units) { const A = M.audit(u, { dt: 0.25 }); A.needSupport = u.kin.limbs.length >= 6 ? 3 : 2; mech.push(A); }
+    // (one that waits to be led has two walks: the planned one, for when it is home, judged like every other's, and the one on the way there, judged by its own rules)
+    for (const u of M.units) { const on = u.fo && u.fo.on; if (on) u.fo.on = false; const A = M.audit(u, { dt: 0.25 }); if (on) u.fo.on = true; A.needSupport = u.kin.limbs.length >= 6 ? 3 : 2; mech.push(A); }
+    for (const q of M.led || []) { const u = M.units.find((v) => v.name === q.unit); mech.push(M.auditFollow(u, q.way, { h: q.h, dt: 1 / 60 })); }
     for (const k in M.routes) { const r = M.routes[k], hw = r.width * 0.36; let n = 0, first = null; for (let d = 0; d < r.len; d += 1.5) { const p = r.at(d); for (const s of W.solids) { if (s.mech || s.y0 !== undefined) continue; const hit = s.r !== undefined ? Math.hypot(p[0] - s.x, p[1] - s.z) < s.r + hw : (() => { const dx = p[0] - s.x, dz = p[1] - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c; return Math.abs(lx) < s.hx + hw && Math.abs(lz) < s.hz + hw; })(); if (hit) { n++; first = first || [s.x, s.z]; break; } } }
       if (n) fail.push(`something solid stands on the machines' way "${k}" (${n} places, the first near ${first[0].toFixed(0)}, ${first[1].toFixed(0)}): a tree, a scan or a ruin — keep them off with LR.mech.wayDist(x, z)`); }
     for (const v of [W.spawn, ...(LR.cfg.views || []).map((q) => ({ x: q.cam[0], z: q.cam[1], name: q.name }))]) if (M.wayDist(v.x, v.z) < 0 && !onFloor(v.x, v.z)) warn.push(`${v.name ? 'view "' + v.name + '"' : 'the spawn point'} stands on a machine's way`);
