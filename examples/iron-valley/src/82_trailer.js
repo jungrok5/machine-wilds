@@ -329,7 +329,7 @@
       act(s, K) { const q = pose(porter, 156 + s), d = Math.hypot(q.p[0] - P.x, q.p[2] - P.z); steer(q.p[0], q.p[2], 1.6); P.pitch = damp(P.pitch, Math.min(0.5, Math.atan2(q.p[1] - P.y - 1.7, d)), 2); } };
     // the hill by the tarn that is no hill: round it from the air, low over the water
     shots.L07 = { dur: 7, tod: 10.8, weather: 'clear', T0: 30, start: [104, 101, 0], act(s, K) { P.pitch = damp(P.pitch, 0.1, 1); },
-      cam(s) { const q = pose(jara2, 30).p, a = 1.96 - 0.9 * ease(s / 7.4), R = 22 - 3 * s / 7; return [[q[0] + Math.cos(a) * R, q[1] + 4.5 + 2.5 * ease(s / 7), q[2] + Math.sin(a) * R], [q[0], q[1] - 1, q[2]], 50]; } };
+      cam(s) { const q = pose(jara2, 30).p, a = 1.96 - 0.9 * ease(s / 7.4), R = 16.5 + 1.5 * s / 7; return [[q[0] + Math.cos(a) * R, q[1] + 4.5 + 2.5 * ease(s / 7), q[2] + Math.sin(a) * R], [q[0], q[1] - 1, q[2]], 60 - 6 * ease(s / 7)]; } };      /* (inside the birches: at 22 m a stem went by the lens) */
     // eight legs in noon light: beside the crayfish at the height of its knees
     shots.L08 = { ev: 1.25, shake: 0.3, dur: 7, tod: 12.2, weather: 'clear', T0: 28, start: [-60, 20, 0], aware: false, act() {},
       cam(s) { const q = pose(gajae, 28 + s), c = rel(q, 10 - 1.4 * s, 13); return [low([c[0], 0, c[1]], 1.6), [q.p[0] + q.fw[0] * 1.5, q.p[1] - 0.8, q.p[2] + q.fw[1] * 1.5], 52]; } };

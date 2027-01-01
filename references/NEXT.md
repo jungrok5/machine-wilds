@@ -2,10 +2,12 @@
 
 For whoever opens this repository next. Read `FEEDBACK.md` first (the owner's rules), then this. Keep it true: rewrite it at the end of a session, in the same PR; it is a state, not a log.
 
-## State (2026-12-25)
+## State (2027-01-01)
 
-- Everything is in `main` (PR #62 the last of the work) and live at <https://wilds.num2323.com/>. No pull request is open.
+- Everything is in `main` (up to the pull request this line came with) and live at <https://wilds.num2323.com/>. No pull request is open.
 - Ten independent scores: the last five lie between 6.6 and 6.75 (`SCORECARD.md`, `score.json`); the goal is 9.5. The tenth read the build *before* the fifth woodlouse, so that has no score yet.
+- "The long day" (`day-cut.json`, 25 shots, 3:08 with sound) and three upright films (`v1-`, `v2-`, `v3-cut.json`, 28–32 s) were designed on 2027-01-01 and drawn on the owner's own
+  computer; their sound is made from the page's own sounds (`scripts/sound/page-library.py`, `*-sound.json`).
 - Films: the X film (`x-cut.json`, 28 shots) and "The fifth" (`fifth-cut.json`, 7 shots, 52.8 s) are done, silent. The MP4s are with the owner, never here; a new render of either takes hours.
   The X film shows the wood's floor, the spruce and the steel as they were before PR #59: the owner was told, and it stays as it is.
 - Five branches of 2026-11-28 (`art-pass`, `film-cameras`, `flight-motion`, `nimbus-cloud`, `post-pass`) show commits `main` lacks. Of a sample of their added lines about nine in ten are in `main` by another road.
@@ -31,11 +33,14 @@ For whoever opens this repository next. Read `FEEDBACK.md` first (the owner's ru
 ## A film, in order
 
 1. `where.mjs` — where each machine is, and when, before a camera is written.
-2. Shots in `src/82_trailer.js`, a cut in `<name>-cut.json`; key frames with `trailer.mjs . --keys`, laid out with `key-sheet.py`; move what stands in front of the lens.
+2. Shots in `src/82_trailer.js`, a cut in `<name>-cut.json`; key frames with `trailer.mjs . --keys`, laid out with `key-sheet.py`; move what stands in front of the lens. Then `trailer.mjs . --dry --ranges <cut>`: no `LEAP` that is not a cut, no `LENS NEAR`.
 3. `cut.mjs … --try` — 24 frames from the middle of every shot: a step, a tremble, a sheet at 100 %. "The fifth" went without it, and five of seven shots were drawn twice (82 minutes).
    It is not quick: 15–23 minutes a shot, four shots at a time. Give it a cut file of the shots at risk (a camera that hardly moves, machines near it), not of all.
 4. The shot list, the key sheet and the time it will take, to the owner; wait for the yes.
 5. `cut.mjs` through `keep.sh`; look every 25 minutes, at frames and not only at the count (`near.py`).
+
+**On a computer with a graphics card** the same film takes minutes, not hours: `trailer.mjs … --gpu --page docs/index.html` (installed Chrome, nothing to fetch), the finish with
+`--join --wav`, and again with `--noaddress`; the exact lines are in `examples/iron-valley/DAY-RENDER.md` (Windows) and `VERTICAL-RENDER.md`.
 
 What took how long here (four cores, no graphics card, 1440 × 810): four browsers at once draw a frame in 4.6–5.4 s between them; the flicker audits of seven shots take 20 minutes side by side; the join 5.
 A shot begun in its middle draws 24 frames first that it does not keep, about seven minutes before the first file.

@@ -8126,6 +8126,23 @@ void main(){
     F.stats.full = full; F.stats.mid = half; F.stats.billboards = ni;
   };
   F.info = () => F.stats;
+  // how near a film's camera is to the nearest wood in its picture — stems and boughs, not leaves: metres outside the bark, below 0
+  // inside it.  The objects' check (models.lens) does not know the trees: in L07 (2027-01-01) the lens went through the top of a birch's stem,
+  // a bar across the whole picture, cut open by the near plane.  That stem was 3 cm thick there: what counts is how wide the wood stands
+  // in the picture (`wide`: its radius over its distance; 0.08 is about a sixth of the picture's height), not its size.  Wood beside or
+  // behind the lens does not count unless it touches it.  Trees at rest (the wind moves a stem a few centimetres at eye height, a crown by more).
+  const lp = new T.Vector3();
+  F.lens = (cam, reach = 0.6, wide = 0.08) => { cam.updateMatrixWorld();      /* (a dry run draws nothing, so nothing else has) */ const p = [cam.position.x, cam.position.y, cam.position.z]; let best = null;
+    const seen = (x, y, z) => { lp.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (lp.z > -0.02) return false; lp.applyMatrix4(cam.projectionMatrix); return Math.abs(lp.x) < 1.05 && Math.abs(lp.y) < 1.05; };
+    for (const i of F.inst || []) { const dx = p[0] - i.x, dz = p[2] - i.z, R = i.rad + 1; if (!i.v || dx * dx + dz * dz > R * R) continue; const sc = i.scale, q = [(dx * i.c - dz * i.s) / sc, (p[1] - i.y) / sc, (dx * i.s + dz * i.c) / sc];
+      for (const b of i.v.tree.branches) { if (b.dead) continue;
+        for (let j = 1; j < b.pts.length; j++) { const A = b.pts[j - 1], B = b.pts[j], ra = b.rads[j - 1], rb = b.rads[j]; if (Math.max(ra, rb) * sc < 0.006) break;
+          const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [q[0] - A[0], q[1] - A[1], q[2] - A[2]], t = LR.sat((u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / Math.max(1e-9, u[0] * u[0] + u[1] * u[1] + u[2] * u[2]));
+          const foot = b.level ? 1 : 1 + i.v.def.trunk.flare * Math.exp(-Math.max(0, A[1] + u[1] * t + 0.2) / 0.55), d = (LR.hyp(w[0] - u[0] * t, w[1] - u[1] * t, w[2] - u[2] * t) - (ra + (rb - ra) * t) * foot) * sc, r = (ra + (rb - ra) * t) * sc;
+          if (d > reach || (best && d >= best.d) || r < wide * (Math.max(0, d) + r)) continue; let on = d < 0.1;
+          for (let k = 0; k <= 16 && !on; k++) { const e = k / 16, X = (A[0] + u[0] * e) * sc, Y = (A[1] + u[1] * e) * sc, Z = (A[2] + u[2] * e) * sc; on = seen(i.x + i.c * X + i.s * Z, i.y + Y, i.z - i.s * X + i.c * Z); }
+          if (on) best = { d, id: 'tree:' + i.sp + (b.level ? ':bough' : ':stem'), at: [i.x, i.y, i.z] }; } } }
+    return best; };
 }
 
 
@@ -15573,7 +15590,7 @@ void main(){ vec4 b = uBead[int(seed.x + 0.5)]; float k = b.w, open = max(k - 2.
   C.info = () => (ensure() ? { fps: C.fps, order: C.order, range: C.range, title: C.title } : null);
   let warm = false; const jump = { p: null, d: [0, 0, 1] };
   C.begin = (n, draw) => { ensure(); dt = 1 / C.fps; start(n); settle(); LR.render.histValid = false; warm = !!draw; };
-  C.tick = (draw) => { const P = LR.player, s = step(draw); return { s: +s.toFixed(2), x: +P.x.toFixed(1), y: +P.y.toFixed(1), z: +P.z.toFixed(1), pitch: +P.pitch.toFixed(2), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), there: cur.st.there || 0, air: !!P.air, leap: jump.at === f - 1, lens: (() => { const L = LR.models && LR.models.lens ? LR.models.lens([cam.position.x, cam.position.y, cam.position.z]) : null; return L && L.d < 0.4 ? L.id + ' ' + L.d.toFixed(2) + ' m' : undefined; })() }; };
+  C.tick = (draw) => { const P = LR.player, s = step(draw); return { s: +s.toFixed(2), x: +P.x.toFixed(1), y: +P.y.toFixed(1), z: +P.z.toFixed(1), pitch: +P.pitch.toFixed(2), cam: [cam.position.x, cam.position.y, cam.position.z].map((v) => +v.toFixed(1)), there: cur.st.there || 0, air: !!P.air, leap: jump.at === f - 1, lens: (() => { const say = (L) => L.id + ' ' + L.d.toFixed(2) + ' m', W = LR.flora && LR.flora.lens ? LR.flora.lens(cam) : null, O = LR.models && LR.models.lens ? LR.models.lens([cam.position.x, cam.position.y, cam.position.z]) : null; return W ? say(W) : O && O.d < 0.4 ? say(O) : undefined; })() }; };
   C.state = () => ({ on: C.on, shot: name, index: live ? live.i : -1, s: live ? +live.s.toFixed(2) : f / (C.fps || 24), title: !!(live && live.tail >= 0) });
   C.time = () => clock; C.camNow = () => [cam.position.x, cam.position.y, cam.position.z, cam.rotation.y];
   // ── live: the page plays the film itself; Esc (or a click on "walk") hands the walker back ──
@@ -17670,7 +17687,7 @@ V.overgrown = () => { const MD = LR.models, F = LR.flora, W = LR.world, r = LR.r
       act(s, K) { const q = pose(porter, 156 + s), d = Math.hypot(q.p[0] - P.x, q.p[2] - P.z); steer(q.p[0], q.p[2], 1.6); P.pitch = damp(P.pitch, Math.min(0.5, Math.atan2(q.p[1] - P.y - 1.7, d)), 2); } };
     // the hill by the tarn that is no hill: round it from the air, low over the water
     shots.L07 = { dur: 7, tod: 10.8, weather: 'clear', T0: 30, start: [104, 101, 0], act(s, K) { P.pitch = damp(P.pitch, 0.1, 1); },
-      cam(s) { const q = pose(jara2, 30).p, a = 1.96 - 0.9 * ease(s / 7.4), R = 22 - 3 * s / 7; return [[q[0] + Math.cos(a) * R, q[1] + 4.5 + 2.5 * ease(s / 7), q[2] + Math.sin(a) * R], [q[0], q[1] - 1, q[2]], 50]; } };
+      cam(s) { const q = pose(jara2, 30).p, a = 1.96 - 0.9 * ease(s / 7.4), R = 16.5 + 1.5 * s / 7; return [[q[0] + Math.cos(a) * R, q[1] + 4.5 + 2.5 * ease(s / 7), q[2] + Math.sin(a) * R], [q[0], q[1] - 1, q[2]], 60 - 6 * ease(s / 7)]; } };      /* (inside the birches: at 22 m a stem went by the lens) */
     // eight legs in noon light: beside the crayfish at the height of its knees
     shots.L08 = { ev: 1.25, shake: 0.3, dur: 7, tod: 12.2, weather: 'clear', T0: 28, start: [-60, 20, 0], aware: false, act() {},
       cam(s) { const q = pose(gajae, 28 + s), c = rel(q, 10 - 1.4 * s, 13); return [low([c[0], 0, c[1]], 1.6), [q.p[0] + q.fw[0] * 1.5, q.p[1] - 0.8, q.p[2] + q.fw[1] * 1.5], 52]; } };

@@ -68,11 +68,12 @@ if (sound) {
 for (const n of only) { const N = await page.evaluate((n) => window.cine.frames(n), n);
   if (dry) { await page.evaluate((n) => window.cine.begin(n, false), n); let near = null; const [d0, d1] = RANGE[n] || [0, N];
     for (let k = 0; k < N; k++) { const r = await page.evaluate(() => window.cine.tick(false)); if (r.leap) console.log(n, 'LEAP at frame ' + k);
-      if (r.lens && k >= d0 && k < d1) { const d = parseFloat(r.lens.split(' ').slice(-2)[0]); if (!near || d < near.d) near = { d, k, what: r.lens.split(' ')[0] }; near.n = (near.n || 0) + 1; }
+      if (r.lens && k >= d0 && k < d1) { const d = parseFloat(r.lens.split(' ').slice(-2)[0]); const what = r.lens.split(' ')[0], bad = d < (/^tree:/.test(what) ? 0.6 : 0.15); if (!near || (bad && !near.bad) || (bad === near.bad && d < near.d)) near = { d, k, what, bad, n: near ? near.n : 0 }; near.n++; }
       if (k % 12 === 0 || k === N - 1) console.log(n, JSON.stringify(r)); }
-    // (the camera nearer than 0.4 m to a placed object's box, within the frames the cut keeps: LENS — under 0.15 m the object's
-    // surface or its cut by the near plane fills a corner of the picture; read those frames)
-    if (near) console.log(n, `LENS ${near.d < 0.15 ? 'NEAR' : 'ok  '} nearest ${near.what} ${near.d.toFixed(2)} m at frame ${near.k} (${near.n} frames under 0.4 m)`); continue; }
+    // (the camera nearer than 0.4 m to a placed object's box, or with a tree's stem or bough standing wide in its picture nearer than 0.6 m, within the
+    // frames the cut keeps: LENS — NEAR, an object under 0.15 m: its surface or its cut by the near plane fills a corner of the picture; a tree
+    // under 0.6 m: a bar across all of it; read those frames)
+    if (near) console.log(n, `LENS ${near.bad ? 'NEAR' : 'ok  '} nearest ${near.what} ${near.d.toFixed(2)} m at frame ${near.k} (${near.n} frames in reach)`); continue; }
   if (keys) { const want = (opt('at') ? opt('at').split(',').map(Number) : [0.12, 0.55, 0.95]).map((q) => (opt('ranges') ? Math.round(RANGE[n][0] + q * (RANGE[n][1] - 1 - RANGE[n][0])) : Math.round(q * (N - 1))))      /* (inside the cut's own frames, when a cut is given) */; await page.evaluate((n) => window.cine.begin(n, true), n); for (let k = 0; k < N; k++) { const near = want.some((w) => k >= w - 3 && k <= w); const r = await page.evaluate((d) => window.cine.tick(d), near); if (want.includes(k)) { const f = `${out}/key-${n}-${want.indexOf(k) + 1}.jpg`; await save(f); console.log(f, JSON.stringify(r)); } } continue; }
   const sd = `${out}/${n}`; mkdirSync(sd, { recursive: true }); const t0 = Date.now(); await page.evaluate((n) => window.cine.begin(n, true), n);
   // (the frames before the first one saved — a cut that starts mid-shot, a render that goes on — are drawn but not kept, LEAD

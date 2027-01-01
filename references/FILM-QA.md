@@ -91,6 +91,11 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
   `LENS` line a shot: the nearest placed object's box to the camera within the frames the cut keeps. `NEAR` (under 0.15 m)
   is a prompt to look at those frames, not a verdict: a box is coarser than its mesh (DROP's dry branches and DV's
   floodlight pole came out clean on the frames; N1's boulder did not).
+- **The camera through a tree** (the long day's L07, found on the finished frames by the owner's other session, 2027-01-01): the lens went through the
+  top of a birch, 3 cm thick there, and the near plane cut it open. The `LENS` line knew placed objects only. It now knows the trees too
+  (`LR.flora.lens`): `NEAR tree:…` is a stem or a bough under 0.6 m from the lens that stands wide *in the picture*. That one is a fault until
+  the frames say otherwise. It was proved on the old camera (frame 54) before it was believed: a first version passed it, having left out thin wood.
+  Leaves it does not know, nor the trees that grow on a machine's deck.
 
 - **A camera aimed at the walker jerks when the walker's height jumps (2026-12-04).** LIFT1 (boarding the cage: the body
   steps up onto its floor in one frame) and WR (landing on the relic's walkway) each jumped 6–8 px in one frame and held —
