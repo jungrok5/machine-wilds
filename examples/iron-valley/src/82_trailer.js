@@ -313,20 +313,20 @@
     // first light: on the ground in front of five thousand tonnes, and a foot comes down beside the lens
     shots.L01 = { ev: 1.15, dur: 8, tod: 5.9, tod1: 6.15, weather: 'haze', T0: 196, start: [20, -200, 0], aware: false, act() {},
       cam(s) { const q = pose(relic, 207), c = rel(q, 24, -11), h = pose(relic, 196 + s), u = ease((s - 2.5) / 5); return [fixed(c[0], c[1], 1.1), [h.p[0] + 6, h.p[1] - 30 + 24 * u, h.p[2] + 2], 62]; } };
-    // the valley under the sun as it clears the hills: up from the rock the walker stands on
-    shots.L02 = { lamp: false, dur: 8.5, tod: 6.2, tod1: 7.6, weather: 'clear', T0: 118, rate: 1.5, start: [-22, 41.4, 75], aware: false, act(s, K) { P.pitch = damp(P.pitch, 0.1, 1); },
-      cam(s) { const u = ease(s / 8.5); return [[-27.5 - 9 * u, 24.2 + 13 * u, 44 + 7 * u], [40, 19 - 9 * u, 22], 54 + 4 * u]; } };
+    // the whole valley from over its southern shelf: the night mist goes, the light comes down the far side, a giant on the rim
+    shots.L02 = { fog: 0.8, dur: 8.5, tod: 5.7, tod1: 7.9, weather: 'haze', T0: 112, rate: 2.5, start: [-93, 100, 60], aware: false, act() {},
+      cam(s) { const u = s / 8.5; return [[34 - 9 * u, 64 + 3 * u, 176 - 10 * u], [-38 + 16 * u, 34, -110], 46]; } };
     // the page as it is played: down the old road at a run, the camera the player's own
     shots.L03 = { dur: 6, tod: 8.2, weather: 'haze', T0: 60, start: [-58, 127, 80], view: 'third', zoom: 5.2, act(s, K) { goTo(-20, 124, K, s > 1.2); P.pitch = damp(P.pitch, -0.04, 1); } };
     // a kite comes at the lens over the viaduct and is gone
     shots.L04 = { dur: 6, tod: 9.0, weather: 'haze', fog: 0.6, T0: 47, start: [-22, 70, 0], aware: false, act() {},
-      cam(s) { const t = 47 + s, a = k1(t), b = k1(t + 0.4), c = k1(t - 0.4), d = unit([b[0] - c[0], 0, b[2] - c[2]]), r = [-d[2], 0, d[0]], u = ease(s / 6), f = 6.5 - 10 * u; return [[a[0] + d[0] * f + r[0] * 5.5, a[1] + 1.1, a[2] + d[2] * f + r[2] * 5.5], [a[0], a[1] - 0.3, a[2]], 52]; } };
-    // a crane, all of it, head on across the floor of the valley, the lens going back before it
-    shots.L05 = { shake: 0.4, dur: 8, tod: 9.8, weather: 'clear', T0: 826, start: [90, 30, 0], act() {},
-      cam(s) { const q = pose(crane2, 826 + s * 0.9), c = rel(q, 33, 9), y = LR.land.h(c[0], c[1]); return [[c[0], Math.max(y, LR.land.h(q.p[0], q.p[2])) + 2.0, c[1]], [q.p[0], q.p[1] + 1.2, q.p[2]], 58]; } };
+      cam(s) { const t = 47 + s, a = k1(t), b = k1(t + 0.4), c = k1(t - 0.4), d = unit([b[0] - c[0], 0, b[2] - c[2]]), r = [-d[2], 0, d[0]], u = ease(s / 6), f = 6.5 - 10 * u; return [[a[0] + d[0] * f - r[0] * 5.5, a[1] + 1.4, a[2] + d[2] * f - r[2] * 5.5], [a[0], a[1] - 0.3, a[2]], 52]; } };
+    // on a crane's back, behind its neck, as it walks up to the viaduct and the gap in it
+    shots.L05 = { dur: 8, tod: 9.8, weather: 'clear', T0: 128, start: [-22, 46, 0], act() {},
+      cam() { const B = crane1.pose.W.body; return [M.apply(B, [-6.5, 4.6, 2.4]), M.apply(B, [16, 2.4, -0.8]), 60]; } };
     // through the walker's own eyes, in the yard: a carrier comes to its place among the containers and kneels
-    shots.L06 = { dur: 7, tod: 13.1, weather: 'clear', T0: 156, start: [112.5, -111, 50], pitch: 0.15, view: 'first',
-      act(s, K) { const q = pose(porter, 156 + s), d = Math.hypot(q.p[0] - P.x, q.p[2] - P.z); steer(q.p[0], q.p[2], 1.6); if (s > 0.6 && s < 2.4) K.KeyD = true; P.pitch = damp(P.pitch, Math.min(0.5, Math.atan2(q.p[1] - P.y - 1.7, d)), 2); } };
+    shots.L06 = { dur: 7, tod: 13.1, weather: 'clear', T0: 156, start: [112.5, -111, 133], pitch: 0.15, view: 'first',
+      act(s, K) { const q = pose(porter, 156 + s), d = Math.hypot(q.p[0] - P.x, q.p[2] - P.z); steer(q.p[0], q.p[2], 1.6); P.pitch = damp(P.pitch, Math.min(0.5, Math.atan2(q.p[1] - P.y - 1.7, d)), 2); } };
     // the hill by the tarn that is no hill: round it from the air, low over the water
     shots.L07 = { dur: 7, tod: 10.8, weather: 'clear', T0: 30, start: [104, 101, 0], act(s, K) { P.pitch = damp(P.pitch, 0.1, 1); },
       cam(s) { const q = pose(jara2, 30).p, a = 1.96 - 0.9 * ease(s / 7.4), R = 22 - 3 * s / 7; return [[q[0] + Math.cos(a) * R, q[1] + 4.5 + 2.5 * ease(s / 7), q[2] + Math.sin(a) * R], [q[0], q[1] - 1, q[2]], 50]; } };
@@ -337,13 +337,13 @@
     shots.L09 = { shake: 0.3, dur: 6, tod: 13.6, weather: 'clear', T0: 46, start: [60, -60, 0], aware: false, act() {},
       cam(s) { const q = pose(porter, 46 + s), c = rel(q, 15 - 0.5 * s, -6 + 1.6 * s); return [[c[0], q.p[1] + 2.4, c[1]], [q.p[0], q.p[1] - 0.6, q.p[2]], 50]; } };
     // the small ones: the walker goes along beside the file, as slow as they are
-    shots.L10 = { ev: 1.25, shake: 0, walk: 0.95, calm: true, dur: 6.5, tod: 14.1, weather: 'clear', T0: 40, get start() { const q = pose(U('Woodlouse 3'), 40), c = rel(q, 2.5, -2.9); return [c[0], c[1], yawOf(q)]; },
-      act(s, K) { const q = pose(U('Woodlouse 3'), 43 + s), c = rel(q, 3, -2.9); goTo(c[0], c[1], K); P.pitch = damp(P.pitch, -0.1, 1); }, cam(s) { const q = pose(U('Woodlouse 3'), 40 + s), c = rel(q, 9.5, -7.2); return [low([c[0], 0, c[1]], 1.5), look([q.p[0], q.p[1], q.p[2]], me(1.0), 0.6), 44]; } };
+    shots.L10 = { ev: 1.25, shake: 0, walk: 0.95, calm: true, dur: 6.5, tod: 14.1, weather: 'clear', T0: 40, get start() { const q = pose(U('Woodlouse 3'), 40), c = rel(q, 3.4, -2.5); return [c[0], c[1], yawOf(q)]; },
+      act(s, K) { const q = pose(U('Woodlouse 3'), 43 + s), c = rel(q, 3.9, -2.5); goTo(c[0], c[1], K); P.pitch = damp(P.pitch, -0.1, 1); }, cam(s) { const q = pose(U('Woodlouse 3'), 40 + s), c = rel(q, 7, -5.6); return [low([c[0], 0, c[1]], 1.15), look([q.p[0], q.p[1], q.p[2]], me(1.0), 0.5), 50]; } };
     // the weather turns while one looks: sun, then cloud, then rain over the whole floor
     shots.L11 = { dur: 11, tod: 14.5, tod1: 15.3, weather: 'clear', T0: 120, start: [-22, 52, 0], aware: false, act(s) { if (s > 0.4) { LR.wx.set({ weather: 'rain' }); LR.wx.update(0.085, LR.cine.time()); } },
       cam(s) { const u = ease(s / 11); return [[-31 + 3 * u, 35 - 5 * u, 74 - 7 * u], [-20, 15 + 3 * u, 10], 56]; } };
-    // the walker at full run along the viaduct in the rain, seen from out in the air beside it
-    shots.L12 = { calm: true, dur: 5, tod: 15.35, weather: 'rain', T0: 200, start: [-22, 104, 0], aware: false, act(s, K) { K.KeyW = true; K.ShiftLeft = true; }, cam(s) { return [[-13.5, 24.6 - 0.25 * s, P.z - 4.5 + 0.9 * s], [P.x, P.y + 1.0, P.z - 1], 40]; } };
+    // the walker at full run down the viaduct in the rain, over a lens that lies on the road
+    shots.L12 = { calm: true, dur: 4.5, tod: 15.35, weather: 'rain', T0: 200, start: [-22, 106, 0], aware: false, act(s, K) { K.KeyW = true; K.ShiftLeft = true; }, cam() { return [[-22.9, 22.5, 82], [-22.1, 23.1, 96], 48]; } };
     // its face in the rain: the lens close, and it lifts its head
     shots.L13 = { lamp: false, calm: true, dur: 5, tod: 15.45, weather: 'rain', T0: 268, start: [-22, 47, 25], aware: false, act(s, K) { P.pitch = damp(P.pitch, s > 1.6 ? 0.42 : -0.15, 1.3); },
       cam(s) { const a = at(3.4, 1.9 - 0.35 * s, 1.35); return [a, me(1.45), 30]; } };
@@ -351,13 +351,13 @@
     shots.L14 = { fog: 0.55, dur: 8, tod: 16.0, weather: 'snow', T0: 290, get start() { const q = pose(relic, 294), c = rel(q, 58, 20); return [c[0], c[1], yawOf(q) + 190]; }, act(s, K) { P.pitch = damp(P.pitch, 0.4, 1); },
       cam(s) { const q = pose(relic, 290 + s), c = at(-7 + 0.15 * s, 2.6, 0); return [low(c, 1.5), look(me(1.4), [q.p[0], q.p[1] - 12, q.p[2]], 0.8), 54]; } };
     // the fallen one under snow, and somebody who stops by it
-    shots.L15 = { dur: 6.5, tod: 15.6, weather: 'snow', fog: 0.45, T0: 60, start: [-79, 20, 60], walk: 1.5, act(s, K, st) { if (!st.th && goTo(-73.5, 13.6, K)) st.th = 1; P.pitch = damp(P.pitch, st.th ? 0.1 : 0, 1); },
+    shots.L15 = { dur: 6.5, tod: 15.6, weather: 'snow', fog: 0.45, T0: 60, start: [-77.4, 22.6, 20], walk: 1.3, act(s, K, st) { if (!st.th && goTo(-75.4, 16.4, K)) st.th = 1; P.pitch = damp(P.pitch, st.th ? 0.1 : 0, 1); },
       cam(s) { const u = s / 6.5; return [[-84 + 3 * u, LR.land.h(-84, 21) + 2.6 + 0.8 * u, 22 - 1.0 * u], [-71, LR.land.h(-70, 9) + 2.2, 9], 50]; } };
     // the broken span, and no more road: the wings
     shots.L16 = { calm: true, dur: 7.5, tod: 18.1, weather: 'clear', T0: 600, start: [-22, 62, 0], aware: false, act(s, K, st) { if (s > 0.2 && st.o === undefined) { K.KeyW = true; K.ShiftLeft = true; if (P.z < 43.5) { st.o = s; P.openWings({ speed: 8, keepView: true }); } } if (st.o !== undefined) { if (s > st.o + 1.1) K.Space = s < st.o + 3; flyTo(-10, -200, 0.6); } },
-      cam(s) { const st = this.st; if (st.o === undefined || s < st.o + 0.7) return [[-19.4, 23.1, 33.5], [P.x, P.y + 1.3, P.z], 44]; return [springCam(st, at(-7.5, 2.0, 2.2), 7), at(12, 0, 0.4), 56]; } };
+      cam(s) { const st = this.st; if (st.o === undefined || s < st.o + 0.7) return [[-19.2, 24.9, 32.5], [P.x, P.y + 1.3, P.z], 44]; return [springCam(st, at(-4.6, 2.0, 1.5), 13), at(12, 0, 0.2), 58]; } };
     // flown by the player's own camera: down the valley with the low sun in the vanes
-    shots.L17 = { dur: 8.5, tod: 18.4, weather: 'clear', T0: 620, start: [-120, 20, 90], view: 'third', zoom: 4.6, aware: false, act(s, K, st) { inAir(st, 34, 13, 1); flyTo(160, -20 + 70 * Math.sin(s * 0.8), 1.1); if (s > 3.2 && s < 4.4) K.Space = true; P.pitch = damp(P.pitch, -0.12, 1); } };
+    shots.L17 = { calm: true, dur: 8.5, tod: 18.4, weather: 'clear', T0: 620, start: [-120, 20, 90], view: 'third', zoom: 4.6, aware: false, act(s, K, st) { inAir(st, 36, 13, 1); flyTo(160, -20, 1.1); P.flySide = Math.max(-1, Math.min(1, P.flySide + 0.9 * Math.sin(s * 1.25))); if ((s > 0.8 && s < 2.2) || (s > 4.6 && s < 6.2)) K.Space = true; P.pitch = damp(P.pitch, -0.12, 1); } };
     // through the relic's legs on the wing, under its belly and out
     shots.L18 = { calm: true, dur: 8, tod: 18.6, weather: 'haze', T0: 690, get start() { const q = pose(relic, 693.5), c = rel(q, 74, 0); return [c[0], c[1], yawOf(q) + 180]; }, aware: false,
       act(s, K, st) { const q = pose(relic, 690 + s), c = rel(q, -140, 0); inAir(st, 15, 15, 1); flyTo(c[0], c[1], 1.6); const g = LR.land.h(P.x, P.z); if (P.y < g + 11) K.Space = true; else if (P.y > g + 18) K.KeyW = true; },
@@ -378,15 +378,15 @@
     shots.L22 = { ev: 1.25, dur: 6.5, tod: 21.0, weather: 'haze', fog: 0.7, T0: 20, start: [20, -110, 0], aware: false, act() {},
       cam(s) { const q = pose(porter, 27), c = rel(q, 15, 6.5), a = pose(porter, 20 + s).p; return [fixed(c[0], c[1], 1.3), [a[0], a[1] - 1.6, a[2]], 48]; } };
     // a storm over the rim: each flash cuts the relic out of the dark
-    shots.L23 = { dur: 8, tod: 21.7, weather: 'rain', fog: 0.5, T0: 204, get start() { if (LR.vfx) LR.vfx.bolts = [205.2, 208.1, 210.4]; return [20, -200, 0]; }, aware: false, act() {},
-      cam(s) { const q = pose(relic, 204 + s), c = rel(pose(relic, 210), 64 - 0.5 * s, 30); return [low([c[0], 0, c[1]], 4), [q.p[0], q.p[1] - 9, q.p[2]], 50]; } };
+    shots.L23 = { dur: 8, tod: 21.7, weather: 'rain', fog: 0.5, T0: 204, get start() { if (LR.vfx) LR.vfx.bolts = [205.0, 207.6, 210.2]; return [20, -200, 0]; }, aware: false, act() {},
+      cam(s) { const q = pose(relic, 204 + s), c = rel(pose(relic, 210), 62 - 0.5 * s, 12); return [low([c[0], 0, c[1]], 4), [q.p[0], q.p[1] - 9, q.p[2]], 50]; } };
     // the fire somebody has kept in, and rain on what is left of the roof: seen across the flames
-    shots.L24 = { lamp: false, calm: true, dur: 6.5, tod: 22.4, weather: 'rain', T0: 150, start: [camp.x - 3.6, camp.z - 3.4, 130], act(s, K, st) { if (s > 0.3 && !st.th) st.th = goTo(camp.x - 1.5, camp.z - 1.2, K) ? 1 : 0; if (st.th) P.pitch = damp(P.pitch, -0.35, 1.3); },
-      cam(s) { const fy = floor(camp.x, camp.z, 60); return [[camp.x + 2.3 - 0.05 * s, fy + 0.75, camp.z + 2.0 - 0.06 * s], look([camp.x, fy + 0.7, camp.z], me(1.2), 0.5), 46]; } };
-    // on the relic's bow, the relays standing lit over the valley: the night goes, the sun comes up ahead, and it walks on
-    shots.L25 = { ev: 1.1, dur: 13, tod: 4.3, tod1: 6.6, weather: 'clear', fog: 0.7, T0: 206, start: [lf.c[0], lf.c[2], 90], aware: false, calm: true, lamp: false, relays: ['lookout', 'viaduct', 'yard', 'depot', 'tarn', 'ridge'],
-      act(s, K, st) { if (!st.on) { V.liftDeck(0, 0, [20.5, -7.6]); st.on = true; } const B = relic.pose.W.body; P.yaw = Math.atan2(B.x[0], -B.x[2]) + 0.35; P.pitch = damp(P.pitch, 0.06, 1); },
-      cam(s) { const u = ease((s - 1) / 11.5); return [onBody([14.5 - 9 * u, 2.3 + 9 * u, -9.4 - 15 * u]), onBody([44 - 8 * u, -2 - 2 * u, 8 + 4 * u]), 52 + 4 * u]; } };
+    shots.L24 = { lamp: false, calm: true, dur: 6.5, tod: 22.4, weather: 'rain', T0: 150, start: [camp.x - 3.2, camp.z + 2.6, 120], act(s, K, st) { if (s > 0.3 && !st.th) st.th = goTo(camp.x - 1.5, camp.z + 1.0, K) ? 1 : 0; if (st.th) P.pitch = damp(P.pitch, -0.35, 1.3); },
+      cam(s) { const fy = floor(camp.x, camp.z, 60); return [[camp.x + 2.3 - 0.05 * s, fy + 1.5, camp.z + 2.0 - 0.06 * s], look([camp.x, fy + 0.8, camp.z], me(1.2), 0.5), 50]; } };
+    // on the relic's bow, the relays standing lit behind it: the night goes, the lens falls back from the walker until all of the giant comes on in the new light
+    shots.L25 = { ev: 1.1, dur: 13, tod: 4.2, tod1: 6.35, weather: 'clear', fog: 0.7, T0: 206, start: [lf.c[0], lf.c[2], 90], aware: false, calm: true, lamp: false, relays: ['lookout', 'viaduct', 'yard', 'depot', 'tarn', 'ridge'],
+      act(s, K, st) { if (!st.on) { V.liftDeck(0, 0, [22.4, -7.6]); st.on = true; } const B = relic.pose.W.body; P.yaw = Math.atan2(B.x[0], -B.x[2]); P.pitch = damp(P.pitch, 0.06, 1); },
+      cam(s) { const u = ease((s - 1.5) / 11), B = relic.pose.W.body; return [onBody([lerp(29.5, 104, u), lerp(1.9, 9, u), lerp(-12.5, -58, u)]), look(me(1.1), [B.p[0], B.p[1] - 11, B.p[2]], u), lerp(40, 46, u)]; } };
     return { fps: 24, shots, title: { big: 'MACHINE WILDS', small: '', line: 'a forest of walking machines, in the browser', repo: 'github.com/jungrok5', rights: '© 2026 jungrok5 · no reuse or re-editing of this film', skip: 'Esc · walk it yourself' },
       order: ['DAWN', 'V1', 'V2', 'K', 'V3', 'PAN', 'WRECK', 'B0', 'T', 'TW', 'G', 'Y', 'PW', 'E1', 'E2', 'JUMP', 'DROP', 'RW', 'SNOW', 'DV', 'DW', 'DF', 'DS', 'B', 'H1', 'R1', 'R2', 'R3', 'LIFT1', 'LIFT2', 'TOP', 'CR', 'C2', 'C', 'N1', 'A'],
       // which frames of a shot are in the cut [from, to) — the rest is run-up (a turn at the start, leaves in front of the lens)
