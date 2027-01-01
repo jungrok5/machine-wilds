@@ -17728,6 +17728,46 @@ V.overgrown = () => { const MD = LR.models, F = LR.flora, W = LR.world, r = LR.r
     shots.L25 = { ev: 1.1, dur: 13, tod: 3.7, tod1: 5.7, weather: 'clear', fog: 0.7, T0: 206, start: [lf.c[0], lf.c[2], 90], aware: false, calm: true, lamp: false, relays: ['lookout', 'viaduct', 'yard', 'depot', 'tarn', 'ridge'],
       act(s, K, st) { if (!st.on) { V.liftDeck(0, 0, [22.4, -7.6]); st.on = true; } const B = relic.pose.W.body; P.yaw = Math.atan2(B.x[0], -B.x[2]); P.pitch = damp(P.pitch, 0.06, 1); },
       cam(s) { const u = ease((s - 1.5) / 11), B = relic.pose.W.body; return [onBody([lerp(50, 104, u), lerp(-5, 9, u), lerp(-13, -58, u)]), look(headOf(relic), [B.p[0], B.p[1] - 11, B.p[2]], u), lerp(42, 46, u)]; } };
+    // ══ upright films (1080×1920, three of them; VERTICAL-SCENARIO.md).  An upright frame is tall and narrow: the lens stands close and looks up,
+    // what matters keeps out of the lowest fifth and the right 15 % (a phone app's buttons are there).  fov is the upright angle, as everywhere
+    // ── V1 · the giant ──  a foot comes down beside the lens (the relic's front right foot, down at clock 202.5)
+    shots.VA1 = { dur: 4.5, tod: 18.2, weather: 'haze', fog: 0.7, T0: 200.4, start: [20, -200, 0], aware: false, dust: 0.6, act() {},
+      cam(s) { const h = pose(relic, 200.4 + s).p, u = ease((s - 2.2) / 2.2); return [fixed(82.5, -224.4, 1.2), [lerp(69, h[0] + 8, u), lerp(51.5, h[1] - 8, u), lerp(-222, h[2] + 6, u)], 74]; } };
+    // on the wing in under it, the legs on both sides, its belly overhead
+    shots.VA2 = { calm: true, dur: 7, tod: 18.5, weather: 'haze', T0: 690, get start() { const q = pose(relic, 693.5), c = rel(q, 66, 0); return [c[0], c[1], yawOf(q) + 180]; }, aware: false,
+      act(s, K, st) { const q = pose(relic, 690 + s), c = rel(q, -140, 0); inAir(st, 12, 15, 1); flyTo(c[0], c[1], 1.6); const g = LR.land.h(P.x, P.z); if (P.y < g + 9) K.Space = true; else if (P.y > g + 15) K.KeyW = true; },
+      cam() { return [springCam(this.st, at(-5.2, 0.1, 0.5), 9), at(9, 0, 4.2), 76]; } };
+    // all of its height against the lightning
+    shots.VA3 = { dur: 6, tod: 21.7, weather: 'rain', fog: 0.5, T0: 133, get start() { if (LR.vfx) LR.vfx.bolts = [133.5, 135.9, 138.1]; return [-60, -160, 0]; }, aware: false, act() {},
+      cam(s) { const q = pose(relic, 133 + s), c = rel(pose(relic, 139), 62 - 0.8 * s, -12); return [low([c[0], 0, c[1]], 2.5), [q.p[0], q.p[1] - 7, q.p[2]], 64]; } };
+    // two lit eyes in the dark; the lens goes down the front of it to the ground as the day comes, and it walks on over us
+    shots.VA4 = { ev: 1.1, dur: 8, tod: 3.8, tod1: 5.5, weather: 'clear', fog: 0.7, T0: 140, start: [-60, -160, 0], aware: false, act() {},
+      cam(s) { const u = ease((s - 1.2) / 6), B = relic.pose.W.body, a = onBody([54, -4.5, -0.6]), g = rel(pose(relic, 148), 50, -6), gy = LR.land.h(g[0], g[1]) + 2.2, h = headOf(relic); return [[lerp(a[0], g[0], u), lerp(a[1], gy, u), lerp(a[2], g[1], u)], look(h, [B.p[0], B.p[1] - 8, B.p[2]], u), lerp(50, 72, u)]; } };
+    // ── V2 · the hands on it (the player's own camera in every shot) ──  one take: a run down the viaduct, off its broken end over a crane, the wings
+    shots.VB1 = { calm: true, dur: 11, tod: 9.4, weather: 'clear', T0: 126, start: [-22, 74, 0], view: 'third', zoom: 4.2, aware: false,
+      act(s, K, st) { if (st.o === undefined) { K.KeyW = true; K.ShiftLeft = true; if (P.z < 43.5) { st.o = s; P.openWings({ speed: 9, keepView: true }); } } else { K.Space = s > st.o + 0.9 && s < st.o + 3.2; flyTo(-26, -200, 0.6); } P.pitch = damp(P.pitch, st.o === undefined ? 0.02 : -0.2, 1.6); } };
+    // past the giant's shoulder, close enough to read its plates
+    shots.VB2 = { calm: true, dur: 7.5, tod: 10.2, weather: 'clear', T0: 208, get start() { const q = pose(relic, 212), c = rel(q, 105, -27); return [c[0], c[1], yawOf(q) + 180]; }, view: 'third', zoom: 4.2, aware: false,
+      act(s, K, st) { const q = pose(relic, 208 + s), c = rel(q, -90, -25); inAir(st, 30, 16, 1); flyTo(c[0], c[1], 1.2); K.Space = P.y < q.p[1] - 4; P.pitch = damp(P.pitch, 0.04, 1); } };
+    // down out of the air, the wings fold, and it runs on
+    shots.VB3 = { calm: true, dur: 5.5, tod: 10.6, weather: 'clear', T0: 30, start: [-66, 127, 84], view: 'third', zoom: 4.2, aware: false,
+      act(s, K, st) { if (!st.up) { st.up = true; P.place(-66, 127, 84); inAir(st, 7, 12, 1); } if (P.air) { K.KeyW = true; flyTo(-20, 124, 1.5); } else { goTo(-16, 123, K, true); } P.pitch = damp(P.pitch, -0.08, 1.2); } };
+    // ── V3 · what the code does ──  one take: the sun goes, the rain comes, over a crane at the brook
+    shots.VC1 = { ev: 1.15, shake: 0.3, dur: 8, tod: 13.2, weather: 'clear', T0: 828, start: [90, 30, 0], aware: false, act(s) { if (s > 1.2) { LR.wx.set({ weather: 'rain' }); LR.wx.update(0.13, LR.cine.time()); } },
+      cam(s) { const q = pose(crane2, 828 + s), c = rel(pose(crane2, 834), 27, -5); return [low([c[0], 0, c[1]], 1.6), [q.p[0], q.p[1] + 0.5, q.p[2]], 70]; } };
+    // the same forest under snow, a crane's legs going by
+    shots.VC2 = { shake: 0.3, dur: 5, tod: 15.2, weather: 'snow', fog: 0.5, T0: 104.5, start: [-90, 60, 0], aware: false, act() {},
+      cam(s) { const q = pose(crane1, 104.5 + s), c = rel(pose(crane1, 108), 18, 4); return [low([c[0], 0, c[1]], 1.4), [q.p[0], q.p[1] + 1, q.p[2]], 78]; } };
+    // mist at first light, a carrier out of it between the trunks
+    shots.VC3 = { shake: 0.3, dur: 5, tod: 7.0, weather: 'mist', fog: 0.7, T0: 47, start: [60, -60, 0], aware: false, act() {},
+      cam(s) { const q = pose(porter, 47 + s), c = rel(pose(porter, 52), 15, -3); return [low([c[0], 0, c[1]], 1.3), [q.p[0], q.p[1] + 0.4, q.p[2]], 66]; } };
+    // night: a relay wakes, its line goes up out of the frame, and everything round it is lit by it
+    shots.VC4 = { ev: 1.3, dur: 5.5, tod: 20.6, weather: 'haze', fog: 0.7, T0: 300, start: [T2.x + 1.6, T2.z + 2.0, -40], aware: false, calm: true,
+      act(s, K, st) { P.pitch = damp(P.pitch, s > 1.4 ? 0.6 : 0.05, 1.6); if (s > 0.9 && !st.lit) { st.lit = 1; wake('tarn'); } },
+      cam(s) { return [[T2.x + 5.2 - 0.12 * s, T2y + 1.3, T2.z + 6.4 - 0.15 * s], [T2.x + 0.4, T2y + 4.6, T2.z + 0.4], 72]; } };
+    // a foot finds the ground it lands on, and stays (the crane's front right foot, down at clock 113.6)
+    shots.VC5 = { shake: 0.2, dur: 4.5, tod: 17.3, weather: 'clear', T0: 111.6, start: [-90, 60, 0], aware: false, act() {},
+      cam() { return [fixed(-41.0, 24.2, 0.9), [-46.6, 12.6, 25.9], 62]; } };
     return { fps: 24, shots, title: { big: 'MACHINE WILDS', small: '', line: 'a forest of walking machines, in the browser', repo: 'github.com/jungrok5', rights: '© 2026 jungrok5 · no reuse or re-editing of this film', skip: 'Esc · walk it yourself' },
       order: ['DAWN', 'V1', 'V2', 'K', 'V3', 'PAN', 'WRECK', 'B0', 'T', 'TW', 'G', 'Y', 'PW', 'E1', 'E2', 'JUMP', 'DROP', 'RW', 'SNOW', 'DV', 'DW', 'DF', 'DS', 'B', 'H1', 'R1', 'R2', 'R3', 'LIFT1', 'LIFT2', 'TOP', 'CR', 'C2', 'C', 'N1', 'A'],
       // which frames of a shot are in the cut [from, to) — the rest is run-up (a turn at the start, leaves in front of the lens)
