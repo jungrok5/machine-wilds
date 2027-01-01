@@ -1,0 +1,39 @@
+{
+ "_": "The upright film v3's sound plan (scripts/score.py), made only from the page's own sounds (scripts/sound/page-library.py). Times in s of the film.",
+ "card": 4,
+ "musicDb": -8,
+ "duckDb": 5,
+ "bedsDb": 6,
+ "beds": {
+  "VC1": {
+   "day": 0.5,
+   "brook": 0.6,
+   "rain": 0.7
+  },
+  "VC2": {
+   "snow": 1
+  },
+  "VC3": {
+   "mist": 1
+  },
+  "VC4": {
+   "night": 1,
+   "frogs": 0.5
+  },
+  "VC5": {
+   "day": 0.9
+  }
+ },
+ "music": [
+  {
+   "_": "under all five",
+   "file": "music_day1.mp3",
+   "from": 0,
+   "to": 32.0,
+   "offset": 0,
+   "fadeIn": 0.3,
+   "fadeOut": 3,
+   "db": 0
+  }
+ ]
+}

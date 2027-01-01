@@ -1,0 +1,31 @@
+{
+ "_": "The upright film v2's sound plan (scripts/score.py), made only from the page's own sounds (scripts/sound/page-library.py). Times in s of the film.",
+ "card": 4,
+ "musicDb": -8,
+ "duckDb": 5,
+ "bedsDb": 6,
+ "beds": {
+  "VB1": {
+   "day": 0.9,
+   "highwind": 0.35
+  },
+  "VB2": {
+   "highwind": 0.8
+  },
+  "VB3": {
+   "day": 0.9
+  }
+ },
+ "music": [
+  {
+   "_": "the run and the wings",
+   "file": "music_sky.mp3",
+   "from": 0,
+   "to": 28.0,
+   "offset": 0,
+   "fadeIn": 0.3,
+   "fadeOut": 3,
+   "db": 0
+  }
+ ]
+}

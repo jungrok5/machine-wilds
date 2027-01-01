@@ -1,0 +1,36 @@
+{
+ "_": "The upright film v1's sound plan (scripts/score.py), made only from the page's own sounds (scripts/sound/page-library.py). Times in s of the film.",
+ "card": 4,
+ "musicDb": -8,
+ "duckDb": 5,
+ "bedsDb": 6,
+ "beds": {
+  "VA1": {
+   "day": 0.7
+  },
+  "VA2": {
+   "highwind": 0.6,
+   "day": 0.3
+  },
+  "VA3": {
+   "storm": 1,
+   "rain": 0.5
+  },
+  "VA4": {
+   "night": 0.5,
+   "dawn": 0.7
+  }
+ },
+ "music": [
+  {
+   "_": "the giant, one piece from the first foot to the card",
+   "file": "music_storm.mp3",
+   "from": 0,
+   "to": 27.75,
+   "offset": 0,
+   "fadeIn": 0.3,
+   "fadeOut": 3,
+   "db": 0
+  }
+ ]
+}

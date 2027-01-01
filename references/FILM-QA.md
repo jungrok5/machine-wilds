@@ -91,6 +91,11 @@ jolt; the flicker audit, which reads the middle of a shot, never sees it.
   `LENS` line a shot: the nearest placed object's box to the camera within the frames the cut keeps. `NEAR` (under 0.15 m)
   is a prompt to look at those frames, not a verdict: a box is coarser than its mesh (DROP's dry branches and DV's
   floodlight pole came out clean on the frames; N1's boulder did not).
+- **The camera through a tree** (the long day's L07, found on the finished frames by the owner's other session, 2027-01-01): the lens went through the
+  top of a birch, 3 cm thick there, and the near plane cut it open. The `LENS` line knew placed objects only. It now knows the trees too
+  (`LR.flora.lens`): `NEAR tree:…` is a stem or a bough under 0.6 m from the lens that stands wide *in the picture*. That one is a fault until
+  the frames say otherwise. It was proved on the old camera (frame 54) before it was believed: a first version passed it, having left out thin wood.
+  Leaves it does not know, nor the trees that grow on a machine's deck.
 
 - **A camera aimed at the walker jerks when the walker's height jumps (2026-12-04).** LIFT1 (boarding the cage: the body
   steps up onto its floor in one frame) and WR (landing on the relic's walkway) each jumped 6–8 px in one frame and held —
@@ -136,3 +141,8 @@ reviewed were not in the film.
 - *(2026-12-25)* A still, low camera beside a file of small machines trembled by a third of a pixel, five times a second: thirty small footfalls, not one great one. *`--cut` calls it a STEP;
   the shot takes `shake: 0` (LESSONS.md "A file of small machines makes a still camera tremble"), never a ceiling in `audit-known.json`.* `cut.mjs` now audits as many shots at once as it draws,
   and `cut.mjs --try` finds such a tremble before the long render (`tremble.py`: 0.30 px up and down with the shake, 0.00 without).
+- *(2027-01-01, the long day's L23)* **A black line round every leaf and girder in a flash's frames**: the dark frame before lay inside the
+  history's clamp at every edge. On a flash's steps (`uMove.z`, 75_post) the pixel is now this frame's. *Look at the flash's own frames at 200 %.*
+- *(2027-01-01, L23)* **The searchlight white over the trees, the sky behind them black**: the airship's cloud bank is laid over the picture last and
+  had no lit air before it. 64_cloud now adds the beam's (`searchAir`, a chunk of 75_post) in front of the bank. *Key frames are three instants: a
+  light that sweeps past between them is found by drawing ranges (`--ranges` with `"L23":[20,27]`), not by more stills at the same places.*
