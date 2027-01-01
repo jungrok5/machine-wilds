@@ -2,7 +2,7 @@
 
 Filmed upright, not cut out of the wide films (`references/FEEDBACK.md`, "Three kinds of film for a game"). One film shows one thing; something large moves in
 the first second; nothing that matters stands in the lowest fifth or the right 15 %. The address is small at the top left, the card (title, line, address, ©) only at the end.
-The shots are `VA1`…`VC5` in `src/82_trailer.js`. Key frames seen at 540×960; **not yet approved by the owner: no full render, no sound plan yet.**
+The shots are `VA1`…`VC5` in `src/82_trailer.js`. Key frames seen at 540×960 and approved by the owner (2027-01-01); the sound plans are `v1-sound.json` … `v3-sound.json`, the commands `VERTICAL-RENDER.md`.
 
 | Film | Shot | s | Hour, weather | Picture |
 |---|---|---|---|---|
