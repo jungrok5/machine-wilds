@@ -231,7 +231,7 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   `docs/CNAME`, and Cloudflare Web Analytics (a beacon in the `--cdn` build). Links in README and posts use this address.
 - **No measuring code in the public page** (2027-01-01; sent by the owner's other session, quoting the owner: "공개용 페이지에는 기록 측정 프로파일링 이런 거 빼도록 했나? 모든
   세션에 알려"): a profiler, a log of play, a frame read back from the card are not in the built file at all — switched off is not enough. The page timing its own frames
-  to set its sharpness is the game's and stays. To do: `NEXT.md`.
+  to set its sharpness is the game's and stays; so do the `?diag=` ladder and Cloudflare Web Analytics (asked and answered here: "응 둘 다 남겨둬"). To do: `NEXT.md`.
 
 ## The portfolio
 
