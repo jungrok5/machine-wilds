@@ -136,3 +136,8 @@ reviewed were not in the film.
 - *(2026-12-25)* A still, low camera beside a file of small machines trembled by a third of a pixel, five times a second: thirty small footfalls, not one great one. *`--cut` calls it a STEP;
   the shot takes `shake: 0` (LESSONS.md "A file of small machines makes a still camera tremble"), never a ceiling in `audit-known.json`.* `cut.mjs` now audits as many shots at once as it draws,
   and `cut.mjs --try` finds such a tremble before the long render (`tremble.py`: 0.30 px up and down with the shake, 0.00 without).
+- *(2027-01-01, the long day's L23)* **A black line round every leaf and girder in a flash's frames**: the dark frame before lay inside the
+  history's clamp at every edge. On a flash's steps (`uMove.z`, 75_post) the pixel is now this frame's. *Look at the flash's own frames at 200 %.*
+- *(2027-01-01, L23)* **The searchlight white over the trees, the sky behind them black**: the airship's cloud bank is laid over the picture last and
+  had no lit air before it. 64_cloud now adds the beam's (`searchAir`, a chunk of 75_post) in front of the bank. *Key frames are three instants: a
+  light that sweeps past between them is found by drawing ranges (`--ranges` with `"L23":[20,27]`), not by more stills at the same places.*
