@@ -18,10 +18,6 @@ For whoever opens this repository next. Read `FEEDBACK.md` first (the owner's ru
 1. **Not another round of small mends.** Five rounds of them held the score level. What the last reviewers say would lift it:
    two or three more staged encounters with a consequence, like the fifth (`lib/86_lead.js`, KIT.md "Somebody to lead"); places composed by hand (the lookout has no view); voices for the tapes and logs
    (made voices: the owner's yes first).
-   **With the next change that is deployed** (not a deploy of its own): take the measuring code out of the `--cdn` build (FEEDBACK.md "No measuring code"). Found in `docs/index.html` on 2027-01-01, all
-   of it asleep for a visitor: the profiler `R.prof` (`lib/75_post.js`, `?prof=1`, its numbers in `lib/88_hud.js`) and the `timestamp-query` feature asked of every WebGPU card (`lib/11_webgpu.js`).
-   Cut them in `build.mjs`, keep them in the local build (`PERF.md` uses them), and let `site-check.mjs` fail a page that has either word. Two things
-   stay, on the owner's word (2027-01-01, "응 둘 다 남겨둬"): the `?diag=` ladder (`lib/90_app.js`; it finds why a visitor's card fails) and Cloudflare Web Analytics (it counts visits).
 2. The small faults that are left, if one is in the way: the list under "Open" at the end of `SCORECARD.md`.
 3. Never measured: a frame rate on a real graphics card, WebGPU on a phone, the sound by a person's ear. Say so whenever a score or a speed is quoted.
 

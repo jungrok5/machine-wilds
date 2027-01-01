@@ -229,9 +229,9 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 - **The site lives at `wilds.num2323.com`** (2026-11-28, "클라우드플레어에 num2323.com 도메인 하위로 해당 페이지 연결해주고
   웹애널리틱스도 켜줘"): the same pattern as the owner's other sites — a DNS-only CNAME to `jungrok5.github.io` on Cloudflare,
   `docs/CNAME`, and Cloudflare Web Analytics (a beacon in the `--cdn` build). Links in README and posts use this address.
-- **No measuring code in the public page** (2027-01-01; sent by the owner's other session, quoting the owner: "공개용 페이지에는 기록 측정 프로파일링 이런 거 빼도록 했나? 모든
-  세션에 알려"): a profiler, a log of play, a frame read back from the card are not in the built file at all — switched off is not enough. The page timing its own frames
-  to set its sharpness is the game's and stays; so do the `?diag=` ladder and Cloudflare Web Analytics (asked and answered here: "응 둘 다 남겨둬"). To do: `NEXT.md`.
+- **No development tool that costs a player speed in the public page** (2027-01-01; sent by the owner's other session, quoting the owner: "일반 유저들이 플레이할 때 성능 손해가 생기는
+  개발용 기능에 한해서야. 방문자 통계나 릴리즈에도 있어도 괜찮은 것은 두도록 해"): no log of play written as one plays, no frame read back from the card. What sleeps until it is asked for may
+  stay: the profiler (`?prof=1`), the `?diag=` ladder; so may Cloudflare Web Analytics (the last two also asked and answered here: "응 둘 다 남겨둬"). Looked at that day: nothing to take out.
 
 ## The portfolio
 
