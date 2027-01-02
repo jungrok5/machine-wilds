@@ -160,6 +160,8 @@ lighting, see-through, lens, resolve, bloom, final. They are measured by the gra
 smoothed over a few frames. This is the first thing to look at on a real machine — nothing here could measure it.
 
 ## The same picture for less (2026-12)
+*(This round was held to the pixel. Since 2027-01-03 speed comes first and the eye decides: `FEEDBACK.md` "Speed". What was left out below because it changes pixels is open again.)*
+
 Everything here was accepted only with `scripts/same-picture.mjs`: the old and the new build draw the same stills and the same
 live frames in pairs and the pixels are compared, on WebGL 2 and on WebGPU. Stills differ by a mean of at most 0.02 of 255;
 after a sharp turn up to 1.2 pixels in a thousand differ by more than 8, because a shadow cascade is redrawn a frame earlier.
@@ -195,7 +197,7 @@ Tried on paper or measured, and left out:
 - **Occlusion culling**: in the nine views the land hides no tile of itself, and 0–11 of 101–179 trees (at most 3 k triangles).
   It would cost more than it saves. (Buildings hiding things behind them were not measured.)
 - **Dropping WebGL 2**: none of the above was held back by it, and phones and every script here draw with it.
-- **Compressed textures, smaller maps, fewer samples, shorter ranges**: they change pixels.
+- **Compressed textures, smaller maps, fewer samples, shorter ranges**: they change pixels. *(Open again, and the first to try if a real card misses the goal: seen side by side, in motion, by somebody who is not told which is new.)*
 - **Culling on the GPU, indirect draws, render bundles**: the calls left are about 240 and WebGPU only; not worth a second path until a
   real card's `?prof=1` says the CPU is what waits.
 

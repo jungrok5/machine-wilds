@@ -247,6 +247,11 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
 
 ## Speed
 
-- Optimising changes nothing one can see: every step is compared pixel for pixel with the build before it (`scripts/same-picture.mjs`),
-  on WebGL 2 and WebGPU, and what would cost quality is left out and written down in `PERF.md`. WebGL 2 may be dropped if it stands in
-  the way; so far it has not (2026-12-22: "현존하는 모든 최적화 기법으로 최적화도 해줘 보이는것엔 영향없게 퀄리티는 유지하면서. webgl이 걸리적거리면 버려").
+- **Speed comes first, and the eye says what may be saved, not the pixel** (2027-01-03; sent by the owner's other session, quoting the owner: "브라우저에서 플레이하는데 성능이 나쁘면 인상이 뱔로야 …
+  눈으로 봤을때 차이를 얼마나 느끼냐에따라 최적화를 해 타협하지말라는건 성능을 낼수 있을때 의미가 있지 타협안하면서 성능도 안나오면 의미가 없어"). In this order:
+  1. The goal: sixty frames a second on the owner's phone and computer at the heaviest moment; failing that, thirty that do not waver. Read the 95th percentile and the longest frame, not the mean.
+  2. First the savings that leave the picture as it is, compared pixel for pixel (`scripts/same-picture.mjs`) on WebGL 2 and WebGPU.
+  3. Short of the goal: savings the eye does not find. Before and after side by side, at real size, moving, seen by somebody who did not make the change and is not told which is new; kept if they cannot tell.
+  4. Still short: the two pictures and the milliseconds go to the owner, who chooses.
+  The eye always finds: an outline, trembling and glitter, stepped edges, things that pop in or out, a main effect gone. The page's own scale governor stays; a new work is made without one that moves while one plays.
+  (Before this, 2026-12-22: "현존하는 모든 최적화 기법으로 최적화도 해줘 보이는것엔 영향없게 퀄리티는 유지하면서. webgl이 걸리적거리면 버려" — every step pixel for pixel. WebGL 2 may still be dropped if it stands in the way; so far it has not.)
