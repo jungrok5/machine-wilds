@@ -30,8 +30,9 @@ const html = readFileSync(game, 'utf8'), id = createHash('sha1').update(html).di
 writeFileSync(game, html.slice(0, at) + `<script>\n${readFileSync(join(here, 'phone-test', 'probe.js'), 'utf8')}</script>\n` + html.slice(at).replace('<script type="module">', '<script type="text/plain" id="game-code">'));
 // the scans and the sounds in packs of about six megabytes: the menu reads them once and hands them to every way of drawing.  (Three
 // hundred files at a private address would come again with each way tried.)  Left out: models only a computer is sent (--all keeps them).
-const packs = [[]], index = {}; let size = 0; mkdirSync(join(out, 'p'));
-const take = (d, p) => { for (const f of readdirSync(d).sort()) { const q = join(d, f), st = statSync(q); if (st.isDirectory()) { if (av.includes('--all') || f !== 'fir_sapling') take(q, p + f + '/'); } else if (/\.(jpg|png|webp|bin|gltf|glb|mp3|ogg|wav)$/.test(f)) { if (size && size + st.size > 6e6) { packs.push([]); size = 0; } index[p + f] = [packs.length - 1, size, st.size]; packs.at(-1).push(readFileSync(q)); size += st.size; } } };
+// (each pack begins with a line of its own: one that began with a picture was taken for a picture with a wrong name)
+const HEAD = Buffer.from('machine-wilds 1\n'), packs = [[HEAD]], index = {}; let size = HEAD.length; mkdirSync(join(out, 'p'));
+const take = (d, p) => { for (const f of readdirSync(d).sort()) { const q = join(d, f), st = statSync(q); if (st.isDirectory()) { if (av.includes('--all') || f !== 'fir_sapling') take(q, p + f + '/'); } else if (/\.(jpg|png|webp|bin|gltf|glb|mp3|ogg|wav)$/.test(f)) { if (size > HEAD.length && size + st.size > 6e6) { packs.push([HEAD]); size = HEAD.length; } index[p + f] = [packs.length - 1, size, st.size]; packs.at(-1).push(readFileSync(q)); size += st.size; } } };
 for (const d of ['assets', 'models']) if (existsSync(join(realm, d))) take(join(realm, d), d + '/');
 packs.forEach((l, i) => writeFileSync(join(out, 'p', String(i).padStart(2, '0') + '.bin'), Buffer.concat(l)));
 writeFileSync(join(out, 'index.html'), readFileSync(join(here, 'phone-test', 'shell.html'), 'utf8').replace('<script>', () => `<script>window.BUILD='${id}';window.PACKS=${JSON.stringify({ sizes: packs.map((l) => l.reduce((a, x) => a + x.length, 0)), index })}</script>\n<script>`));

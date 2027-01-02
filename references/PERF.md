@@ -214,3 +214,21 @@ card hardly notices and a processor drawing by hand does; the low tier keeps 128
 - Scanned objects keep no metalness per texel (one number an object), no per-instance culling on the GPU (the CPU
   does it by cells), and no impostors: beyond its range a thing is gone, not a picture of itself.
 - No moving shadow-casting lights other than the sun and the moon; lamps do not cast shadows.
+
+## Measured by playing (2027-01-03)
+
+The owner plays on a phone; nobody reads numbers off its screen. `node scripts/phone-test.mjs` builds a page of its own into
+`examples/iron-valley/out/phone-test/`: a menu of four ways (WebGL 2 or WebGPU, thirty or sixty frames a second), the game, and a
+recorder (`scripts/phone-test/probe.js`) that writes how every five seconds went (half, 95 % and longest frame, the page's own work, pixels,
+calls, triangles, the place, the hour) into the page's database. It lives as a **private** Claude artifact that declares `db` with
+`{ path: 'runs', read: 'admin', write: 'admin' }`; a session reads it with the artifact server's `db_list` (`collection: 'runs'`, `as_file`) and
+`node scripts/phone-test.mjs --read <file>`. The public page carries none of it and has no such store.
+
+- The scans travel in packs of six megabytes, fetched once by the menu for all four ways. A pack must not begin with a picture's first bytes (it
+  is refused as a picture with a wrong name): each has a line of its own in front. At most 64 MB a call, so three calls; after a change of the
+  code alone only `index.html` and `game.html` go again.
+- A note is itself a long frame: one when the world is up, one at half a minute, then one a minute, and one when the page is left.
+- After the graphics stop, an empty page runs at sixty frames a second: the recorder stops there and says `stopped`.
+- "자세히 재기" waits for each pass (WebGL 2 only): read the shares, not the sum. The sum of a phone that waits is not its frame.
+- The governor trades pixels for frames: compare the scale beside the milliseconds, and the first minute with the third (heat).
+- A phone draws with WebGL 2 by `LR.wantWebGPU`'s own choice, not because it cannot do more; whether WebGPU is better there is what this page is to say.
