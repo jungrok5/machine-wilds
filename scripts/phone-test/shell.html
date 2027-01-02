@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Machine Wilds 폰 시험</title>
+<meta name="claude:search" content="A private test bench for the browser open-world game Machine Wilds. Choose how the game draws (WebGL 2 or WebGPU, thirty or sixty frames a second), play it, and the page writes the frame times into its own database.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{color-scheme:dark}*{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#15181a;color:#ece6d6;font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+  main{max-width:560px;margin:0 auto;padding:28px 18px 40px}h1{font-size:30px;line-height:1.15;margin:0 0 8px;color:#e9dcb8}p{margin:0 0 16px}
+  button{font:inherit;color:inherit;border:0;border-radius:10px;min-height:48px;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #ways button{display:block;width:100%;text-align:left;background:#2a3033;padding:12px 16px;margin:0 0 10px}#ways b{display:block;font-size:18px;color:#f0dfae}#ways button:disabled{opacity:.45;cursor:default}
+  h2{font-size:18px;margin:26px 0 8px}ul{list-style:none;padding:0;margin:0}li{padding:8px 0;border-top:1px solid #384044;font-size:15px}
+  #play{position:fixed;inset:0;background:#000}#play iframe{position:absolute;inset:0;width:100%;height:100%;border:0}[hidden]{display:none!important}
+  #bar{position:absolute;right:0;top:24%;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:13px;z-index:2}#bar button,#say{background:#15181ad9;padding:0 12px;min-height:44px;font-size:13px;white-space:nowrap;border-radius:10px 0 0 10px}#say{display:grid;place-items:center}
+</style>
+</head>
+<body>
+<main id="menu">
+  <h1>Machine Wilds 폰 시험</h1>
+  <p>하나를 골라 2분쯤 그냥 플레이하면 됩니다. 속도는 이 페이지가 스스로 적습니다. 처음 열 때 약 160 MB를 받으니 와이파이를 권합니다.</p>
+  <div id="ways"></div>
+  <p id="state">저장소에 연결하는 중…</p>
+  <h2>지난 기록</h2><ul id="past"><li>아직 없습니다</li></ul>
+</main>
+<div id="play" hidden><div id="bar"><button id="tab" aria-expanded="false">시험</button><span id="say" role="status">여는 중</span><button id="cost" disabled hidden>자세히 재기</button><button id="end" hidden>끝내기</button></div></div>
+<script>
+{
+  const $ = (i) => document.getElementById(i), WAYS = [
+    ['webgl30', 'gpu=webgl', '지금 그대로', 'WebGL 2, 초당 30장 목표. 공개 페이지가 폰에서 쓰는 방식'],
+    ['webgl60', 'gpu=webgl&fps=60', '60장 목표', 'WebGL 2, 부드러움을 먼저'],
+    ['webgpu60', 'gpu=webgpu&fps=60', 'WebGPU로 60장 목표', '새 방식. 폰에서는 처음 재 봅니다'],
+    ['webgpu30', 'gpu=webgpu', 'WebGPU로 30장 목표', '새 방식, 지금과 같은 목표']];
+  let db = null, run = null, frame = null, timer = 0, dirty = false, busy = false, known = false;
+  const state = (t) => { $('state').textContent = t; };
+  // one note a play, written when the world is up, half a minute in, then once a minute, and when the page is left: a note written
+  // often is itself a long frame.  Rows that were open while a note was written carry its number in run.wrote.
+  const save = async (why) => { if (!run || !dirty || busy) return; if (!db) { $('say').textContent = '기록 안 됨'; return; } busy = true; dirty = false; run.why = why; run.wrote.push(run.rows.length);
+    try { await db.doc('runs/' + run.id).set(JSON.parse(JSON.stringify(run))); $('say').textContent = '기록됨 ' + new Date().toLocaleTimeString('ko', { hour: '2-digit', minute: '2-digit' }); } catch (e) { dirty = true; $('say').textContent = '기록 실패'; run.saveError = String(e && e.message || e).slice(0, 200); } finally { busy = false; } };
+  // the scans, once for all four ways: four packs at a time, each asked for again if it fails
+  let packs = null; const fetched = () => packs || (packs = (async () => { const P = window.PACKS, N = P.sizes.length, all = P.sizes.reduce((a, x) => a + x, 0), blobs = []; let next = 0, got = 0; const t = performance.now();
+    const one = async () => { while (next < N) { const i = next++; for (let k = 0; ; k++) try { const r = await fetch('p/' + String(i).padStart(2, '0') + '.bin'); if (!r.ok) throw new Error('pack ' + i + ': ' + r.status); blobs[i] = await r.blob(); if (blobs[i].size !== P.sizes[i]) throw new Error('pack ' + i + ' came short'); break; } catch (e) { if (k > 2) throw e; await new Promise((ok) => setTimeout(ok, 800 * (k + 1))); }
+      got += P.sizes[i]; $('say').textContent = `받는 중 ${Math.round(got / 1e6)} / ${Math.round(all / 1e6)} MB`; } };
+    await Promise.all([one(), one(), one(), one()]); return { blobs, index: P.index, s: Math.round((performance.now() - t) / 100) / 10, mb: Math.round(all / 1e6) }; })().catch((e) => { packs = null; throw e; }));
+  const start = ([way, q]) => { if (frame) frame.remove(); run = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), way, at: new Date().toISOString(), build: window.BUILD || '', opened: false, rows: [], costs: [], errs: [], wrote: [] }; dirty = true;
+    frame = document.createElement('iframe'); frame.name = q + '&go=1'; frame.allow = 'fullscreen; autoplay'; frame.title = 'Machine Wilds'; frame.src = 'game.html'; $('play').prepend(frame); $('menu').hidden = true; $('play').hidden = false; $('cost').disabled = true; open(false); $('say').textContent = '여는 중';
+    clearInterval(timer); timer = setInterval(() => save('running'), 60000); setTimeout(() => save('opening'), 4000); };
+  addEventListener('message', (e) => { if (!frame || e.source !== frame.contentWindow || !e.data || !e.data.wilds || !run) return; const m = e.data; dirty = true;
+    if (m.kind === 'open') { run.opened = true; run.opens = (run.opens || 0) + 1; run.hasGpu = m.gpu; const f = frame, r = run; fetched().then((P) => { if (frame !== f) return; r.came = [P.s, P.mb]; $('say').textContent = '여는 중'; f.contentWindow.postMessage({ wildsPacks: P }, '*'); }, (e) => { r.errs.push('packs: ' + (e && e.message || e)); $('say').textContent = '받지 못했습니다'; dirty = true; save('error'); }); }
+    if (m.kind === 'ready') { Object.assign(run, { load: m.load, dev: m.dev, q: m.q }); $('say').textContent = m.dev.webgpu ? 'WebGPU' : 'WebGL 2'; setTimeout(() => { if (run && $('end').hidden) open(false); }, 5000); $('cost').disabled = m.dev.webgpu; save('ready'); setTimeout(() => save('half a minute'), 30000); }
+    if (m.kind === 'row') { run.rows.push(m.row.join(' ')); if (run.rows.length > 400) run.rows.shift(); run.long = m.long.map((a) => a.join(' ')); run.heap = m.heap; run.hidden = m.hidden; }
+    if (m.kind === 'stopped') { run.stopped = m.at; $('say').hidden = false; $('say').textContent = '그래픽이 멈춤'; save('stopped'); }
+    if (m.kind === 'cost') { run.costs.push(m.cost || m.none); $('say').textContent = '쟀습니다'; $('cost').disabled = false; save('cost'); }
+    if (m.kind === 'error') { run.errs = m.errs.map((a) => a.join(' ')); if (!run.load) save('error'); } });
+  const past = async () => { if (!db) return; try { const s = await db.collection('runs').get(), L = s.docs.map((d) => d.data()).filter((d) => d && d.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 12); if (!L.length) return; $('past').textContent = '';
+    for (const d of L) { const R = (d.rows || []).slice(2).map((r) => String(r).split(' ').map(Number)), n = R.reduce((a, r) => a + r[1], 0), ms = R.reduce((a, r) => a + r[1] * r[2], 0), li = document.createElement('li'), w = WAYS.find((x) => x[0] === d.way); li.textContent = `${new Date(d.at).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${w ? w[2] : d.way} · ${n ? '초당 ' + (1000 * n / ms).toFixed(0) + '장' : '다 열리지 않음'}`; $('past').append(li); } } catch (e) { /* the list is a convenience */ } };
+  for (const w of WAYS) { const b = document.createElement('button'), t = document.createElement('b'); b.id = w[0]; t.textContent = w[2]; b.append(t, w[3]); if (/webgpu/.test(w[0]) && !navigator.gpu) { b.disabled = true; b.append(' (이 브라우저에는 없습니다)'); } b.onclick = () => start(w); $('ways').append(b); }
+  const open = (on) => { $('cost').hidden = $('end').hidden = !on; $('say').hidden = !on && !!(run && run.load); $('tab').setAttribute('aria-expanded', on); };
+  $('tab').onclick = () => open($('end').hidden);
+  $('cost').onclick = () => { $('cost').disabled = true; $('say').textContent = '재는 중'; frame.contentWindow.postMessage({ wildsCost: 1 }, '*'); };
+  $('end').onclick = async () => { clearInterval(timer); dirty = true; await save('ended'); if (frame) frame.remove(); frame = null; run = null; $('play').hidden = true; $('menu').hidden = false; past(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save('hidden'); }); addEventListener('pagehide', () => save('left'));
+  const gone = setTimeout(() => { if (!known) state('저장소가 아직 답하지 않습니다. 플레이는 되지만 기록이 남지 않을 수 있습니다.'); }, 10000);
+  (async () => { try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; } known = true; clearTimeout(gone); state(db ? '기록 준비됨' : '이 주소에는 저장소가 없어 기록이 남지 않습니다.'); past(); })();
+}
+</script>
+</body>
+</html>
