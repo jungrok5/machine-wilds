@@ -18,6 +18,10 @@ For whoever opens this repository next. Read `FEEDBACK.md` first (the owner's ru
 1. **Not another round of small mends.** Five rounds of them held the score level. What the last reviewers say would lift it:
    two or three more staged encounters with a consequence, like the fifth (`lib/86_lead.js`, KIT.md "Somebody to lead"); places composed by hand (the lookout has no view); voices for the tapes and logs
    (made voices: the owner's yes first).
+   *The next time a model is made or finished* (not a job of its own): `scripts/finish-model.py` only collapses edges. The owner's other session went further from it (told here 2027-01-02, not tried here:
+   a sword of 47 417 faces to 6 201, within 0.7 mm): a generated mesh is full of burrows nobody sees from outside, and they stop the collapse early. Its order: weld the points and drop the old UVs; close the gaps
+   narrower than a pixel with a grid of that size; collapse; measure the distance to the original only where it is seen from outside; choose the count so that at the nearest view it stays within a pixel of the
+   original; new UVs, with colour, occlusion, roughness and normals baked from the original; lighter copies for the distance on the same maps. Ask the owner for that session's tool first.
 2. The small faults that are left, if one is in the way: the list under "Open" at the end of `SCORECARD.md`.
 3. Never measured: a frame rate on a real graphics card, WebGPU on a phone, the sound by a person's ear. Say so whenever a score or a speed is quoted.
 
