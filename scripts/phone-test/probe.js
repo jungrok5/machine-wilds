@@ -23,7 +23,7 @@
     if (stopped || document.getElementById('trouble')) { if (!stopped) { stopped = true; err('stopped: ' + document.getElementById('trouble').innerText.replace(/\s+/g, ' ')); tell({ kind: 'stopped', at: r1((t - ready) / 1000) }); } return; }
     if (!ready) return; if (!last) { last = t; return; } const dt = t - last; last = t; dts.push(dt); work.push(o);
     if (dt > 50) { const { P } = where(); long.push([r1((t - ready) / 1000), r1(dt), r1(o), P ? Math.round(P.x) : 0, P ? Math.round(P.z) : 0]); if (long.length > 60) { long.sort((a, b) => b[1] - a[1]); long.length = 40; } }
-    if (performance.now() - from > 5000) { from = performance.now(); const { L, P, R, W } = where(), I = (R && R.info) || {}, d = dts.slice().sort((a, b) => a - b), w = work.slice().sort((a, b) => a - b); dts = []; work = [];
+    if (performance.now() - from > 5000) { from = performance.now(); const { L, P, R, W } = where(), I = (R && R.info) || {}, d = dts.slice().sort((a, b) => a - b), w = work.slice().sort((a, b) => a - b); dts = []; work = []; const since = performance.now() - Math.max(asked, ready); if (costs < 24 && (since > (asked ? 20000 : 12000) || (asked && since > 8000 && at(d, 0.95) > 28))) cost(at(d, 0.95) > 28 ? 'slow' : 'by the clock');
       // [s since the start, frames, mean ms, half under, 95 % under, the longest, own work: mean, 95 %, pixels wide, high, scale, calls, M triangles, x, z, y over the land, hour, weather, on the tour, tier]
       tell({ kind: 'row', row: [r1((from - ready) / 1000), d.length, r1(mean(d)), r1(at(d, 0.5)), r1(at(d, 0.95)), r1(d[d.length - 1] || 0), r1(mean(w)), r1(at(w, 0.95)), R ? R.w : 0, R ? R.h : 0, R ? r1(R.scale, 100) : 0, I.allCalls || 0, r1((I.tris || 0) / 1e6, 100), P ? Math.round(P.x) : 0, P ? Math.round(P.z) : 0, P && L ? Math.round(P.y - L.land.h(P.x, P.z)) : 0, W ? r1(W.tod) : 0, W ? String((W.want && W.want.weather) || '') : '', P && P.touring ? 1 : 0, (L && L.gpu && L.gpu.tierName) || ''], long: long.slice().sort((a, b) => b[1] - a[1]).slice(0, 30), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, hidden }); } };
   // the scans come from the menu, packed (scripts/phone-test.mjs): every request for one of them is answered from its pack; then the game starts
@@ -34,20 +34,15 @@
     const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: src.get, set(u) { src.set.call(this, of(u)); } });
     t0 = performance.now(); const s = document.createElement('script'); s.type = 'module'; s.textContent = document.getElementById('game-code').textContent; document.body.append(s); };
   addEventListener('message', (e) => { if (e.data && e.data.wildsPacks && e.source === parent) begin(e.data.wildsPacks); });
-  // what each pass costs here and now (WebGL 2): every pass is drawn and waited for, a pixel read back, for a few frames of the
-  // play itself.  Waiting makes the whole slower than it is: the shares are what it tells.  (scripts/pass-cost.mjs does the same in a script.)
-  const cost = (N) => { const { L: LR, R } = where(); if (!LR || (LR.gpu && LR.gpu.webgpu)) return tell({ kind: 'cost', none: 'WebGL 2 only' });
-    const r = LR.gpu.renderer, gl = r.getContext(), W = LR.world, px = new Uint8Array(4), names = new Map(), sum = {}, blit = LR.blit, draw = r.render; let depth = 0, n = 0;
-    const fb = gl.createFramebuffer(), tx = gl.createTexture(), t0 = gl.getParameter(gl.TEXTURE_BINDING_2D), f0 = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-    gl.bindTexture(gl.TEXTURE_2D, tx); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); gl.bindTexture(gl.TEXTURE_2D, t0); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tx, 0); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f0);
-    const wait = () => { const f = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f); };
-    for (const k in R) if (R[k] && R[k].isMaterial) names.set(R[k], k); if (R.probes) for (const k in R.probes) if (R.probes[k] && R.probes[k].isMaterial) names.set(R.probes[k], k);
-    const rec = (k, f) => { if (depth) return f(); depth++; try { wait(); const t = performance.now(), v = f(); wait(); sum[k] = (sum[k] || 0) + performance.now() - t; return v; } finally { depth--; } };
-    LR.blit = (m, t, l) => rec('pass ' + (names.get(m) || m.name || 'other'), () => blit(m, t, l));
-    r.render = (s, c) => rec(s === W.scene ? 'scene: g-buffer' : s === W.shadowScene ? 'scene: shadow ' + R.shadow.cams.indexOf(c) : 'scene: ' + (s.name || 'other'), () => draw.call(r, s, c));
-    const step = () => { if (n++ < N) return raf(step); LR.blit = blit; r.render = draw; gl.deleteFramebuffer(fb); gl.deleteTexture(tx); const { P, W: X } = where();
-      tell({ kind: 'cost', cost: { at: r1((performance.now() - ready) / 1000), x: Math.round(P.x), z: Math.round(P.z), tod: r1(X.tod), size: [R.w, R.h, r1(R.scale, 100)], ms: Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, r1(v / N, 100)]).sort((a, b) => b[1] - a[1]).slice(0, 40)) } }); };
+  // what each pass costs here and now, by the graphics chip's own clock (the engine's R.prof, EXT_disjoint_timer_query_webgl2): switched on for
+  // forty frames by itself, twelve seconds in, every twenty after that and where it runs slowly.  A browser without that clock, and WebGPU, tell
+  // only the page's side.  (Drawing a pass and reading one pixel back, as scripts/pass-cost.mjs does, told a phone's 25 ms as 7: it does not wait.)
+  let asked = 0, costs = 0, costing = false; const cost = (why) => { const { L: LR, P, R, W: X } = where(), PR = R && R.prof; if (!PR || costing) return; costing = true; asked = performance.now(); costs++;
+    if (!PR.gl) { PR.on = true; try { PR.init(); } catch (e) { /* the page's side only */ } } PR.ms = {}; PR.cpu = {}; PR.on = true; let n = 0, from = performance.now(), took = 0;
+    const step = () => { if (++n < 40) return raf(step); if (n === 40) { took = performance.now() - from; PR.end(); PR.on = false; } if (n < 52) return raf(step); costing = false;
+      const two = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r1(v, 100)]));
+      tell({ kind: 'cost', cost: { why, at: r1((performance.now() - ready) / 1000), x: Math.round(P.x), z: Math.round(P.z), up: Math.round(P.y - LR.land.h(P.x, P.z)), tod: r1(X.tod), size: [R.w, R.h, r1(R.scale, 100)], frame: r1(took / 40), clock: !!PR.ext, ms: two(PR.ms), cpu: two(PR.cpu) } }); };
     raf(step); };
-  addEventListener('message', (e) => { if (e.data && e.data.wildsCost && ready) cost(12); });
+  addEventListener('message', (e) => { if (e.data && e.data.wildsCost && ready) cost('asked'); });
   raf(beat); tell({ kind: 'open', gpu: !!navigator.gpu });
 })();

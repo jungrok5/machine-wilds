@@ -19,7 +19,7 @@
 <body>
 <main id="menu">
   <h1>Machine Wilds 폰 시험</h1>
-  <p>하나를 골라 2분쯤 그냥 플레이하면 됩니다. 속도는 이 페이지가 스스로 적습니다. 처음 열 때 약 160 MB를 받으니 와이파이를 권합니다.</p>
+  <p>하나를 골라 2분쯤 그냥 플레이하면 됩니다. 무엇이 무거운지도 저절로 잽니다. 속도는 이 페이지가 스스로 적습니다. 처음 열 때 약 160 MB를 받으니 와이파이를 권합니다.</p>
   <div id="ways"></div>
   <p id="state">저장소에 연결하는 중…</p>
   <h2>지난 기록</h2><ul id="past"><li>아직 없습니다</li></ul>
@@ -48,10 +48,10 @@
     clearInterval(timer); timer = setInterval(() => save('running'), 60000); setTimeout(() => save('opening'), 4000); };
   addEventListener('message', (e) => { if (!frame || e.source !== frame.contentWindow || !e.data || !e.data.wilds || !run) return; const m = e.data; dirty = true;
     if (m.kind === 'open') { run.opened = true; run.opens = (run.opens || 0) + 1; run.hasGpu = m.gpu; const f = frame, r = run; fetched().then((P) => { if (frame !== f) return; r.came = [P.s, P.mb]; $('say').textContent = '여는 중'; f.contentWindow.postMessage({ wildsPacks: P }, '*'); }, (e) => { r.errs.push('packs: ' + (e && e.message || e)); $('say').textContent = '받지 못했습니다'; dirty = true; save('error'); }); }
-    if (m.kind === 'ready') { Object.assign(run, { load: m.load, dev: m.dev, q: m.q }); $('say').textContent = m.dev.webgpu ? 'WebGPU' : 'WebGL 2'; setTimeout(() => { if (run && $('end').hidden) open(false); }, 5000); $('cost').disabled = m.dev.webgpu; save('ready'); setTimeout(() => save('half a minute'), 30000); }
+    if (m.kind === 'ready') { Object.assign(run, { load: m.load, dev: m.dev, q: m.q }); $('say').textContent = m.dev.webgpu ? 'WebGPU' : 'WebGL 2'; setTimeout(() => { if (run && $('end').hidden) open(false); }, 5000); $('cost').disabled = false; save('ready'); setTimeout(() => save('half a minute'), 30000); }
     if (m.kind === 'row') { run.rows.push(m.row.join(' ')); if (run.rows.length > 400) run.rows.shift(); run.long = m.long.map((a) => a.join(' ')); run.heap = m.heap; run.hidden = m.hidden; }
     if (m.kind === 'stopped') { run.stopped = m.at; $('say').hidden = false; $('say').textContent = '그래픽이 멈춤'; save('stopped'); }
-    if (m.kind === 'cost') { run.costs.push(m.cost || m.none); $('say').textContent = '쟀습니다'; $('cost').disabled = false; save('cost'); }
+    if (m.kind === 'cost') { run.costs.push(m.cost); if (m.cost.why === 'asked') { $('say').textContent = '쟀습니다'; $('cost').disabled = false; save('cost'); } }
     if (m.kind === 'error') { run.errs = m.errs.map((a) => a.join(' ')); if (!run.load) save('error'); } });
   const past = async () => { if (!db) return; try { const s = await db.collection('runs').get(), L = s.docs.map((d) => d.data()).filter((d) => d && d.at).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 12); if (!L.length) return; $('past').textContent = '';
     for (const d of L) { const R = (d.rows || []).slice(2).map((r) => String(r).split(' ').map(Number)), n = R.reduce((a, r) => a + r[1], 0), ms = R.reduce((a, r) => a + r[1] * r[2], 0), li = document.createElement('li'), w = WAYS.find((x) => x[0] === d.way); li.textContent = `${new Date(d.at).toLocaleString('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${w ? w[2] : d.way} · ${n ? '초당 ' + (1000 * n / ms).toFixed(0) + '장' : '다 열리지 않음'}`; $('past').append(li); } } catch (e) { /* the list is a convenience */ } };

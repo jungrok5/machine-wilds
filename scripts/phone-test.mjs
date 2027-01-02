@@ -18,7 +18,7 @@ if (av[0] === '--read') {
     if (d.load) console.log(`  the scans came in ${d.came ? `${d.came[0]} s, ${d.came[1]} MB` : "?"}; the world opened ${d.load.s} s later`);
     line('first 10 s', part(0, 10)); line('10–60 s', part(10, 60)); line('1–2 min', part(60, 120)); line('after 2 min', part(120, 1e9));
     const bad = R.filter((r) => r.s > 10).sort((a, b) => b.p95 - a.p95).slice(0, 5); for (const r of bad) console.log(`    slowest: ${r.s} s, 95 % ${r.p95} ms, longest ${r.max}, at ${r.x},${r.z} (${r.up} up), ${r.tod} h ${r.wx}, ${r.calls} calls, ${r.Mtris} M, scale ${r.scale}`);
-    for (const c of d.costs || []) if (c.ms) { const S = Object.values(c.ms).reduce((a, x) => a + x, 0); console.log(`  each pass waited for, at ${c.x},${c.z}, ${c.tod} h, ${c.size.join(' ')}: ${S.toFixed(1)} ms`); for (const [k, v] of Object.entries(c.ms)) if (v / S > 0.01) console.log(`    ${k.padEnd(24)} ${v.toFixed(2).padStart(7)} ms ${(100 * v / S).toFixed(0).padStart(3)} %`); }
+    for (const c of d.costs || []) if (c.cpu) { const M = c.clock && Object.keys(c.ms).length ? c.ms : c.cpu, S = Object.values(M).reduce((a, x) => a + x, 0); console.log(`  ${M === c.ms ? 'graphics chip' : 'page side only'} ${S.toFixed(1)} ms of a ${c.frame} ms frame (${c.why}) at ${c.at} s, ${c.x},${c.z} (${c.up} up), ${c.tod} h, ${c.size.join(' ')}: ${Object.entries(M).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`); }
     for (const e of d.errs || []) console.log('  error: ' + e); }
   if (!all.length) console.log('no plays in there'); process.exit(0);
 }

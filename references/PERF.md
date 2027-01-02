@@ -229,6 +229,12 @@ calls, triangles, the place, the hour) into the page's database. It lives as a *
   code alone only `index.html` and `game.html` go again.
 - A note is itself a long frame: one when the world is up, one at half a minute, then one a minute, and one when the page is left.
 - After the graphics stop, an empty page runs at sixty frames a second: the recorder stops there and says `stopped`.
-- "자세히 재기" waits for each pass (WebGL 2 only): read the shares, not the sum. The sum of a phone that waits is not its frame.
+- What each pass costs is read from the graphics chip's own clock (`R.prof`) for forty frames at a time, by itself, every twenty seconds and where it
+  runs slowly. The first version drew a pass and read a pixel back: on the Adreno 840 it told 7.5 ms of a 25 ms frame (a phone does not wait for
+  other targets), so its shares are worth nothing there.
 - The governor trades pixels for frames: compare the scale beside the milliseconds, and the first minute with the third (heat).
 - A phone draws with WebGL 2 by `LR.wantWebGPU`'s own choice, not because it cannot do more; whether WebGPU is better there is what this page is to say.
+
+First play (2027-01-03, Adreno 840, Android WebView, 120 Hz, WebGL 2 as the public page draws): opened 12 s after the scans; 575×1030 at 120 fps, 925×1656 at
+88, then the governor, which asks a phone for thirty only, took 1028×1840 and the frame went to 18–33 ms (95 % 25–58; longest 92). The page's own work
+7–9 ms (95 % 10–12). Sixty is there at a smaller picture; the time does not follow calls or triangles (100 calls 29 ms, 243 calls 19 ms) but the place.
