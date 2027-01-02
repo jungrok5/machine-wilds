@@ -212,6 +212,9 @@ if there was one, also goes in `references/LESSONS.md`; a rule a machine can che
   ("The fifth"); wide, 3–5 min, one ("The long day"). In all of them something large moves within the first second; no loading, menu, title or empty
   background to open on; they are understood without sound. An upright film is filmed upright, never cut out of a wide one; nothing that
   matters stands in its lowest fifth or its right 15 % (a phone app's buttons), so its address is small at the top left.
+  Where each goes (2027-01-03, sent by the owner's other session): the 45–60 s film, the same file, to X, Threads, Facebook and LinkedIn; the 3–5 min one to
+  YouTube and the site; the upright three to YouTube Shorts only. This replaces the 2:00–2:20 length above for new films; Machine Wilds' own films, posted or
+  scheduled, fit the rule and are not made again.
 - **Post copy**: one text for every platform; current, not dated ("3d 세계라니 … 구닥다리"): research what is posted on
   X now, here and abroad, before writing; "made with AI" is the hook, not a technical breakdown.
 
